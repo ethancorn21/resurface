@@ -28,7 +28,7 @@ import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 GOLDEN = os.path.join(os.path.dirname(os.path.abspath(__file__)), "golden", "gate_heldout.txt")
-HELD_LINES = 40  # 8 held-out documents x the five section-4 placements
+HELD_LINES = 40
 
 
 def _run(section):
@@ -66,15 +66,12 @@ def test_recorded_measurement_reproduces_and_agrees():
     held = _run("held")
     dev = _run("dev")
 
-    # 1. the section-6 command still prints the recorded tables, byte for byte
     assert held == golden[:HELD_LINES], "held-out table no longer matches tests/golden/gate_heldout.txt"
     assert dev == golden[HELD_LINES:], "dev table no longer matches tests/golden/gate_heldout.txt"
 
-    # 2. the document's section-9 table is the recorded held-out half (doc and golden agree)
     assert _doc_section9_table() == golden[:HELD_LINES], \
         "docs/gate.md section 9 and tests/golden/gate_heldout.txt have drifted apart"
 
-    # 3. the numbers section 9's summary states are what the re-run produces
     rows = _rows(held)
     assert len(rows) == 40
     true = [v for d, c, v in rows if c == "true"]
@@ -86,7 +83,6 @@ def test_recorded_measurement_reproduces_and_agrees():
         assert by_case[c].count("accept") == 0, "section 9: 0 of 8 %s accepted" % c
     assert by_case["scale15"].count("accept") == 4, "section 9: the 4 wrong accepts are all scale15"
 
-    # and the dev set still shows its section-5 calibration: 10 of 12 true, 2 of 48 wrong
     rows = _rows(dev)
     assert len(rows) == 60
     true = [v for d, c, v in rows if c == "true"]
@@ -98,8 +94,8 @@ def test_recorded_measurement_reproduces_and_agrees():
 def test_fit_gate_constants_are_the_frozen_section2_rule():
     """A threshold change here would re-tune the spent held-out set; the registration says fail."""
     sys.path.insert(0, os.path.join(ROOT, "pipeline"))
-    import fit_gate  # constants only: a config check, not a call through the product
-    sys.path.remove(os.path.join(ROOT, "pipeline"))  # keep the path clean for later test files
+    import fit_gate
+    sys.path.remove(os.path.join(ROOT, "pipeline"))
     assert fit_gate.N_MIN == 3
     assert fit_gate.RHO2_MIN == 1.0
     assert fit_gate.MED_MAX == 45.0
@@ -138,13 +134,10 @@ def test_partition_frozen_set_tolerates_post_registration_docs(tmp_path):
     to the repo tree."""
     sys.path.insert(0, os.path.join(ROOT, "tools"))
     import gate_heldout
-    sys.path.remove(os.path.join(ROOT, "tools"))  # keep the path clean for later test files
+    sys.path.remove(os.path.join(ROOT, "tools"))
     registered = sorted(gate_heldout.REGISTERED["held"] + gate_heldout.REGISTERED["dev"])
     assert len(registered) == 20, "section 3 registered exactly 20 documents"
 
-    # (a) exactly the registered 20 (plus any number of post-registration documents - new hand
-    # fits and batch auto output): the partition is derived over the registered 20 alone, so
-    # held/dev come out the registered lists in every state and check_registered passes
     extras = ((),
               ("shotwick-castle-q7502621.c_e6e5490609414bb9",
                "maiden-castle-q1232816.c_c20ff6b1f16d173d",
@@ -164,9 +157,6 @@ def test_partition_frozen_set_tolerates_post_registration_docs(tmp_path):
         assert dev == gate_heldout.REGISTERED["dev"], "dev equals the registered dev set"
         gate_heldout.check_registered(held, dev)
 
-    # (b) a registered name missing from the non-automatic documents: fail loudly, naming it.
-    # b1: renamed or deleted (19 registered + 1 unknown hand doc); b2: all 20 present, but one
-    # gained "auto": true and so dropped out of the non-automatic set.
     broken = tmp_path / "renamed-or-deleted"
     broken.mkdir()
     for doc in registered[:-1]:

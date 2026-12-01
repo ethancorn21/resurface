@@ -44,10 +44,6 @@ FOLLOW = re.compile(r"map|plan|histor|old |engrav|drawing|print|paint|antiquar|i
                     re.I)
 SKIP = re.compile(r"people|event|interior|church|coin|artefact|artifact|finds|museum|logo|sign|bus |railway station|"
                   r"pub |shop|street|vehicle|ship|portrait|grave|tomb|stained glass|cricket|football|concert", re.I)
-# The google alternative names the junk products (Maps/Earth/Art Project/Street View/satellite), not the bare word:
-# a book-scan provenance line like "leaf n0248 of the 936-leaf Google scan (British Museum volume)" names the
-# scan's maker, not a screenshot - the bare word silently re-dropped the 17 staged Horsley files rows after
-# 230's merge (2026-10-14). The junk the rule targets names its product.
 NO = re.compile(r"reconstruct|\.svg$|model|diorama|artist'?s impression|google (?:maps?|earth|art|street view|satellite)|openstreetmap|FindID|geograph\.org|"
                 r"\(geograph|panoramio|flickr - |buckle|brooch|coin|portrait|\.webm|\.ogv|\.pdf$|\.djvu$|"
                 r"\(style of\)|Bowes Museum|still life", re.I)
@@ -65,12 +61,10 @@ def search(name):
 
 
 def get(url, params, tries=4):
-    # no maxlag: these are reads, and Wikidata's maxlag also counts query-service lag (often 15+ s), which reads
-    # do not add to
     q = dict(params, format="json")
     global _last
     for k in range(tries + 2):
-        time.sleep(max(0.0, _last + PACE_S - time.time()))  # one request at a time, PACE_S apart (Wikimedia 429s bursts)
+        time.sleep(max(0.0, _last + PACE_S - time.time()))
         _last = time.time()
         try:
             req = urllib.request.Request(url + "?" + urllib.parse.urlencode(q), headers=aw.UA)
@@ -134,13 +128,10 @@ def files_of(cat, depth=2, seen=None):
 
 
 YEAR = re.compile(r"(?<!\d)(1[2-9]\d\d|20[0-2]\d)(?!\d)")
-# book scans (the British Library's) carry the upload date in the date field and the book's date in the description
 PUBLISHED = re.compile(r"(?:Date of Publishing|Date of publication|Published|Zeichnung von|drawn in|engraved in)\s*:?\s*"
                        r"(1[2-9]\d\d)", re.I)
 LIVED = re.compile(r"Unknown date.*?\)|author lived[^)]*\)", re.I)
-LIFESPAN = re.compile(r"\((?:c\.\s*)?1[2-9]\d\d\s*[-\u2013]\s*(?:c\.\s*)?1[2-9]\d\d\)")  # a painter's life dates in a title
-# the era a title depicts, not when the picture was made: "Kincaid Mounds 1300 CE" (a 2017 painting),
-# "Stonehenge vid midsommar 1700 f Kr" (a reconstruction of 1700 BC), "Caddoan Phases in the 1520s map HRoe 2010"
+LIFESPAN = re.compile(r"\((?:c\.\s*)?1[2-9]\d\d\s*[-\u2013]\s*(?:c\.\s*)?1[2-9]\d\d\)")
 ERA = re.compile(r"(?<!\d)\d{3,4}(?:s\b|\s*(?:CE|BCE|BC|AD|A\.D\.|B\.C\.|f\.?\s?Kr\.?|v\.?\s?Chr\.?|"
                  r"av\.?\s?J\.-C\.)(?![a-z]))", re.I)
 
@@ -151,17 +142,16 @@ def year_of(title, m):
     raw = m.get("date") or ""
     d = raw.split("date QS")[0]
     if LIVED.search(d):
-        return None  # "Unknown date (author lived 1607-1677)": the artist's life, not the picture's date
+        return None
     pub = PUBLISHED.search(m.get("desc") or "")
     if pub:
         return int(pub.group(1))
     ty = [int(y) for y in YEAR.findall(ERA.sub("", LIFESPAN.sub("", title)))]
     ys = [int(y) for y in YEAR.findall(d)]
     if not ys:
-        qs = re.search(r"\+(1[2-9]\d\d)-", raw)  # "13th century" -> +1250
+        qs = re.search(r"\+(1[2-9]\d\d)-", raw)
         ys = [int(qs.group(1))] if qs else []
     if ys:
-        # an upload timestamp on a scan whose title names the year it was drawn: "Plan of Barnard Castle (1897).jpg"
         if min(ys) > MAX_YEAR and ty and min(ty) <= MAX_YEAR and re.match(r"\s*\d{4}-\d\d-\d\d", d):
             return min(ty)
         return min(ys)

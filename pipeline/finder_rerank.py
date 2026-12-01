@@ -97,7 +97,7 @@ def score(cands, cfg_name, cache_name=None, batch=6):
                 try:
                     ans = clef.decide_batch(items)
                     break
-                except Exception as e:  # server busy or restarting; back off, never pile up requests
+                except Exception as e:
                     if tries == 3:
                         raise
                     print("  clef retry", e, flush=True)
@@ -142,7 +142,7 @@ def tune_set():
             c = cands[int(r)]
             P.append(dict(c, src=p["name"]))
             used.add(int(r))
-        else:  # not in the list at all: take the nearest detection of the right kind, if within tolerance x 2
+        else:
             pool = [c for c in cands if (c["kind"] == "mound") == (p["kind"] == "mound")]
             near = min(pool, key=lambda c: hav_m(c["lon"], c["lat"], p["lon"], p["lat"]), default=None)
             if near and hav_m(near["lon"], near["lat"], p["lon"], p["lat"]) <= 2 * max(MOUND_TOL, p.get("r_m") or 0):
@@ -154,7 +154,6 @@ def tune_set():
         d = e["dets"][0]
         if d["dist_m"] <= MOUND_TOL:
             P.append(dict(d, kind="mound", src=e["name"]))
-    # hard negatives: top-N that fall within no known record's tolerance (enclosure records cover their extent)
     from finder_export import record_tol, records
     recs = records()
     lon0, lat0 = cands[0]["lon"], cands[0]["lat"]
@@ -219,7 +218,6 @@ def tune_order(cfg_name):
     N = round(fr.RERANK_PER100 * km2 / 100)
     head = cands[:N]
     P, names, B = tune_positives_and_background()
-    # background-only head: drop candidates that are themselves tune positives
     pkeys = {key(dict(p, kind="mound")) for p in P if p}
     hp = score(head, cfg_name)
     hs = np.array([c["rank_score"] for c in head])

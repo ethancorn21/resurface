@@ -74,8 +74,6 @@ def test_check_staged_three_states(tmp_path, monkeypatch, capsys):
         p.write_text(text, encoding="utf-8")
         return str(p)
 
-    # the canonical files with this module's staged rows removed: the pre-merge state of ITS keys, on any
-    # checkout (the other sources' merged rows are untouched, the guard does not care about them)
     files_pre = [json.dumps(r, ensure_ascii=False) for r in src_limes._load(src_limes.FILES_CANONICAL)
                  if (r["site"], r["title"]) not in skeys]
     extras_pre = [json.dumps(r, ensure_ascii=False) for r in src_limes._load(src_limes.EXTRAS)
@@ -92,7 +90,6 @@ def test_check_staged_three_states(tmp_path, monkeypatch, capsys):
     staged_file_lines = [json.dumps(r, ensure_ascii=False) for r in staged_files]
     staged_extras_lines = [json.dumps(s, ensure_ascii=False) for s in staged_sites]
 
-    # (a) pre-merge: the staged rows are not in the canonical files yet
     point(files_pre, extras_pre)
     code = src_limes.check_staged()
     out = capsys.readouterr().out
@@ -100,7 +97,6 @@ def test_check_staged_three_states(tmp_path, monkeypatch, capsys):
     assert "join:" not in out, out
     assert "evidence: 56 rows, 56 pass, 0 fail, 0 no-tie" in out, out
 
-    # (b) the 211 merge ran: every staged row is in the canonical files with identical content
     point(files_pre + staged_file_lines, extras_pre + staged_extras_lines)
     code = src_limes.check_staged()
     out = capsys.readouterr().out
@@ -108,9 +104,8 @@ def test_check_staged_three_states(tmp_path, monkeypatch, capsys):
     assert "join:" not in out, out
     assert "evidence: 56 rows, 56 pass, 0 fail, 0 no-tie" in out, out
 
-    # (c) the same (site, title) key held by a DIFFERENT row: the pre-merge conflict protection still fires
     victim = staged_files[0]
-    altered = dict(victim, year=victim["year"] + 1)  # same key, different content
+    altered = dict(victim, year=victim["year"] + 1)
     lines = [json.dumps(altered, ensure_ascii=False)
              if (r["site"], r["title"]) == (victim["site"], victim["title"])
              else json.dumps(r, ensure_ascii=False) for r in staged_files]
@@ -130,7 +125,7 @@ def test_forts_table_and_staged_rows():
     field (monograph years 1894-1915, all <= 1925), 56 classified rows 1:1 with p_plan 1.0 by hand."""
     forts = src_limes.FORTS
     assert len(forts) == 45
-    assert forts["64"]["qid"] is None and forts["67"]["qid"] is None  # name+coords, recorded as such
+    assert forts["64"]["qid"] is None and forts["67"]["qid"] is None
     assert "no Wikidata item" in forts["64"]["note"] and "no Wikidata item" in forts["67"]["note"]
     assert {k for k, f in forts.items() if f["qid"] is None} == {"64", "67"}
     years = {k: f["year"] for k, f in forts.items()}
@@ -165,7 +160,7 @@ def test_forts_table_and_staged_rows():
         for k in ("rec", "kind", "named_place", "place_qid", "place_label", "place_lon",
                   "place_lat", "site_lon", "site_lat", "dist_m"):
             assert ev[k] == wev[k], f"{r['title']}: evidence {k} differs"
-        assert ev["kind"] == "caption_coords" and ev["dist_m"] == 0.0  # place point = site point
+        assert ev["kind"] == "caption_coords" and ev["dist_m"] == 0.0
 
     cls = src_limes._load(src_limes.CLASSIFIED_LIMES)
     assert {(c["site"], c["title"]) for c in cls} == {(r["site"], r["title"]) for r in files}

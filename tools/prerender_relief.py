@@ -24,8 +24,8 @@ import relief_tiles as rt  # noqa: E402
 import dem_sources  # noqa: E402
 
 PAD_BOX = 1.0
-CAP_MB = 250            # per archive: wrangler r2 object put uploads up to ~300 MB in one request
-INDEX_LEVELS = (8, 9, 10)  # an area cell is a z8 tile, split to z9/z10 where one cell alone is over the cap
+CAP_MB = 250
+INDEX_LEVELS = (8, 9, 10)
 MIN_VIEW = (10, 6)
 
 
@@ -90,8 +90,6 @@ def main(argv):
         print(f"mean {per:.1f}s/chunk -> {len(todo)} uncached chunks ~{len(todo) * per / 3600:.1f} h (one at a time)")
 
     elif cmd == "render":
-        # one provider per process: relief_tiles allows 2 DEM downloads at once per process (as on the LAN server),
-        # so no provider gets more than 2 at a time; 2 threads keep both slots busy. Resumes from the caches.
         src = argv[1]
         todo = [c for c in sorted(want) if dem_sources.sources_for_bbox(rt._tile_bbox(c[0], c[1] * rt.CHUNK,
                                                                                        c[2] * rt.CHUNK, rt.CHUNK))[0] == src]
@@ -152,7 +150,7 @@ def pack(want, outdir, cap_mb):
     cells = {}
     for t in tiles:
         cells.setdefault(cell(t, INDEX_LEVELS[0]), []).append(t)
-    for level in INDEX_LEVELS[1:]:  # split any cell over the cap one level finer
+    for level in INDEX_LEVELS[1:]:
         for k in [k for k, ts in cells.items() if sum(t[4] for t in ts) > cap and k[0] < level]:
             for t in cells.pop(k):
                 cells.setdefault(cell(t, level), []).append(t)

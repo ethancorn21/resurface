@@ -34,13 +34,13 @@ import re
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-sys.path.insert(0, os.path.join(ROOT, "pipeline"))  # books / books_ia import lazily, at call time
+sys.path.insert(0, os.path.join(ROOT, "pipeline"))
 
 KEY = "hoare_cherhill1821"
-ID = "hoare_cherhill1821"  # doubles as the books.BOOKS ia field; the triage slot is ia.RAW/<ID>/triage/
-DEFAULT_DIR = os.path.join(ROOT, "data", "raw", "books", ID)  # the human-downloaded copy (gitignored)
-DIR = DEFAULT_DIR  # a test may point this at a temp stand-in book; the triage tree follows it
-TRIAGE_PX = 1400  # books.TRIAGE_PX, re-stated so the fetch leg does not import books
+ID = "hoare_cherhill1821"
+DEFAULT_DIR = os.path.join(ROOT, "data", "raw", "books", ID)
+DIR = DEFAULT_DIR
+TRIAGE_PX = 1400
 REGION = "Europe"
 YEAR = "1821"
 CITE = ("R. C. Hoare, Ancient Wiltshire: the Hundred of Cherhill (vol. 3), London 1821 "
@@ -103,7 +103,7 @@ def fetch_local(page):
     if max(im.size) > TRIAGE_PX * 1.05:
         im.thumbnail((TRIAGE_PX, TRIAGE_PX), Image.LANCZOS)
     import threading
-    tmp = f"{target}.{os.getpid()}.{threading.get_ident()}.part.jpg"  # fetcher and triage may race on a page
+    tmp = f"{target}.{os.getpid()}.{threading.get_ident()}.part.jpg"
     im.save(tmp, "JPEG", quality=88)
     os.replace(tmp, target)
     return target
@@ -181,7 +181,7 @@ def register():
 def triage(stage):
     """Stage A/F/B through the unmodified books.run_stage (resumable; needs a live Qwen replica,
     else run_stage exits with its own message)."""
-    local_pages()  # fails loud (no copy yet) before any LLM work
+    local_pages()
     import books
     register()
     {"A": books.cmd_triage_a, "F": books.cmd_triage_f, "B": books.cmd_triage_b}[stage]([KEY])

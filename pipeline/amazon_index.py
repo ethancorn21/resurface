@@ -10,7 +10,7 @@ import urllib.parse
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import remote_zip  # noqa: E402
 
-RECORDS = {"7636454": None, "7689693": None, "7689210": None, "7689909": None}  # L1A deposits (all states)
+RECORDS = {"7636454": None, "7689693": None, "7689210": None, "7689909": None}
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 

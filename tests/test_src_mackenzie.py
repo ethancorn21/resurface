@@ -40,8 +40,6 @@ import plan_fit  # noqa: E402  pipeline/plan_fit.py, the canonical similarity
 import sources  # noqa: E402  pipeline/sources.py, the book's hand-tied tables
 import src_mackenzie as mack  # noqa: E402  fit/src_mackenzie.py, the module under test
 
-# Absent on purpose: evidence.check guards os.path.exists(books), so the check runs on the file rows
-# only; the default catalog (sites.jsonl) carries the site (the existing-by-QID path).
 NO_BOOKS = os.path.join(ROOT, "data", "books", ".no-books")
 
 
@@ -73,7 +71,7 @@ def test_staged_row_and_join():
     assert f["title"] == mack.TITLE
     assert f["year"] == 1897
     assert f["wd_plan"] is False
-    assert f["cat"] == "Shotwick Castle"  # Q7502621's P373 and the file's own category (verified live)
+    assert f["cat"] == "Shotwick Castle"
     assert f["name"] == "Shotwick Castle, plan from Mackenzie, The Castles of England (1897)"
     assert f["by"] == "fit/src_mackenzie.py"
     assert (f["w"], f["h"]) == (839, 840)
@@ -83,37 +81,37 @@ def test_staged_row_and_join():
     ev = f["evidence"]
     assert ev["rec"] == "evidence/1"
     assert ev["kind"] == "category"
-    assert ev["checked"]  # the checked date: live at staging, normalized in the golden
+    assert ev["checked"]
     assert ev["site_cat"] == ev["file_cat"] == "Shotwick Castle"
     assert ev["via"] == []
 
     sites = {s["id"]: s for s in mack._load(mack.SITES_CANONICAL)}
-    assert sites.get(mack.SITE, {}).get("qid") == mack.QID  # the existing-by-QID path
+    assert sites.get(mack.SITE, {}).get("qid") == mack.QID
     ex = extras[0]
     assert ex["id"] == mack.SITE
-    assert ex["aerial_ok"] is True  # the picture is the reason to build the unbuilt site (211)
+    assert ex["aerial_ok"] is True
     assert ex["source"] == "fit/src_mackenzie.py"
 
-    assert mack.TITLE not in {t for t, _, _, _ in sources.SOURCES["mackenzie"]["rows"]}  # the 26 hand-tied
+    assert mack.TITLE not in {t for t, _, _, _ in sources.SOURCES["mackenzie"]["rows"]}
 
-    c = cls[0]  # the classified row is 1:1 with the file row, a hand-recorded plan
+    c = cls[0]
     assert (c["site"], c["title"]) == (mack.SITE, mack.TITLE)
     assert (c["p_plan"], c["p_birdseye"], c["p_photo"], c["by"]) == (1.0, 0.0, 0.0, "hand")
 
     d = mack.doc_record()
-    plan = "c_" + hashlib.sha1(mack.TITLE.encode()).hexdigest()[:16]  # the export_plans rule
+    plan = "c_" + hashlib.sha1(mack.TITLE.encode()).hexdigest()[:16]
     assert d["site"] == mack.SITE and d["plan"] == plan
     assert d["size"] == [839, 840]
-    assert d["crop"] == [0, 0, 839, 840]  # the ink spans the whole page: full-frame crop
+    assert d["crop"] == [0, 0, 839, 840]
     assert d["src"] == "commons" and d["model"] == "similarity" and d["label"] == "1897"
-    assert len(d["pairs"]) == 4  # >= 4 anchors: with exactly 3 any similar triangle fits to ~0 residual
-    if not os.path.exists(mack.DB_DOC):  # the 306a audit removed the store file: the item's record carries it
+    assert len(d["pairs"]) == 4
+    if not os.path.exists(mack.DB_DOC):
         assert d.get("why"), "the audit's reason must ride with the item's record"
         assert d["why"].startswith("306a audit"), d["why"]
     s = sites[mack.SITE]
     for u, v, lon, lat in d["pairs"]:
         assert 0 <= u < 839 and 0 <= v < 840
-        assert evidence.hav_m(lon, lat, s["lon"], s["lat"]) < 200  # the anchors sit on the site's own ground
+        assert evidence.hav_m(lon, lat, s["lon"], s["lat"]) < 200
 
 
 def _merge_states(tmp_path, monkeypatch):
@@ -178,7 +176,6 @@ def test_check_three_states(tmp_path, monkeypatch, capsys):
     point, files_pre, extras_pre, staged_file_line, staged_extras_line = _merge_states(tmp_path, monkeypatch)
     row = mack._load(mack.FILES)[0]
 
-    # (a) pre-merge: the staged row is not in the canonical files yet
     point(files_pre, extras_pre)
     code = mack.check()
     out = capsys.readouterr().out
@@ -186,7 +183,6 @@ def test_check_three_states(tmp_path, monkeypatch, capsys):
     assert "join:" not in out, out
     assert "evidence: 1 rows, 1 pass, 0 fail, 0 no-tie" in out, out
 
-    # (b) the 211 merge ran: the staged rows are in the canonical files with identical content
     point(files_pre + [staged_file_line], extras_pre + [staged_extras_line])
     code = mack.check()
     out = capsys.readouterr().out
@@ -194,7 +190,6 @@ def test_check_three_states(tmp_path, monkeypatch, capsys):
     assert "join:" not in out, out
     assert "evidence: 1 rows, 1 pass, 0 fail, 0 no-tie" in out, out
 
-    # (c) the same (site, title) key held by a DIFFERENT row: the pre-merge conflict protection still fires
     vkey = (mack.SITE, mack.TITLE)
     different = dict(row, year=row["year"] + 1)
     point(files_pre + [json.dumps(different, ensure_ascii=False)], extras_pre)
@@ -203,7 +198,6 @@ def test_check_three_states(tmp_path, monkeypatch, capsys):
     assert code == 1, out
     assert out.splitlines()[:1] == [f"join: staged title already in the canonical files.jsonl: {vkey}"], out
 
-    # (d) the same site id held by a different extras row: a second, conflicting row is refused
     different_ex = dict(mack._load(mack.EXTRAS)[0], name="A Different Castle")
     point(files_pre, extras_pre + [json.dumps(different_ex, ensure_ascii=False)])
     code = mack.check()
@@ -241,30 +235,24 @@ def test_stage_three_states(tmp_path, monkeypatch, capsys):
         out = capsys.readouterr().out
         assert out.strip() == msg, out
 
-    # (a) pre-merge: the staged rows are not in the canonical files yet (the staging files still hold them)
     point(files_pre, extras_pre)
     point_staged(staged_files, staged_cls, staged_extras)
     mack.stage()
     no_op("already staged (idempotent, no-op)")
-    assert mack._load(mack.FILES) == staged_files  # the no-op writes nothing
+    assert mack._load(mack.FILES) == staged_files
 
-    # (b) the 211 merge ran: the staged rows are in the canonical files with identical content (the staging
-    # files stay - the module's --check still reads them)
     point(files_pre + [staged_file_line], extras_pre + [staged_extras_line])
     point_staged(staged_files, staged_cls, staged_extras)
     mack.stage()
     no_op("already staged (idempotent, no-op)")
-    assert mack._load(mack.FILES) == staged_files  # the already-merged row is never re-written
+    assert mack._load(mack.FILES) == staged_files
 
-    # (c) the module's own staging files are empty (a fresh re-stage onto a merged tree): the canonical
-    # extras row is identical to the module's - the no-op "already merged by 211", nothing lands
     point(files_pre + [staged_file_line], extras_pre + [staged_extras_line])
     point_staged([], [], [])
     mack.stage()
     no_op(f"{mack.SITE} already merged by 211 (the canonical extras row is identical) - no-op")
-    assert mack._load(mack.FILES) == [] and mack._load(mack.EXTRAS) == []  # no second row ever lands
+    assert mack._load(mack.FILES) == [] and mack._load(mack.EXTRAS) == []
 
-    # (d) the same site id held by a DIFFERENT canonical extras row: the pre-merge conflict protection
     point(files_pre + [staged_file_line],
           extras_pre + [json.dumps(dict(staged_extras[0], name="A Different Castle"), ensure_ascii=False)])
     point_staged([], [], [])
@@ -272,7 +260,7 @@ def test_stage_three_states(tmp_path, monkeypatch, capsys):
         mack.stage()
     assert mack.SITE in str(exc.value) and "different row" in str(exc.value) and "no second row" in str(exc.value), \
         str(exc.value)
-    assert mack._load(mack.FILES) == [] and mack._load(mack.EXTRAS) == []  # the refused row never lands
+    assert mack._load(mack.FILES) == [] and mack._load(mack.EXTRAS) == []
 
 
 def test_evidence_offline_and_negative_control(tmp_path):
@@ -295,7 +283,7 @@ def test_evidence_offline_and_negative_control(tmp_path):
     line = next(l for l in text.splitlines() if l.startswith("FAIL"))
     assert "differs from the site's with no recorded chain" in line, line
     assert "evidence: 1 rows, 0 pass, 1 fail, 0 no-tie" in text, text
-    assert mack._load(mack.FILES)[0]["evidence"] == row["evidence"]  # the staged row is untouched
+    assert mack._load(mack.FILES)[0]["evidence"] == row["evidence"]
 
 
 def test_gate_accepts_the_committed_doc():
@@ -309,13 +297,11 @@ def test_gate_accepts_the_committed_doc():
     assert verdict == fit_gate.ACCEPT
     assert stats["n"] == 4
     assert stats["med"] == pytest.approx(15.81, abs=0.01)
-    assert stats["slope_o"] == pytest.approx(0.1385, abs=0.001)  # the 0.11-0.145 "usable, must be said" band
+    assert stats["slope_o"] == pytest.approx(0.1385, abs=0.001)
     assert stats["io"] == pytest.approx(-7.04, abs=0.01)
     a, b, resid, k = plan_fit.similarity(doc["pairs"])
     assert all(math.isfinite(r) for r in resid)
-    assert float(resid.max()) < 45  # the worst anchor well inside MED_MAX
-    # north-up: the solved rotation is ~0 deg; the printed compass arrow points page-left and is 90 deg
-    # off (docs/lead_mackenzie.md section 2)
+    assert float(resid.max()) < 45
     assert math.degrees(cmath.phase(a)) == pytest.approx(-0.2, abs=0.05)
 
 

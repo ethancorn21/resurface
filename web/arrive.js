@@ -1,10 +1,3 @@
-/* Arrival from the ethanlawcorn.com hub. The hub ends its "Ancient Works" morph as survey contours in red ink on
-   Resurface paper, then comes here with ?via=hub&b=x,y,w,h&v=W,H (the contours' box and the hub's viewport, CSS px).
-   This script redraws that exact last frame before anything else paints, waits for the map, then lifts the
-   contours off (outer ring first) and fades the paper away, so the hand-off reads as one motion.
-   It must load first in <head>, before the stylesheets. Without ?via=hub it does nothing.
-   The contour generator below is a verbatim copy of tContours/fit/resample in the hub
-   (digitalgarden strata/template.html); change both together or the frames stop matching. */
 (function () {
   'use strict';
   var q;
@@ -26,7 +19,6 @@
   var lerp = function (a, c, t) { return a + (c - a) * t; };
   var clamp = function (x) { return x < 0 ? 0 : x > 1 ? 1 : x; };
 
-  /* ---- verbatim from the hub ---- */
   function resample(poly, closed) {
     var pts = closed ? poly.concat([poly[0]]) : poly, L = [0];
     for (var i = 1; i < pts.length; i++) L.push(L[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
@@ -60,7 +52,6 @@
     }
     return fit(st, box);
   }
-  /* ---- end of the copy ---- */
 
   var ov = document.createElement('div');
   ov.setAttribute('aria-hidden', 'true');
@@ -73,12 +64,10 @@
   function size() {
     W = window.innerWidth; H = window.innerHeight; D = Math.min(window.devicePixelRatio || 1, 2);
     cv.width = Math.round(W * D); cv.height = Math.round(H * D);
-    /* if the viewport changed in between (a phone's address bar), move and scale the box with it */
     var sx = v[0] > 0 ? W / v[0] : 1, sy = v[1] > 0 ? H / v[1] : 1, s = Math.min(sx, sy);
     var cxB = (b[0] + b[2] / 2) * sx, cyB = (b[1] + b[3] / 2) * sy;
     S = contours({ x: cxB - b[2] * s / 2, y: cyB - b[3] * s / 2, w: b[2] * s, h: b[3] * s });
   }
-  /* lift: 0 = the hub's last frame; 1 = gone. Outer contours lift first, each undrawn along its own path */
   function draw(lift) {
     cx.setTransform(D, 0, 0, D, 0, 0); cx.clearRect(0, 0, W, H);
     cx.strokeStyle = INK; cx.lineJoin = 'round'; cx.lineCap = 'round';
@@ -108,7 +97,6 @@
       else setTimeout(function () { ov.remove(); root.style.background = ''; }, 950);
     })(s0);
   }
-  /* the map's canvas exists and has had a moment to draw; never hold the page longer than 3 s */
   (function wait() {
     var el = performance.now() - t0;
     if ((ready() && el > 1200) || el > 3000) go(); else setTimeout(wait, 100);

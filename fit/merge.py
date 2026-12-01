@@ -39,7 +39,6 @@ import sys
 REC = "evidence/1"
 LOG = "data/merge/log.jsonl"
 
-# (canonical file, staging prefix, row key) - the three files the page's data is built from
 TARGETS = [
     ("data/catalog/extras.jsonl", "data/catalog/extras_", lambda r: (r.get("id"),)),
     ("data/commons/files.jsonl", "data/commons/files_", lambda r: (r.get("site"), r.get("title"))),
@@ -69,7 +68,7 @@ def run_target(root, target, prefix, keyfn, decide, sources=None):
     decide(target, key, source, action, note) records each staging row's outcome for the merge log.
     sources: when given, only the staging files of these exact source names are merged."""
     tpath = os.path.join(root, target)
-    canon = {}   # key -> raw line (the first row holding the key)
+    canon = {}
     new_lines = []
     if os.path.exists(tpath):
         for line in open(tpath, encoding="utf-8"):
@@ -122,11 +121,11 @@ def grow(tpath, new_lines):
     """Append the new lines: old bytes untouched, written back through a temp file (atomic)."""
     data = b"" if not os.path.exists(tpath) else open(tpath, "rb").read()
     if data and not data.endswith(b"\n"):
-        data += b"\n"  # make the last stored row line-terminated before the growth; its own bytes are untouched
+        data += b"\n"
     tmp = tpath + ".tmp"
     with open(tmp, "wb") as f:
         f.write(data)
-        f.write("".join(new_lines).encode("utf-8"))  # old bytes raw, new lines re-encoded: identical bytes
+        f.write("".join(new_lines).encode("utf-8"))
     os.replace(tmp, tpath)
 
 
@@ -138,7 +137,7 @@ def write_log(root, entries):
     text = "".join(json.dumps(e, sort_keys=True, ensure_ascii=False) + "\n" for e in ordered)
     if not text:
         if os.path.exists(lpath):
-            os.remove(lpath)  # nothing staged anymore: nothing to log
+            os.remove(lpath)
         return
     old = open(lpath, encoding="utf-8").read() if os.path.exists(lpath) else None
     if old == text:

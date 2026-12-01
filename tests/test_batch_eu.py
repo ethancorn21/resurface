@@ -62,26 +62,16 @@ GOLDEN = os.path.join(os.path.dirname(os.path.abspath(__file__)), "golden", "han
 NEWARK = "newark"
 FORTHILL = "forthill"
 MARIETTA = "marietta"
-# The 6 sites with no region field at all (203b's must-not-drop set). fudge, highbank and
-# hopeton have zero candidates but an old-style site.json hand fit.
 REGIONLESS = [FORTHILL, "fudge", "highbank", "hopeton", MARIETTA, NEWARK]
-# Yeavering Bell (England): zero candidates, no hand fit, the cover search's no-picture item.
 NO_PIC = "yeavering-bell-camp-q17643662"
 AVEBURY = "avebury-q661855"
 OLDSARUM = "old-sarum-q782719"
 
-# The recorded environment fact: a plan the matcher never saw (it was not reachable).
 NO_MATCHER = "no matcher on this machine"
 
-# The three clauses the matcher (238) records per candidate: the judge's ("not sure"), the
-# gate's (the matcher's fit was refused) and the unreachable picture. The test's recorded
-# verdicts take one per plan id, deterministically.
 _VERDICTS = ("not sure: 8 consistent points (need 10)",
              "median residual 106.4 m > 45.0 m",
              "picture not on this machine")
-
-
-# ---------------------------------------------------------------- fixtures
 
 
 @pytest.fixture(autouse=True)
@@ -104,7 +94,7 @@ def _link_tree(src, dst):
         os.makedirs(d, exist_ok=True)
         for name in dirnames:
             s = os.path.join(dirpath, name)
-            if os.path.islink(s):  # data/raw: a symlink to the shared store, not a directory
+            if os.path.islink(s):
                 os.symlink(os.readlink(s), os.path.join(d, name))
         for name in filenames:
             s, t = os.path.join(dirpath, name), os.path.join(d, name)
@@ -115,14 +105,10 @@ def _link_tree(src, dst):
             else:
                 try:
                     os.link(s, t)
-                except OSError:  # different filesystem: a read-only symlink keeps it cheap
+                except OSError:
                     os.symlink(s, t)
 
 
-# The files the batch rewrites in place (write_report's Path.write_text truncates its target):
-# they must be real copies or the in-place write would land in this checkout. docs/ is not
-# linked into the tree at all today, but the set stays explicit: if a later session links it,
-# docs/batch_eu.md (written in place once it exists after the working run) must be a copy.
 _WRITE_IN_PLACE = {"docs/batch_eu.md"}
 
 
@@ -141,9 +127,6 @@ def tmp_path_retention_policy():
     """Keep only failed runs' temp trees: the trees are hard-linked (near-zero disk) and the
     driver's 48 GB box has filled twice on retained copies."""
     return "failed"
-
-
-# ---------------------------------------------------------------- helpers
 
 
 def _sha(p):
@@ -246,8 +229,6 @@ def _check_entry(sid, row, entry, why):
     assert entry.get("evidence") == _source_evidence(ROOT, row)
     assert entry.get("pairs") == []
     assert "gate_score" not in entry
-    # 202's proposal, the very call the batch makes (2-arg: the checkout's own data, which
-    # the tree hard-links) - the same result, or the coarse fallback on its exceptions
     try:
         p = propose.propose_for(sid, row["id"])
     except (ValueError, KeyError):
@@ -307,9 +288,6 @@ def _syn_records(n_sites, n_per_site):
     return out
 
 
-# ---------------------------------------------------------------- tests
-
-
 def test_sample_run_records_reasons(tree):
     """The retired loop over the sample: every uncovered candidate ends as a review item
     entry carrying the recorded reason verbatim (no pairs, no gate score, 202's proposal
@@ -318,8 +296,6 @@ def test_sample_run_records_reasons(tree):
     site's item is re-stamped with the batch's searched wording."""
     sample = _sample()
     rows_all = _rows()
-    # Snapshot the pre-run state BEFORE the run: pre_docs matches any existing <site>.*.json
-    # file, so a post-run snapshot would read the tree as it is after, not before.
     pre_docs_before = {sid: _pre(tree, sid) for sid in sample}
     pre_fit_before = {sid: batch_us.is_pre_fit(tree, sid) for sid in sample}
     pre_items = {sid: _item(tree, sid) for sid in sample}
@@ -333,23 +309,22 @@ def test_sample_run_records_reasons(tree):
         cands = batch_us.candidates(sid, rows_all)
         assert set(rec["detail"]) == {r["id"] for r in cands}
         for plan, d in rec["detail"].items():
-            if plan in pre:  # a documented picture: skipped, never re-fit
+            if plan in pre:
                 assert d == {"outcome": "skip"}, (sid, plan, d)
-            else:  # an uncovered picture: the recorded reason, verbatim
+            else:
                 assert d == {"outcome": "item", "why": reasons[plan]}, (sid, plan, d)
-        assert rec["auto"] == []  # the retired batch writes no documents
+        assert rec["auto"] == []
         assert rec["pre_fit"] == pre_fit_before[sid]
         uncov = [r["id"] for r in cands if r["id"] not in pre]
         no_picture = not cands and not rec["pre_fit"]
         assert rec["no_picture"] == no_picture
         assert rec["item"] == bool(uncov or no_picture)
-        if not rec["item"]:  # nothing written: the item stays as it was (or absent)
+        if not rec["item"]:
             assert _item(tree, sid) == pre_items[sid]
             continue
-        assert len(_item_files(tree, sid)) == 1  # the lead follows candidates[0]: it cannot move
+        assert len(_item_files(tree, sid)) == 1
         it = _item(tree, sid)
         assert it is not None and it["site"] == sid
-        # resolved is write-once: the upsert never clears or changes it
         assert it.get("resolved") == (pre_items[sid] or {}).get("resolved")
         if no_picture:
             assert it["candidates"] == []
@@ -363,20 +338,14 @@ def test_sample_run_records_reasons(tree):
             for c in it["candidates"]:
                 if c["plan"] in uncov:
                     _check_entry(sid, _row_for(sid, c["plan"]), c, reasons[c["plan"]])
-                else:  # a candidate this run did not touch: it survives whole
+                else:
                     assert c == old[c["plan"]]
 
-    # fudge / highbank / hopeton: zero candidates, an old-style hand fit each -> the
-    # "already hand-fitted" bucket with NO no-picture item (the loop's `and not rec["pre_fit"]`
-    # guard) and no file written at all
     for sid in ("fudge", "highbank", "hopeton"):
         rec = records[sid]
         assert rec["pre_fit"] and not rec["auto"] and not rec["item"] and not rec["no_picture"]
         assert _item(tree, sid) is None
 
-    # the no-picture site: zero candidates, no hand fit -> its item is re-stamped with the
-    # batch's searched wording (the cover search's record is replaced); candidates stays
-    # empty, resolved stays null, and with no lead candidate the file name stays <site>.json
     rec = records[NO_PIC]
     assert rec["no_picture"] and rec["item"] and not rec["auto"] and not rec["pre_fit"]
     it = _item(tree, NO_PIC)
@@ -385,7 +354,7 @@ def test_sample_run_records_reasons(tree):
     nph = it["no_picture_found"]
     assert nph["searched"] == "web/data/plans.json (%d rows, matched by the sites field)" % len(rows_all)
     assert nph.get("at")
-    assert (Path(tree) / "data" / "review" / (NO_PIC + ".json")).is_file()  # no lead: the name stays
+    assert (Path(tree) / "data" / "review" / (NO_PIC + ".json")).is_file()
 
 
 def test_no_reasons_records_no_matcher(tree):
@@ -421,7 +390,7 @@ def test_batch_adds_items_rewrites_none(tree):
     candidate plan instead; no new file anywhere except the sample sites' review items -
     in particular none under data/db/platefits (the retired batch writes no documents)."""
     golden = _golden()
-    assert {rel: _sha(os.path.join(tree, rel)) for rel in golden} == golden  # the copy is pre-batch
+    assert {rel: _sha(os.path.join(tree, rel)) for rel in golden} == golden
     old_style = ["data/sites/%s/site.json" % s for s in REGIONLESS]
 
     def all_files():
@@ -435,9 +404,8 @@ def test_batch_adds_items_rewrites_none(tree):
 
     before = all_files()
     old_before = {rel: before[rel] for rel in old_style if rel in before}
-    assert set(old_before) == set(old_style)  # all six exist in the tree
+    assert set(old_before) == set(old_style)
     sample = set(_sample())
-    # the sample sites' own item files: the only pre-existing files the run may re-save
     review_before = {}
     for rel in before:
         if rel.startswith("data/review/") and rel.endswith(".json"):
@@ -450,18 +418,18 @@ def test_batch_adds_items_rewrites_none(tree):
     after = all_files()
 
     for rel, h in before.items():
-        if rel in review_before:  # the upsert may re-save the sample's own items
+        if rel in review_before:
             it = json.loads((Path(tree) / rel).read_text())
             assert it.get("site") == review_before[rel]["site"], rel
             assert it.get("resolved") == review_before[rel]["resolved"], \
                 "the upsert must never clear or change resolved: %s" % rel
             assert review_before[rel]["plans"] <= {c["plan"] for c in it.get("candidates", [])}, \
                 "a candidate plan was dropped: %s" % rel
-        else:  # the batch rewrites nothing else
+        else:
             assert after.get(rel) == h, "the batch rewrote %s" % rel
-    for rel, h in golden.items():  # the hand fits: byte-identical to the golden
+    for rel, h in golden.items():
         assert after.get(rel) == h, "a hand-fit file changed: %s" % rel
-    for rel, h in old_before.items():  # the old-style hand fits: byte-identical pre and post
+    for rel, h in old_before.items():
         assert after.get(rel) == h, "an old-style site.json changed: %s" % rel
     new = [rel for rel in after if rel not in before]
     assert not [rel for rel in new if rel.startswith("data/db/platefits/")], \
@@ -488,15 +456,12 @@ def test_report(tree, tmp_path):
     assert p1.read_bytes() == p2.read_bytes()
     text = p1.read_text()
     assert text.startswith("# The batch, EU (203b)")
-    assert "Seed: %d" % batch_us.SEED in text  # the shared seed (20261010), 203a's constant
+    assert "Seed: %d" % batch_us.SEED in text
     assert "Sites run: %d" % len(sample) in text
     counts = batch_us.classify(records)
-    assert counts["automatic fit"] == []  # the retired batch writes no documents
+    assert counts["automatic fit"] == []
     for k in ("automatic fit", "review item", "already hand-fitted", "no picture found"):
         assert "- %s: %d" % (k, len(counts[k])) in text
-    # the bucket split the EU sample is expected to produce (state-aware: classify checks
-    # pre_fit before item, so a hand-fitted site with an item stays in its bucket; a new
-    # row of the no-picture site would move it to review item)
     assert counts["already hand-fitted"] == sorted(
         s for s in REGIONLESS if batch_us.is_pre_fit(tree, s))
     if batch_us.candidates(NO_PIC, _rows()):
@@ -505,7 +470,6 @@ def test_report(tree, tmp_path):
         assert counts["no picture found"] == [NO_PIC] and NO_PIC not in counts["review item"]
     header = "## Sample of automatically accepted fits (for the human's 18/20 check)"
     assert _table(text, header) == ["(none)"]
-    # the union section: exactly what union_section renders over the tree's state, at the end
     assert text.endswith(batch_eu.union_section(batch_eu.union_check(tree)))
     m = re.search(r"Coverage: (\d+) covered, (\d+) missing, (\d+) in both", text)
     assert m and int(m.group(3)) == 0
@@ -514,15 +478,12 @@ def test_report(tree, tmp_path):
     check = batch_eu.union_check(tree)
     assert "the %d with no region field are in the other list: %s" % (
         len(check["regionless"]), ", ".join(check["regionless"])) in text
-    # the default path is pinned to docs/batch_eu.md (batch_us's own default is never written)
     out = batch_eu.write_report(tree, records)
     assert out == str(Path(tree) / "docs" / "batch_eu.md")
     assert Path(out).read_bytes() == p1.read_bytes()
     assert not (Path(tree) / "docs" / "batch_us.md").exists()
 
-    # the seeded sample of automatically accepted fits, through this module's writer,
-    # pinned with synthetic records: the exact list the seed reproduces
-    big = _syn_records(2, 11)  # 22 auto docs: the 20-of-20-or-more branch
+    big = _syn_records(2, 11)
     q1 = tmp_path / "q1.md"
     batch_eu.write_report(tree, big, path=q1)
     docs = _table(q1.read_text(), header)
@@ -551,32 +512,30 @@ def test_hand_fitted_sites_get_items_for_their_other_pictures(tree):
         cands = [r["id"] for r in batch_us.candidates(sid, rows_all)]
         fresh = [p for p in cands if p not in before[sid]]
         assert rec["pre_fit"] and not rec["auto"] and not rec["no_picture"]
-        for plan in before[sid] & set(cands):  # a pre-existing doc's row: skipped, never re-fit
+        for plan in before[sid] & set(cands):
             assert rec["detail"][plan] == {"outcome": "skip"}
         for plan in fresh:
             assert rec["detail"][plan] == {"outcome": "item", "why": reasons[plan]}
-        assert rec["item"] == bool(fresh)  # one entry per fresh candidate
+        assert rec["item"] == bool(fresh)
         if not fresh:
             assert _item(tree, sid) == live[sid]
             continue
         it = _item(tree, sid)
         assert it is not None and it["site"] == sid
-        assert len(_item_files(tree, sid)) == 1  # merged, never a second item file
-        assert it["resolved"] == (live[sid] or {}).get("resolved")  # write-once
+        assert len(_item_files(tree, sid)) == 1
+        assert it["resolved"] == (live[sid] or {}).get("resolved")
         assert it["no_picture_found"] is None
-        # the merged candidate set: the working run's entries survive, the fresh ones are added
         old = {c["plan"]: c for c in (live[sid] or {}).get("candidates", [])}
         assert {c["plan"] for c in it["candidates"]} == set(old) | set(fresh)
         assert (Path(tree) / "data" / "review" /
-                ("%s.%s.json" % (sid, it["candidates"][0]["plan"]))).is_file()  # the lead
+                ("%s.%s.json" % (sid, it["candidates"][0]["plan"]))).is_file()
         for c in it["candidates"]:
             if c["plan"] in fresh:
                 _check_entry(sid, _row_for(sid, c["plan"]), c, reasons[c["plan"]])
-            else:  # an entry this run did not touch: it survives whole
+            else:
                 assert c == old[c["plan"]]
-        for plan in fresh:  # a fresh candidate writes an item entry, never a doc
+        for plan in fresh:
             assert not (Path(tree) / "data" / "db" / "platefits" / ("%s.%s.json" % (sid, plan))).exists()
-    # the hand-fit docs (and the site.json files) of these sites stay byte-identical
     for rel, h in golden_before.items():
         assert _sha(os.path.join(tree, rel)) == h, "a hand-fit file changed: %s" % rel
 
@@ -595,10 +554,10 @@ def test_union_check(tree):
     assert set(check["us"]) | set(check["eu"]) == set(sites)
     assert set(check["regionless"]) == {s for s in sites if not sites[s].get("region")}
     assert set(REGIONLESS) <= set(check["regionless"])
-    for sid in sample:  # box 1, per site: a fit (pre-existing or new) or an open item
+    for sid in sample:
         assert check["covered"][sid]["covered"]
     assert not check["orphan_docs"] and not check["orphan_items"] and not check["bad_doc_names"]
-    for p in _output_files(tree) - before:  # every file this run wrote
+    for p in _output_files(tree) - before:
         sid = json.loads((Path(tree) / p).read_text()).get("site")
         assert sid in sample, "the EU run named a site outside its own sample: %s" % p
 

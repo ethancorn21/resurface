@@ -30,7 +30,7 @@ def get(url, tries=5, timeout=60):
             last = e
             if e.code in (400, 401, 403, 404):
                 raise
-        except Exception as e:  # timeouts, resets
+        except Exception as e:
             last = e
         print(f"  retry {i + 1}/{tries} after {last!r:.120} for {url[:100]}", flush=True)
         time.sleep(min(60, 4 * 2 ** i))

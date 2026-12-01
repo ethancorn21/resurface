@@ -49,15 +49,14 @@ sys.path.insert(0, str(ROOT / "pipeline"))
 try:
     import plan_fit  # noqa: E402  the product's solver (numpy/PIL); the same one 203a/203b use
     HAVE_PLAN_FIT = True
-except ImportError:  # the driver venv is red (prep R6): re-fit checks skip, propose.py itself still runs
+except ImportError:
     plan_fit = None
     HAVE_PLAN_FIT = False
 
 needs_fit = pytest.mark.skipif(
     not HAVE_PLAN_FIT, reason="plan_fit (numpy) unavailable - the driver venv is red? see prep 202 R6")
 
-# ---- the fixed sample ------------------------------------------------------
-SD6 = [  # the box's six tracked hand-fit sites, through their S&D book rows
+SD6 = [
     ("forthill", "ancientmonuments00squi_n0068_1"),
     ("fudge", "ancientmonuments00squi_n0203_1"),
     ("highbank", "ancientmonuments00squi_n0126_1"),
@@ -65,7 +64,7 @@ SD6 = [  # the box's six tracked hand-fit sites, through their S&D book rows
     ("newark", "ancientmonuments00squi_n0161_1"),
     ("marietta", "ancientmonuments00squi_n0169_1"),
 ]
-QID = [  # the nine indexed book rows of the 20 hand-fit docs (same frame as their doc)
+QID = [
     ("hembury-q3784763", "earthworkenglan01allcgoog_n0108_1"),
     ("avebury-q661855", "earthworkenglan01allcgoog_n0581_1"),
     ("aztalan-state-park-q4832928", "antiquitiesofwis00saph_n0182_1"),
@@ -76,18 +75,15 @@ QID = [  # the nine indexed book rows of the 20 hand-fit docs (same frame as the
     ("serpent-mound-q968802", "ancientmonuments00squi_n0210_1"),
     ("arbor-low-q630312", "earthworkenglan01allcgoog_n0597_1"),
 ]
-COMMONS = [  # hand-fitted commons pictures (format coverage; no stage-B fields -> always coarse)
+COMMONS = [
     ("castle-rising-castle-q1049485", "c_70f937b71ae63d6a"),
     ("mayburgh-henge-q1469390", "c_984782b9e35e8ded"),
     ("old-sarum-q782719", "c_8192abb966d030a3"),
 ]
 SAMPLE = SD6 + QID + COMMONS
-BIBRACTE = "bibracte-q650053"  # lidar: false, no picture row of its own - the aerial rule is unit-checked
+BIBRACTE = "bibracte-q650053"
 PLATEFITS_DIR = ROOT / "data" / "db" / "platefits"
 
-# Exclusions with a measured reason (the prep's R2 rule: never loosen an envelope for one site;
-# record the measurement and exclude): calleva's Qwen bar box over-covers the bar (-73 % scale),
-# marietta's wall trace is a single ~80 m segment inside a 1.5 x 2.1 km panel (0.05 ratio).
 EXCLUDE_SCALE = {"calleva-atrebatum-q1027253", "marietta"}
 
 
@@ -97,10 +93,9 @@ def _key(site, plan):
 
 def _nz(x, dp):
     v = round(float(x), dp)
-    return 0.0 if v == 0 else v  # keep the golden free of -0.0
+    return 0.0 if v == 0 else v
 
 
-# ---- readers (test setup; propose.py's own row readers are reused) ----------
 def _doc(site, plan):
     return json.loads((PLATEFITS_DIR / f"{site}.{plan}.json").read_text())
 
@@ -138,7 +133,6 @@ def _rot_band(row, drot):
     return _band_ok(drot, rejected)
 
 
-# ---- the golden content ------------------------------------------------------
 def build_sample():
     return {_key(s, p): P.propose_for(s, p) for s, p in SAMPLE}
 
@@ -162,7 +156,6 @@ def build_sanity_qid():
         row = P._index_row(plan)
         doc = _doc(sid, plan)
         frame = _frame(row, plan)
-        # the same-frame premise of the whole check: doc frame == row frame
         assert doc.get("size") in (None, frame), f"{sid} {plan}: doc frame != row frame"
         mpx, rot, maxresid = _refit(doc["pairs"])
         prop = P.propose_for(sid, plan)
@@ -176,9 +169,6 @@ def build_sanity_qid():
         x0, y0, x1, y1 = row["map_box"]
         diag = math.hypot((x1 - x0) * frame[0], (y1 - y0) * frame[1]) * prop["scale_m_px"]
         env = max(3 * maxresid, 100.0, diag)
-        # only recorded-scale (bar) rows are held to the hand-fit scale: a coarse anchor is a
-        # seed, never held to the fit (the prep's measured 3x-10x deviations); calleva's bar box
-        # over-covers the bar (R2)
         scale_ok = None if (sid in EXCLUDE_SCALE or prop["scale_source"] != "bar") else bool(abs(dev) <= 50)
         if sid in EXCLUDE_SCALE:
             assert abs(dev) > 50, f"{sid}: excluded but its deviation passes - drop the exclusion"
@@ -203,7 +193,7 @@ def build_sanity_old_style():
         m00, m01, m10, m11, tE, tN = fit["affine"]
         u0, v0 = fit["u0v0"]
         pts = [(q[0], q[1]) for poly in _site_json(sid)["plate"]["walls"] for q in poly]
-        ge = [m00 * (u - u0) + m01 * (v0 - v) + tE for u, v in pts]  # ground metres, site-centre origin
+        ge = [m00 * (u - u0) + m01 * (v0 - v) + tE for u, v in pts]
         gn = [m10 * (u - u0) + m11 * (v0 - v) + tN for u, v in pts]
         ew, eh = max(ge) - min(ge), max(gn) - min(gn)
         ce, cn = sum(ge) / len(ge), sum(gn) / len(gn)
@@ -271,8 +261,6 @@ def build_golden_text():
     return json.dumps(doc, indent=1, sort_keys=True) + "\n"
 
 
-# ---- the tests ---------------------------------------------------------------
-
 def test_parse_scale_table():
     """The measured corpus of scale texts, through the public parse_scale (the known-bad ones
     must parse to None -> coarse, never a guess)."""
@@ -311,22 +299,22 @@ def test_sample_format():
         row = _row(sid, plan)
         w, h = _frame(row, plan)
         for u, v, lon, lat in prop["pairs"]:
-            assert round(u, 1) == u and round(v, 1) == v, (sid, plan, u, v)  # px 1 dp
-            assert round(lon, 7) == lon and round(lat, 7) == lat, (sid, plan, lon, lat)  # 7 dp
-            assert 0.0 <= u <= w and 0.0 <= v <= h, (sid, plan, u, v)  # inside the frame
+            assert round(u, 1) == u and round(v, 1) == v, (sid, plan, u, v)
+            assert round(lon, 7) == lon and round(lat, 7) == lat, (sid, plan, lon, lat)
+            assert 0.0 <= u <= w and 0.0 <= v <= h, (sid, plan, u, v)
         assert prop["ground"] in ("relief", "aerial")
         assert prop["ground"] == "relief", f"{sid}: sample sites all have a relief ground image"
-        if plan.startswith("c_"):  # commons: no stage-B fields -> coarse, picture-size scale, north-up
+        if plan.startswith("c_"):
             assert prop["coarse"] is True and prop["scale_source"] == "picture_size"
             assert prop["rot_deg"] == 0.0 and prop["scale_m_px"] is not None
         else:
             rowb = P._index_row(plan)
             if plan in ("ancientmonuments00squi_n0210_1", "earthworkenglan01allcgoog_n0597_1",
-                        "antiquitiesofwis00saph_n0182_1"):  # serpent / arbor-low / aztalan: coarse
+                        "antiquitiesofwis00saph_n0182_1"):
                 assert prop["coarse"] is True and prop["scale_source"] == "picture_size"
-            elif rowb.get("book") == "squier_davis_1848":  # the six S&D rows: ratio text in a boxed bar
+            elif rowb.get("book") == "squier_davis_1848":
                 assert prop["coarse"] is False and prop["scale_source"] == "ratio"
-            else:  # the six Allcroft bar rows: tick-list span over the bar box
+            else:
                 assert prop["coarse"] is False and prop["scale_source"] == "bar"
 
 
@@ -377,7 +365,7 @@ def test_sanity_qid():
         row = P._index_row(plan)
         doc = _doc(sid, plan)
         frame = _frame(row, plan)
-        assert doc.get("size") in (None, frame)  # the same-frame premise, per site
+        assert doc.get("size") in (None, frame)
         mpx, rot, maxresid = _refit(doc["pairs"])
         prop = P.propose_for(sid, plan)
         dev = (prop["scale_m_px"] - mpx) / mpx * 100
@@ -450,7 +438,6 @@ def test_cli():
     assert out.stdout == json.dumps(P.propose_for(sid, plan), indent=1, sort_keys=True) + "\n"
 
 
-# Regression guard: the 20 hand-fit docs must be byte-identical through the whole run.
 _DOCS_SHA = {p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in sorted(PLATEFITS_DIR.glob("*.json"))}
 
 

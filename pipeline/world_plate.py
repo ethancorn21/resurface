@@ -12,7 +12,7 @@ from PIL import Image, ImageDraw
 
 src, out = sys.argv[1], sys.argv[2]
 S = int(sys.argv[3]) if len(sys.argv) > 3 else 4096
-SS = 2  # supersample, then downscale for clean thin lines
+SS = 2
 N = S * SS
 MAXLAT = 85.0511
 
@@ -66,7 +66,6 @@ for f in lakes:
     for poly in polys(f["geometry"]):
         d.polygon([xy(*p[:2]) for p in poly[0]], fill=WATER)
 
-# graticule every 10 degrees, under the ink lines
 for lon in range(-180, 181, 10):
     d.line([xy(lon, -MAXLAT), xy(lon, MAXLAT)], fill=GRAT, width=SS)
 for lat in range(-80, 81, 10):

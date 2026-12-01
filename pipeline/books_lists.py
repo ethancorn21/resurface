@@ -27,13 +27,8 @@ sys.path.insert(0, os.path.dirname(__file__))
 import books_ia as ia  # noqa: E402
 from books import BOOKS, OUT, ROOT, SITE_TYPES, ink, site_pages_model, site_pages_qwen, stage_a, stage_b, stage_f, triage_path, _jsonl  # noqa: E402
 
-# ---------------------------------------------------------------- plate lists (transcribed)
-# plate | sub-number | title as printed | page printed in the list | kind
-
 PLATES = {}
 
-# Squier & Davis 1848, List of Plates pp. xxi-xxiii (leaves n28-n30). Column "Facing page".
-# OCR garbled V, VI, VIII No. 3, XI page: read from the list page image (n28).
 PLATES["ancientmonuments00squi"] = """
 I||View of ancient works at Marietta||o
 II||Map of a section of 12 miles of Scioto valley|3|s
@@ -143,8 +138,6 @@ XLVII||Crania from the mounds|288|o
 XLVIII||Crania from the mounds|288|o
 """
 
-# Lapham 1855, List of Plates pp. ix-x (leaves n14-n15), read from the page images (OCR splits the columns).
-# The PAGE column is the text page that describes the plate, not where the plate is bound.
 PLATES["antiquitiesofwis00saph"] = """
 I||Map of Wisconsin, showing the location of the Ancient Works.||o
 II||Ancient Works near Racine|6|s
@@ -237,8 +230,6 @@ LV||Ancient Works on the east bank of Rock River, near Beloit|33|s
 LV|2|Mound near the Wisconsin River.||s
 """
 
-# Thomas 1894 (12th Annual Report BAE), Illustrations, Plates (leaf n18; same list again at n64). OCR is clean
-# enough for the plate titles; XX and XXXI-XXXIV garbled, read from the n64 copy of the list.
 PLATES["annualreportofbu1218901891smit"] = """
 I||Plan of the Vilas and Flucke groups, Crawford county, Wisconsin|72|s
 II||Plat of White's group, Vernon county, Wisconsin|82|s
@@ -284,7 +275,6 @@ XLI||Plat of the "Angel mounds," near Evansville, Indiana|558|s
 XLII||Copy of Plate XI, "Brevis Narratio"|652|o
 """
 
-# Whittlesey 1850: no list of plates; the Table of Contents (leaf n8) names every plate. Read from the page image.
 PLATES["descriptionsofan00whit"] = """
 I||Ancient Excavation, Big Bottom, Pike County|7|s
 II||Ancient Work near Todd's Fork, Warren County|8|s
@@ -305,9 +295,6 @@ VII|2|Work between Jackson and Richmond|18|s
 VII|3|Work in Ross County|18|s
 """
 
-# Squier 1851 (Aboriginal Monuments of the State of New-York): no list of plates in the book. The volume's own
-# contents (Smithsonian Contributions vol. 2, IA smithsoniancontr21851smit) says "fourteen plates"; the plate
-# headings "PLATE I." ... "PLATE XIV. No. 2." are printed in the text and are parsed from the OCR (squier_ny_gt).
 PLATES["b30449492"] = None
 
 
@@ -337,13 +324,9 @@ def squier_ny_gt():
             for a, b in seen]
 
 
-# ---------------------------------------------------------------- figure lists (parsed from OCR)
-
-FIG_LISTS = {  # ia -> (ia whose OCR holds the cleanest copy of the list, first n, last n, style)
+FIG_LISTS = {
     "ancientmonuments00squi": ("ancientmonuments00squi", 32, 37, "plain"),
     "antiquitiesofwis00saph": ("antiquitiesofwis00saph", 16, 17, "plain"),
-    # The Smithsonian scan's OCR splits the list into columns; the BPL copy of the same report
-    # (annualreportofbu9091smit, leaves n65-n71) has it clean. Printed page numbers are the same in every copy.
     "annualreportofbu1218901891smit": ("annualreportofbu9091smit", 65, 71, "plain"),
     "b24849959": ("b24849959", 18, 23, "fowke"),
     "earthworkenglan01allcgoog": ("earthworkenglan01allcgoog", 16, 22, "plain"),
@@ -426,7 +409,7 @@ def parse_figures(ia_id):
     pos = 0
     for k in range(1, N + 1):
         m = pat(k).search(text, pos, pos + 1500)
-        if not m and k >= 20:  # numbers lost for a stretch (columns split by OCR): look further ahead
+        if not m and k >= 20:
             m = pat(k).search(text, pos)
         if m:
             hits.append((k, m.start(), m.end(), m.group(1) if style == "fowke" and m.lastindex else None))
@@ -436,8 +419,6 @@ def parse_figures(ia_id):
     prev_title = ""
     for i, (k, s0, e0, k2) in enumerate(hits):
         end = hits[i + 1][1] if i + 1 < len(hits) else min(len(text), e0 + 200)
-        # page = number ending the first line of the entry that ends in a number (an entry may wrap onto a
-        # second line; if the next entry's number was lost to OCR, its text follows and must not be used)
         body_lines = text[e0:end].split("\n")
         page, title = None, None
         acc = ""
@@ -448,12 +429,12 @@ def parse_figures(ia_id):
                 title = _clean(acc + " " + line.strip()[:m.start()])
                 break
             acc += " " + line.strip()
-        if title is None:  # no line ends in a number: last number within the first two lines
+        if title is None:
             two = " ".join(l.strip() for l in body_lines[:2])
             m = re.search(r"(\d{1,3})(?:\s*[-—,]\s*(\d{1,3}))?[^\d]{0,8}$", two)
             page = int(m.group(1)) if m else None
             title = _clean(two[:m.start()] if m else two)
-        if re.match(r"^(do|ditto)\b", title, re.I):  # "Do. do." = same as previous title
+        if re.match(r"^(do|ditto)\b", title, re.I):
             title = prev_title + " [do.]"
         else:
             prev_title = title
@@ -462,7 +443,6 @@ def parse_figures(ia_id):
         last = int(k2) if k2 else k
         for kk in range(k, last + 1):
             out.append(dict(fig=kk, title=title, page=page, kind=kind_of(title, default)))
-    # pages must run in order: drop a page that is below the last good one or above the next few parsed ones
     good = None
     for i, f in enumerate(out):
         if f["page"] is None:
@@ -490,9 +470,7 @@ def _ov(spec):
     return d
 
 
-# Hand corrections to the title rules, judged from the printed title (and, where noted in summary.md, the page).
 KIND_OVERRIDES = {
-    # 19 and 20 are perspective views (checked on the pages n183, n193), not plans.
     "ancientmonuments00squi": _ov("3,9,15,23,58,59,61,66,67,207:u 12,57,60:s 27,51,92,98,101,104,105,107,118,121,"
                                   "140,150-152,195-206,53,70,19,20:o"),
     "antiquitiesofwis00saph": _ov("1,5,6,9,10,13,17,18,19,21,22,23,24,26,27,28,29:s 25,30,35:u 3,4,8,11,15,20,53,58:o"),
@@ -506,18 +484,6 @@ KIND_OVERRIDES = {
 }
 
 
-# ---------------------------------------------------------------- hand transcriptions (the view books)
-
-# Per-leaf transcription of the artists'-view books' own plates: one line per plate (a double-page or a
-# 4-page spread is one line; a leaf carrying two entries gets two lines, the o row before the s row):
-# fig|title|page|kind|kind_by. fig = the leaf's own n ('' = the plate has no leaf in the item - fold-out-only
-# or unengraved; the index skips it, validate counts it as nopage). kind: o = town view - a drawing in its own
-# right (GOAL.md point 5); s = bird's-eye plan (Merian: "im Grund"); u = excluded from the drawings (regional
-# maps, natural features, a coin sheet, faded blank fold-out versos, a town's coat of arms). kind_by: hand =
-# read from the plate pages (213 for civitates; 217's image-checked readings for Merian), A = the stage A page
-# type (a view leaf that is not a plan). data/books/lists/<ia>.json is this table's dump (cmd_ocrmap
-# regenerates it, ensure_ascii=False for these books: the printed titles keep their own diacritics). One place
-# for the knowledge, the file is the dump.
 HAND_FIGS = {"civitatesorbiste00brau": """
 4|CIVITATIS ORBIS TERRARVM||o|A
 29|LONDINVM FELICIAE REGN||o|A
@@ -745,8 +711,6 @@ def figure_list(ia_id):
     return parse_figures(ia_id) or parse_hand_figures(ia_id)
 
 
-# ---------------------------------------------------------------- page numbers -> leaves
-
 def pagenum_map(ia_id):
     """printed page number -> n. IA's own pageNum where present, filled across gaps only where consistent."""
     ps = ia.pages(ia_id)
@@ -760,8 +724,6 @@ def pagenum_map(ia_id):
                 m.setdefault(p0 + j, n0 + j)
     return m
 
-
-# ---------------------------------------------------------------- plate leaves (ground-truth mapping)
 
 STOPWORDS = set("the and of to in is which was that with this from were are for by on at as".split())
 ROMAN = {"I": 1, "V": 5, "X": 10, "L": 50, "C": 100}
@@ -798,7 +760,7 @@ def numerals_in(numbers):
     out = set()
     for s in numbers or []:
         s = str(s)
-        for _ in range(4):  # engraved numerals are letter-spaced: "X I." -> "XI"
+        for _ in range(4):
             s = re.sub(r"\b([IVXL])\s+(?=[IVXL]{1,3}\b)", r"\1", s)
         if re.search(r"\bfig", s, re.I) or re.search(r"\bface\b|\bp\.\s*\d", s, re.I):
             continue
@@ -823,17 +785,11 @@ def map_plates(ia_id, plates, A):
     T = ia.page_texts(ia_id)
     cand = []
     for p in ps:
-        # IA's pageNum is not used here: in Lapham it numbers the plate leaves straight on from the text.
         if not os.path.exists(triage_path(ia_id, p["n"])):
             continue
-        # no running text: plates OCR to garbage, text pages (even with a figure) have >= 45 of these words
         sw = sum(1 for w in re.findall(r"[a-z]+", T.get(p["leafNum"], "")) if w in STOPWORDS)
         if ink(ia_id, p["n"]) > 0.004 and sw < 20:
             cand.append(p["n"])
-    # Anchor evidence per (leaf, plate): Qwen read the numeral (1), IA's OCR of the plate header has it (1),
-    # Qwen's caption matches the list title (1.5 x similarity). The plate order must increase with the leaf
-    # order, so the best-scoring increasing chain wins (a misread "XXXII" on the Octagon plate loses to its
-    # caption "OCTAGON, NEWARK" matching Plate XXXIII). Ties go to the larger scan (unfolded fold-out).
     titles = defaultdict(list)
     for p in plates:
         titles[roman(p["plate"])].append(p["title"])
@@ -885,8 +841,6 @@ def map_plates(ia_id, plates, A):
                 res[v] = (n, "order")
     return res, cand
 
-
-# ---------------------------------------------------------------- validation
 
 def plate_key(p):
     return roman(p["plate"])
@@ -991,8 +945,6 @@ def cmd_validate(args):
                           for k, v in r.items()}, indent=1)[:3000])
 
 
-# ---------------------------------------------------------------- list -> leaves, index
-
 def list_pages(key):
     """{n: [list entries]} for site-plan (kind s) and unsure (kind u) entries, mapped to leaves; for the view
     books (HAND_FIGS) the town views (kind o) count too, mapped by their own leaf n."""
@@ -1022,16 +974,11 @@ def cmd_ocrmap(args):
         plates = parse_plates(ia_id) if ia_id != "b30449492" else squier_ny_gt()
         figs = figure_list(ia_id)
         if not plates and not figs:
-            # No list source for this book (PLATES, FIG_LISTS and HAND_FIGS all absent, e.g. mills): never write
-            # its list file - a hand transcription might live there and a re-derive would clobber it.
             p = os.path.join(OUT, "lists", f"{ia_id}.json")
             kept = f"; keeping the existing {os.path.relpath(p, ROOT)}" if os.path.exists(p) else ""
             print(f"{key}: no list yet (no OCR list source){kept}")
             continue
         os.makedirs(os.path.join(OUT, "lists"), exist_ok=True)
-        # The hand books' list file is the dump of their table: raw UTF-8 (the printed titles keep their own
-        # diacritics). The OCR-parsed books keep the default ascii escapes - byte identity with their committed
-        # files is an invariant (216).
         json.dump({"plates": plates, "figures": figs}, open(os.path.join(OUT, "lists", f"{ia_id}.json"), "w"),
                   indent=0, ensure_ascii=(ia_id not in HAND_FIGS))
         lp = list_pages(key) if stage_a(ia_id) else {}
@@ -1103,19 +1050,16 @@ def cmd_index(args):
         ps = ia.pages(ia_id)
         lp = list_pages(key)
         if view_book:
-            # The view book's IA hOCR is misaligned (213's pitfall): never read it - the titles come from the
-            # hand list.
             T = {}
         else:
             try:
                 T = ia.page_texts(ia_id)
-            except Exception as e:  # Mills has no hOCR page index on IA (404)
+            except Exception as e:
                 print(key, "no per-page OCR:", e)
                 T = {}
         pages = {}
         for n, how in site_pages_model(ia_id).items():
             pages.setdefault(n, set()).add(how)
-        # a fold-out scanned folded (halves) next to the same plate scanned unfolded: keep the unfolded one
         mapped = {n for n, es in lp.items() if any(e["type"] == "plate" for e in es)}
         area = {p["n"]: p["width"] * p["height"] for p in ps}
         partial = {}
@@ -1147,7 +1091,6 @@ def cmd_index(args):
             blanks = [x for x in blanks if x["box"]]
             plate_es = [e for e in es if e["type"] == "plate"]
             fig_es = [e for e in es if e["type"] == "figure" and (e["kind"] == "s" or (view_book and e["kind"] == "o"))]
-            # No stage B (no per-plan reading): one row per site entry the book's list puts on this leaf.
             site_es = [e for e in plate_es if e["kind"] == "s"] or fig_es
             per_entry = not B.get(n) and len(site_es) > 1
             if per_entry:

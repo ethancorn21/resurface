@@ -44,19 +44,17 @@ import inkfit  # noqa: E402
 import propose  # noqa: E402
 
 GOLDEN = os.path.join(ROOT, "tests", "golden", "hand_fit_docs.sha256")
-MAIDEN = "maiden-castle-q1232816.c_c20ff6b1f16d173d"   # the lead's 21st hand fit (no auto flag)
+MAIDEN = "maiden-castle-q1232816.c_c20ff6b1f16d173d"
 HOLDOUT = os.path.join(ROOT, "data", "inkfit", "heldout")
 RESULTS = os.path.join(HOLDOUT, "results.json")
 LOCK = os.path.join(HOLDOUT, "runner.pid")
-METHOD_COMMIT = "f7dbba6"   # fit/inkfit.py as registered in the protocol
+METHOD_COMMIT = "f7dbba6"
 
-
-# ---------------------------------------------------------------- the held-out set
 
 def golden_docs():
     """The registered hand-fit document ids, in file order (path -> 'site.plan' stem): 21 since
     the golden's re-key by 303 (1f562ca) - the original 20 plus the lead's 21st, MAIDEN."""
-    out = []   # the golden file also pins 19 site.json files: take only the platefit docs
+    out = []
     for line in open(GOLDEN):
         line = line.strip()
         if not line or "platefits/" not in line:
@@ -94,12 +92,10 @@ def precheck(ids):
             if sha != pins[doc]:
                 raise SystemExit("held-out document %s no longer matches its golden sha256: the truth set is void" % doc)
         site, plan = doc.split(".", 1)
-        propose._site(site)          # raises if the site is not in the catalog
-        propose._plans_row(plan, site)  # raises if the plan row does not resolve
+        propose._site(site)
+        propose._plans_row(plan, site)
     print("precheck: %d held-out documents verified (%d golden byte pins, no auto flags)" % (len(ids), len(pins)))
 
-
-# ---------------------------------------------------------------- checkpoint
 
 def _json_default(o):
     if isinstance(o, np.bool_):
@@ -121,10 +117,8 @@ def save_results(res):
     os.makedirs(HOLDOUT, exist_ok=True)
     tmp = RESULTS + ".tmp"
     json.dump(res, open(tmp, "w"), indent=1, default=_json_default)
-    os.replace(tmp, RESULTS)   # atomic: a cut session never sees a half-written checkpoint
+    os.replace(tmp, RESULTS)
 
-
-# ---------------------------------------------------------------- the evaluator
 
 def corner_metrics(a_h, b_h, a_m, b_m, w, h, lat0):
     """The protocol's corner-error metric: both similarities are Web-Mercator similarities in the
@@ -188,8 +182,6 @@ def measure(root, doc, at, reruns):
     return entry
 
 
-# ---------------------------------------------------------------- the one-shot run
-
 def _lock_alive():
     if not os.path.exists(LOCK):
         return False
@@ -212,7 +204,7 @@ def run(argv):
     open(LOCK, "w").write(str(os.getpid()))
     try:
         ids = doc_ids()
-        n = len(ids)   # the held-out set size, stated everywhere from the set itself
+        n = len(ids)
         res = load_results()
         precheck(ids)
         done_before = sum(1 for d in ids if d in res["docs"] and "error" not in res["docs"][d])
@@ -252,8 +244,6 @@ def run(argv):
             pass
     return 0
 
-
-# ---------------------------------------------------------------- the table
 
 def _f(x, dp):
     return "—" if x is None else ("%.*f" % (dp, x))

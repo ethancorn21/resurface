@@ -51,10 +51,10 @@ def test_fetch_reencodes_orders_and_is_idempotent(tmp_path, monkeypatch, capsys)
     order - n0000 = 1.jpg, n0001 = 2.jpg, n0002 = 10.jpg (lexicographic would say 1,10,11,2); the
     one page over the triage long side is downscaled to 1400 px, the smaller ones keep their size;
     a second run is a no-op (files byte-identical)."""
-    _page(tmp_path / "1.jpg", (2000, 1200), (255, 0, 0))    # red, over the long side
-    _page(tmp_path / "2.jpg", (600, 400), (0, 255, 0))      # green
-    _page(tmp_path / "10.jpg", (800, 800), (0, 0, 255))     # blue
-    _page(tmp_path / "11.jpg", (500, 700), (128, 128, 128))  # grey
+    _page(tmp_path / "1.jpg", (2000, 1200), (255, 0, 0))
+    _page(tmp_path / "2.jpg", (600, 400), (0, 255, 0))
+    _page(tmp_path / "10.jpg", (800, 800), (0, 0, 255))
+    _page(tmp_path / "11.jpg", (500, 700), (128, 128, 128))
     monkeypatch.setattr(src, "DIR", str(tmp_path))
     src.fetch()
     out = capsys.readouterr().out
@@ -63,20 +63,20 @@ def test_fetch_reencodes_orders_and_is_idempotent(tmp_path, monkeypatch, capsys)
 
     triage = tmp_path / "triage"
     size, (r, g, b) = _center(triage / "n0000.jpg")
-    assert size == (1400, 840) and r > 200 and g < 80 and b < 80      # 1.jpg, downscaled, red
+    assert size == (1400, 840) and r > 200 and g < 80 and b < 80
     size, (r, g, b) = _center(triage / "n0001.jpg")
-    assert size == (600, 400) and g > 200 and r < 80 and b < 80       # 2.jpg, green
+    assert size == (600, 400) and g > 200 and r < 80 and b < 80
     size, (r, g, b) = _center(triage / "n0002.jpg")
-    assert size == (800, 800) and b > 200 and r < 80 and g < 80       # 10.jpg, blue (NOT 11)
+    assert size == (800, 800) and b > 200 and r < 80 and g < 80
     size, (r, g, b) = _center(triage / "n0003.jpg")
-    assert size == (500, 700) and 90 <= r <= 165 and 90 <= g <= 165 and 90 <= b <= 165  # 11.jpg
+    assert size == (500, 700) and 90 <= r <= 165 and 90 <= g <= 165 and 90 <= b <= 165
 
     before = sorted((triage / f).read_bytes() for f in os.listdir(triage))
     src.fetch()
     out = capsys.readouterr().out
     assert "4 local pages, triage 4/4 done, 0 to encode" in out, out
     after = sorted((triage / f).read_bytes() for f in os.listdir(triage))
-    assert before == after  # idempotent: the re-run wrote nothing
+    assert before == after
 
 
 def test_fetch_missing_book_fails_loud(tmp_path, monkeypatch, capsys):
@@ -103,31 +103,28 @@ def test_register_swaps_in_local_copy_only(tmp_path, monkeypatch):
     monkeypatch.setattr(src, "DIR", str(tmp_path))
 
     calls = []
-    monkeypatch.setitem(books.BOOKS, src.KEY, None)  # register() writes this entry bare; setitem makes the teardown restore (remove) it
+    monkeypatch.setitem(books.BOOKS, src.KEY, None)
     monkeypatch.delattr(books_ia, "_hoare_wrapped", raising=False)
     monkeypatch.setattr(books_ia, "pages", lambda ia_id: calls.append(ia_id) or ["SENTINEL"])
     monkeypatch.setattr(books_ia, "page_texts", lambda ia_id: {"sentinel": 1})
     monkeypatch.setattr(books, "fetch_triage", lambda ia_id, page: f"IA-{ia_id}")
 
     src.register()
-    src.register()  # idempotent
+    src.register()
 
     assert books.BOOKS[src.KEY] == dict(ia=src.ID, region="Europe", year="1821",
                                        cite=src.CITE, why=src.WHY)
-    # this id: local pages, no OCR text, local re-encode (no fake call, no network)
     pages = books_ia.pages(src.ID)
     assert [p["n"] for p in pages] == [0, 1] and [p["leafNum"] for p in pages] == [1, 2]
     assert (pages[0]["width"], pages[0]["height"]) == (300, 200)
     assert books_ia.page_texts(src.ID) == {}
     assert books.fetch_triage(src.ID, pages[0]) == src.triage_of(0)
     assert os.path.exists(src.triage_of(0))
-    # any other book id: the original call, untouched
     assert books_ia.pages("some-other-book") == ["SENTINEL"]
     assert books_ia.page_texts("some-other-book") == {"sentinel": 1}
     assert books.fetch_triage("some-other-book", {}) == "IA-some-other-book"
-    assert calls == ["some-other-book"]  # the fake was called exactly once, never with our id
+    assert calls == ["some-other-book"]
 
-    # the slot invariant: with the default book dir the triage tree IS books.triage_path's
     expect = os.path.normpath(os.path.dirname(books.triage_path(src.ID, 0)))
     got = os.path.normpath(os.path.join(src.DEFAULT_DIR, "triage"))
     assert got == expect, f"triage slot moved: {got} != {expect} - the unmodified machinery would miss"

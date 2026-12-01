@@ -90,7 +90,6 @@ def evaluate_area(area, cands):
         for k in KS:
             K = round(k * km2 / 100)
             res[kind][f"hit@{k}"] = int((hk < K).sum())
-    # precision_known: share of the top K that hit any known positive (all labels, kinds 'other' too; lower bound)
     allpos = [p for p in positives(area) if p["vis"] in ("visible", "faint")]
     res["precision_known"] = {}
     if allpos:
@@ -124,7 +123,6 @@ def pool(results):
             d[f"recall@{k}"] = round(h / n, 3) if n else None
             d[f"ci@{k}"] = wilson(h, n)
         out[kind] = d
-    # baseline pooled by area size
     bs = [(r["km2"], r.get("baseline_hit")) for r in results if r.get("baseline_hit")]
     if bs:
         tot = sum(a for a, _ in bs)
@@ -192,7 +190,6 @@ def run(mode, ranker="detector"):
         out["areas"] = results
         print(json.dumps(out, indent=1))
     else:
-        # aggregate only: per-area counts, no ranks, no coordinates
         out["areas"] = [{"area": r["area"], "km2": r["km2"], "n_cands": r["n_cands"],
                          **{kd: {kk: vv for kk, vv in r[kd].items() if kk != "ranks_per100km2"} for kd in ("mound", "enclosure")},
                          "precision_known": r["precision_known"], "baseline_hit": r.get("baseline_hit")} for r in results]

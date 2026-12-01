@@ -65,7 +65,7 @@ import sys
 import time
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-sys.path.insert(0, os.path.join(ROOT, "pipeline"))  # books / books_ia / books_lists import lazily, at call time
+sys.path.insert(0, os.path.join(ROOT, "pipeline"))
 
 KEY = "stukeley_templerestored1740"
 IA = "bim_eighteenth-century_stonehenge-a-temple-rest_stukeley-william_1740"
@@ -89,24 +89,8 @@ CLASSIFIED_B = os.path.join(ROOT, "data", "commons", "classified_wiltshire_b.jso
 FILES_CANONICAL = os.path.join(ROOT, "data", "commons", "files.jsonl")
 SITES_JSONL = os.path.join(ROOT, "data", "catalog", "sites.jsonl")
 WEB_SITES = os.path.join(ROOT, "web", "data", "sites.json")
-NO_BOOKS = os.path.join(ROOT, "data", "books", ".no-books")  # never exists: check() skips an absent books file
+NO_BOOKS = os.path.join(ROOT, "data", "books", ".no-books")
 
-# The books_lists PLATES format: plate|sub|title|page|kind. This book has no list of plates,
-# so the transcription IS the plate headers themselves, read by eye from each plate leaf at
-# triage size (1400 px; the hOCR of engraved plates is garbage - see the title page). "page" is
-# the plate's own header (the only pagination the plates carry); "" where
-# the header prints none or the label is cut off in the scan (TAB. XX); VII's printed digit is faint
-# and was read 12 by the plate page sequence 8,12,14,16,...; IX/X titles are the two near-identical
-# "View westward from Stonehenge" captions (the 700-1400 px read cannot resolve which carries which
-# legend words). Kinds from the visual check: only the two plan-view plates are "s" (XI the famous
-# numbered plan as a fold-out on leaves 56/57, XXIII the Area plan - the Avenue shows in the latter
-# and in the perspective views, there is no separate avenue plan); XII is an orthographic SECTION
-# (the elevation with the "The Front" scale bar, re-checked against the leaf image 2026-10-14:
-# first read as a plan at triage size) - "o"; views/sections/artifacts/portrait/table are "o".
-# Duplicates as printed: TAB. II twice (leaf 15 the Cadiz round; leaves 19/20 Stonehenge
-# from the East), TAB. III twice (identical impressions, leaves 24/26), TAB. XXIII twice (leaf 111
-# the Area plan, leaf 115 the Avenue-track view), TAB. XXXIII twice (identical impressions, leaves
-# 155/157). TAB. XXI and XXIV do not occur in this copy. XXXIIII is the old-style 34 as printed.
 STUKLEY_PLATES = """
 I||A British Druid (portrait)||o
 II||Prospect of the Roman's Round & Moundable, just above Cadiz, May 20th 1714|2|o
@@ -145,25 +129,12 @@ XXXIII||Carvili Regis Tumulus, July 29 1723 (two impressions)||o
 XXXV||The Perspective of the Second Temple at Persepolis, with a plan of the same|70|o
 """
 
-# The three sites the Commons rows tie to - all existing catalog sites (no extras file needed).
-# Cross-checked against data/catalog/sites.jsonl (and web/data/sites.json) at stage time: a
-# missing site, or a moved qid/lon/lat, fails loud.
 SITES = {
     "avebury-q661855": dict(qid="Q661855", name="Avebury", lon=-1.854167, lat=51.428611),
     "stonehenge-q39671": dict(qid="Q39671", name="Stonehenge", lon=-1.826111, lat=51.178889),
     "kit-s-coty-house-q4222497": dict(qid="Q4222497", name="Kit's Coty House", lon=0.50261, lat=51.32),
 }
 
-# The Commons rows (205-Kip pattern), visually verified 2026-10-12 (docs/lead_wiltshire.md):
-# (title, site id, named_place, want, label, kind, w, h). named_place is what the caption prints
-# (stage() re-checks it against the live title+desc before any row is written, and
-# fit/evidence.py's check_caption re-verifies it offline from the stored fields). want is the
-# plate's date, applied as the Kip/Mackenzie date override only when the dump date differs -
-# that is the kitscoty row alone (the Commons record has no date: the 1722 Itinerarium style
-# attribution, the nuance in docs/lead_wiltshire.md, not on the row beyond date=1722). (w, h) is
-# the live size re-asserted on every stage run: a renamed or replaced file fails loud. kind maps
-# to the hand classification: plan -> p_plan 1.0, view -> p_birdseye 1.0 (the lead_artists idiom
-# for drawn views).
 STAGED = [
     ("File:Houghton Arc 855.214 - Stukely, the Druid temple of Abury.jpg",
      "avebury-q661855", "Abury", "1743",
@@ -181,16 +152,6 @@ STAGED = [
      "view", 1020, 320),
 ]
 
-# The book's verified site-plan plates (209b box 3): the only plan-view plates of the 33 (the rest
-# are views/sections/artifacts/portrait/table - the lead doc records them). Both tie to
-# stonehenge-q39671, year 1740. leaf_n is the plate's first leaf; leaf_n2 the second (the XI
-# fold-out is scanned as two leaf images, 805/804 x 1401 px each - one row covers both). plate_page
-# is the page printed in the plate's own header (P. 20. / P. 44.), the only pagination the plates
-# carry. Verified against the triage-size leaf images 2026-10-13/14 (session 7): XI left half "the
-# Cell" / "the Entrance" / "the Cuts" with the 0-100 feet scale, right half the altar with the
-# compass rose and the banner "The Geometrical Ground of the Plan of STONEHENGE, P. 20. TAB. XI";
-# XXIII the ditch-and-bank ring, the dashed stone circle with the central altar, and "The Avenue"
-# running out of the circle (scale 50-300 cubits / 300 feet).
 BOOK_ROWS = [
     dict(site="stonehenge-q39671", plate="XI", sub="", page=20, plate_page="P. 20. TAB. XI.",
          leaf_n=56, leaf_n2=57,
@@ -219,7 +180,7 @@ def now():
 
 
 def _commons():
-    import commons  # lazy: commons -> aw needs numpy (absent from the system python3)
+    import commons
     return commons
 
 
@@ -281,7 +242,6 @@ def status():
     else:
         d = json.load(open(path))
         pages = [p for spread in d["data"]["brOptions"]["data"] for p in spread]
-        # the raw page dicts carry no "n" - n is the flat-list index (books_ia.pages assigns it)
         long = [max(p["width"], p["height"]) for p in pages]
         done = sum(1 for n in range(len(pages)) if os.path.exists(books.triage_path(IA, n)))
         print(f"{KEY} {IA}: {len(pages)} leaves, triage {done}/{len(pages)}, "
@@ -305,7 +265,7 @@ def list_cmd():
     lists/<ia>.json + .map.json (the map stays [] until stage A exists, as cmd_ocrmap guards)."""
     if STUKLEY_PLATES is None:
         import books_ia
-        texts = books_ia.page_texts(IA)  # downloads + caches the hOCR pair (~165 KB)
+        texts = books_ia.page_texts(IA)
         for leaf in sorted(texts)[:20]:
             print(f"--- leaf {leaf} ---")
             print(texts[leaf][:1200])
@@ -357,7 +317,7 @@ def stage_book(dry=False):
     a = books.stage_a(IA)
     known = _catalog()
     have = {(r.get("site"), r.get("title")) for r in _load(FILES_B) + _load(CLASSIFIED_B)}
-    staged_norm = {}  # (site, title) -> the module's own staged row, under the merge's identity
+    staged_norm = {}
     for r in _load(FILES_B):
         if r.get("title"):
             staged_norm[(r.get("site"), r.get("title"))] = _canon_norm(r)
@@ -366,7 +326,7 @@ def stage_book(dry=False):
         if not r.get("title"):
             continue
         k = (r.get("site"), r.get("title"))
-        if k not in canonical:  # first row wins, as in the 211 merge
+        if k not in canonical:
             canonical[k] = _canon_norm(r)
         canonical_titles.add(r.get("title"))
     new_files, new_cls = [], []
@@ -379,7 +339,7 @@ def stage_book(dry=False):
                                  f"stage A now ({r and r['out'].get('page_type')!r}): the machine reclassified "
                                  f"a staged plate - re-verify before staging")
         k = (row["site"], row["title"])
-        if k in canonical:  # the 211 merge already holds the key: identical = no-op, different = refused
+        if k in canonical:
             if k in staged_norm and canonical[k] == staged_norm[k]:
                 continue
             raise SystemExit(f"{row['title']!r} is already in the canonical files.jsonl (site {row['site']!r}): "
@@ -444,7 +404,7 @@ def _stage_commons(dry=False):
     import books_match
     known = _catalog()
     have = {(r.get("site"), r.get("title")) for r in _load(FILES_B) + _load(CLASSIFIED_B)}
-    staged_norm = {}  # (site, title) -> the module's own staged row, under the merge's identity
+    staged_norm = {}
     for r in _load(FILES_B):
         if r.get("title"):
             staged_norm[(r.get("site"), r.get("title"))] = _canon_norm(r)
@@ -453,7 +413,7 @@ def _stage_commons(dry=False):
         if not r.get("title"):
             continue
         k = (r.get("site"), r.get("title"))
-        if k not in canonical:  # first row wins, as in the 211 merge
+        if k not in canonical:
             canonical[k] = _canon_norm(r)
         canonical_titles.add(r.get("title"))
     meta = c.info([t for t, *_ in STAGED])
@@ -461,7 +421,7 @@ def _stage_commons(dry=False):
     for title, sid, named, want, label, kind, w, h in STAGED:
         s = SITES[sid]
         k = (sid, title)
-        if k in canonical:  # the 211 merge already holds the key: identical = no-op, different = refused
+        if k in canonical:
             if k in staged_norm and canonical[k] == staged_norm[k]:
                 continue
             raise SystemExit(f"{title!r} is already in the canonical files.jsonl (site {sid!r}): a different "
@@ -526,7 +486,7 @@ def check_staged():
         if not r.get("title"):
             continue
         k = (r.get("site"), r.get("title"))
-        if k not in canonical:  # first row wins, as in the 211 merge
+        if k not in canonical:
             canonical[k] = _canon_norm(r)
         canonical_titles.add(r.get("title"))
     for r in files:
@@ -600,5 +560,5 @@ if __name__ == "__main__":
         raise SystemExit(check_staged())
     elif a and a[0] == "--golden":
         golden()
-    else:  # no args / --stage: the live stage; --dry: the preview
+    else:
         stage(a and a[0] == "--dry")

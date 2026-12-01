@@ -29,8 +29,6 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-# Self-inserted on purpose: runpy.run_path (the site_done test's guard) does not put
-# this script's directory on sys.path, so the sibling import below would fail without it.
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import site_catalog  # noqa: E402  (fit/ has no __init__.py: the site_done.py convention; the name avoids pipeline/catalog.py)
@@ -162,8 +160,6 @@ def resolved_doc(item, root):
     authority of its own.
     """
     rec = item.get("resolved") or {}
-    # a recorded resolution counts only while its document exists: a fit taken off the map (the line's fabrication
-    # check, or a matcher fit rejected on sight - Aesica 2026-10-11) must bring the item back to the queue
     if rec.get("doc") and (Path(root) / "data" / "db" / "platefits" / (rec["doc"] + ".json")).is_file():
         return rec["doc"]
     site = item.get("site")

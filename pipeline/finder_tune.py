@@ -45,8 +45,6 @@ def extras_det():
 
 
 
-# ---------------------------------------------------------------- mound ranking model (tune data only)
-
 FEATS_ALL = ("log_score", "log_snr", "log_slope", "elong", "round", "flat_top", "log_diam")
 FEATS = tuple(os.environ.get("MOUND_FEATS", ",".join(FEATS_ALL)).split(","))
 

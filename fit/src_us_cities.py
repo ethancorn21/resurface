@@ -44,20 +44,9 @@ FILES_US_CITIES = os.path.join(ROOT, "data", "commons", "files_us_cities.jsonl")
 CLASSIFIED_US_CITIES = os.path.join(ROOT, "data", "commons", "classified_us_cities.jsonl")
 FILES_CANONICAL = os.path.join(ROOT, "data", "commons", "files.jsonl")
 WEB_SITES = os.path.join(ROOT, "web", "data", "sites.json")
-NO_BOOKS = os.path.join(ROOT, "data", "books", ".no-books")  # never exists: check() skips an absent books file
+NO_BOOKS = os.path.join(ROOT, "data", "books", ".no-books")
 
-# Hand-verified site facts (verified 2026-10-13, --verify re-checks; docs/lead_us_cities.md records the facts
-# and the trap notes). id = slug + "-" + qid-lower (the pipeline/sources.py rule); region "United States"
-# (REGION_NAME carries the display name, pipeline/build_catalog.py - the old US extras rows keep "US");
-# kind "town" = 2000 m box (build_catalog.BOX); "named" is the short form the file captions print (the
-# caption route needs it inside title+desc, fit/evidence.py check_caption). None of the four owner-named
-# QIDs is in the catalog yet, so every city gets a new extras row.
 SITES = {
-    # Q60 (the prep's first memory, Q30492, is the NUMBER "483" - the Barnard Castle trap in action, caught
-    # in the verification). P625 (-74.006111, 40.712778) = the Financial District / City Hall: the 2000 m
-    # town box covers the harbour tip of Manhattan to ~19th St, the 1660 plan's whole drawn extent; the
-    # 1811 and 1865 sheets span well beyond it, so their fits are likely to end review items (the Venice
-    # precedent, docs/lead_artists.md) - recorded on the rows' notes, not as an extent field.
     "Q60": dict(id="new-york-q60", name="New York City", named="New York",
                 lon=-74.006111, lat=40.712778,
                 place="New York County, New York", region="United States", kind="town",
@@ -66,14 +55,6 @@ SITES = {
                      "the streets); the street grid, the 1865 shoreline, the squares and church footprints "
                      "carry the fit; the 1811 and 1865 sheets span the island beyond the 2000 m town box, so "
                      "those fits are likely to end review items (the Venice precedent, docs/lead_artists.md)"),
-    # Q61 (verified 2026-10-13 via pipeline/catalog_wd; --verify re-checks): ONE P625
-    # (-77.036667, 38.895) = the old L'Enfant core, so the 1791/1792 flat plans sit inside the 2000 m town
-    # box. The 1865 defences ring spans ~35 km beyond it: its fit is likely to end a review item (the
-    # Venice precedent), and the ring's forts are the catalog's own sites (the note), not new QIDs. The
-    # Boschke map (1857/1861) does not stage: its caption prints "Washington" only past the gate's
-    # 600-char truncation (the 1857 file, the only one whose title prints the city, trips
-    # commons.keep()'s "portrait" word on one of the map's vignettes - the exact per-file record is in
-    # docs/lead_us_cities.md).
     "Q61": dict(id="washington-q61", name="Washington, D.C.", named="Washington",
                 lon=-77.036667, lat=38.895,
                 place="District of Columbia", region="United States", kind="town",
@@ -86,19 +67,6 @@ SITES = {
                      "individuals (Fort Bayard Q3077774, Fort DeRussy Q5471024, Fort Totten Q18150335, "
                      "Fort Marcy Q61784495, Fort Foote Q14691922, all part_of Q5124610 'Civil War defenses of "
                      "Washington, D.C.' - data/catalog/sites.jsonl)"),
-    # Q62 (verified 2026-10-13 via pipeline/catalog_wd; --verify re-checks): TWO P625 values
-    # (-122.41944444444445, 37.775) and (-122.41638888888889, 37.7775), both downtown, ~2-2.4 km SW of the
-    # table point (no >50 km flag from --verify). The point is REFINED, not a P625: every staged plan draws
-    # the old town's peninsula - the street grid's NW corner (today's Washington & Jones, the old North
-    # Beach tip) down to Rincon Point (today's Spear St between Harrison and Folsom - the corner of the old
-    # bay) plus the 1850s growth - so the point is the midpoint of those two web-verified tips (enwiki
-    # 'Rincon Point (San Francisco)' + Nominatim street segments; the corner interpolated): the center of
-    # the drawn extent, ~(-122.403, 37.792). The kind-'town' box is 2000 m (2 km x 2 km centered on the
-    # point: build_catalog.BOX + aw.site_bbox, hw = width_m/2): it covers the drawn peninsula tip to tip
-    # (2.1 km) except a ~30 m overshoot at each tip; both P625s sit 2.0-2.4 km outside it (no flag:
-    # --verify flags only >50 km); the 1854 sheet's 1850s growth reaches past the box's SW corner (the
-    # Market & 10th-11th area) - an oversize sheet, its fit likely ends a review item (the NY 1811 / DC
-    # ring precedent), not a wider box.
     "Q62": dict(id="san-francisco-q62", name="San Francisco", named="San Francisco",
                 lon=-122.40289, lat=37.79213,
                 place="San Francisco County, California", region="United States", kind="town",
@@ -111,19 +79,6 @@ SITES = {
                      "P625 (see the SITES comment); the 1854 sheet's 1850s growth (the Center Street grid, "
                      "the Market & 10th-11th corner) reaches past the box's SW corner - likely a review "
                      "item (the NY 1811 precedent, docs/lead_artists.md)"),
-    # Q23197 (verified 2026-10-13/14 via pipeline/catalog_wd; --verify re-checks): ONE P625
-    # (-86.774444, 36.162222) = downtown, 721 m NE of the table point (no >50 km flag). The point is
-    # REFINED, not a P625: the 1804 Clayton plan is a near north-up bird's-eye view of the 1790s town at
-    # the Cumberland/Tennessee confluence (its mirror similarity fit, w = a*conj(z) + b, over the fort
-    # (Q5471739, 36.164167, -86.774444) and the capitol-hill knoll gives 0.852 m/px and ~6 deg tilt; the
-    # drawn rivers' corner projects 207 m from the real OSM confluence node), and its projected drawn
-    # extent (1.82 x 0.96 km, 2026-10-14) overshoots the P625-centred 2000 m town box W 543 m, so the
-    # point is the center of that projected extent (the 147/148 SF precedent; its 2000 m box covers the
-    # extent with margins 92-519 m). The other three staged sheets span beyond the box: review items
-    # (the NY 1811 / DC 1865 ring precedent). Fort Negley (Q5471744, 36.145097, -86.774658; drawn on the
-    # 1895 plate) gets a site of its own (kind 'fort', 1600 m box, a 3DEP LiDAR candidate like the mounds
-    # in 203a) only when a fort-only plan is found - none is on Commons (its P373 category is photos and
-    # the 3 Fletcher 1864 views, which are 236b leads).
     "Q23197": dict(id="nashville-q23197", name="Nashville", named="Nashville",
                    lon=-86.78152, lat=36.16529,
                    place="Davidson County, Tennessee", region="United States", kind="town",
@@ -141,117 +96,60 @@ SITES = {
                         "(the 3 Fletcher 1864 views are 236b leads)"),
 }
 
-# New York leads (checked live 2026-10-13; the per-file STAGED/DROP verdicts - including the 1916
-# Adams/Stokes redrafts of the Castello plan that are NOT the 1660 original - are in
-# docs/lead_us_cities.md). Each row: (file title, site QID, the label the plan list shows, optional
-# per-file facts).
 CASTELLO = [
-    # the surviving ORIGINAL drawing (Biblioteca Medicea-Laurenziana, Florence) scanned full-size; the file
-    # page lost the drawing's date, so the known survey date is used (date_commons keeps the page value)
     ("File:Afbeeldinge van de Stadt Amsterdam in Nieuw Neederlandt (NYPL Hades-118555-54682).tif", "Q60",
      "New York", dict(date="1660")),
 ]
 RATZER = [
-    # the only full contemporary-color copy of the 1767/1770 engraving (DateTimeOriginal 1767 on the page)
     ("File:Plan of the City of New York by Bernard Ratzer, 1767.jpg", "Q60", "New York", dict()),
 ]
 PLAN_1811 = [
-    # the 1811 Commissioners' Plan in its published bird's-eye form (the page dates the 1821 publication;
-    # the plan itself is 1811)
     ("File:Commissioners' Plan of 1811 by John Randel published in 1821.jpg", "Q60", "New York",
      dict(date="1811")),
 ]
 VIELE = [
-    # the Sanitary Commission's 1865 topographical map: original water courses and made land
     ("File:Viele Map (Topographical map of the City of New York), 1865.jpg", "Q60", "New York", dict()),
 ]
 
-# Washington DC leads (checked live 2026-10-13; the per-file STAGED/DROP verdicts - including the Boschke
-# map that cannot stage on Commons, with the exact why - are in docs/lead_us_cities.md).
 LENEANT = [
-    # the 1791 L'Enfant plan: the manuscript is at NARA (not on Commons) - this is its FIRST PRINTED
-    # edition (Universal Asylum, Philadelphia, Mar. 1792, the same plate), so the known drawing date is
-    # on the row and the page value kept as date_commons
     ("File:Plan of the city of Washington LOC 88694159.tif", "Q61",
      "Washington, D.C.", dict(date="1791")),
 ]
 ELICOTT = [
-    # the 1792 Ellicott engraved plan - the first official (surveyed) plan of the city
     ("File:Plan of the city of Washington in the territory of Columbia - ceded by the states of Virginia "
      "and Maryland to the United States of America, and by them established as the seat of their "
      "government, (NYPL b15255319-434417).jpg", "Q61", "Washington, D.C.", dict()),
 ]
 DEFENCES = [
-    # the 1865 Civil War defences map (Barnard's ring of forts, Atlas of the Official Records v.2 pl. XXXIX
-    # no. 1) - the ring spans ~35 km beyond the town box, the review-item case (the Venice precedent)
     ("File:Map of the defences of Washington. LOC 88690674.jpg", "Q61", "Washington, D.C.", dict()),
 ]
 
-# San Francisco leads (checked live 2026-10-13; the per-file STAGED/DROP verdicts - including the Ringgold
-# 1849 town plan that is NOT on Commons (navy charts only) and the Henry Bill 1856/1858 view map that
-# belongs to 236b - are in docs/lead_us_cities.md). The Eddy/1850 rows print "San Francisco" in the title;
-# the Vioget 1839 title does not, but the file page's description does (checked live inside the gate's
-# 600-char window) (the named-place gate, fit/evidence.py check_caption).
 VIOGET_1839 = [
-    # the 1839 Vioget plan - the FIRST plan of the old town (Yerba Buena, the settlement that became the
-    # city), published 1853 as a deposition exhibit (NARA 33300); the file page's date IS the drawing's
-    # date (1839-01-02), so no known-date swap
     ("File:1839 Plan of Yerba Buena (Jean Jacques Vioget).jpg", "Q62", "San Francisco", dict()),
 ]
 EDDY_1849 = [
-    # the 1849 Eddy survey map - THE ORIGINAL manuscript (LOC's presentation copy, Dec. 31st 1849),
-    # pen-and-ink and watercolor on cloth: the whole old town, North Beach to Rincon Point, 1:6,600
     ("File:Official map of San Francisco compiled from the field notes of the official re-survey made by "
      "Wm. M. Eddy. surveyor of the town of San Francisco. LOC 77692722.jpg", "Q62", "San Francisco", dict()),
 ]
 MAP_1850 = [
-    # the 1850 map body: "MAP OF THE CITY OF SAN FRANCISCO CALIFORNIA - COPIED FROM ORIGINALS WITH
-    # CORRECTIONS AND ADDITIONS - 1850" (Sun Lithographic Est., NY) - the first map published after the
-    # Eddy map (the inset shows the Apollo storeship, from Joseph P. Beach's journal)
     ("File:Map of San Francisco, Apollo storeship at the bottom.jpg", "Q62", "San Francisco", dict()),
 ]
 EDDY_1854 = [
-    # the 1854 Eddy 'full and complete' sheet (the map itself is dated January 15th 1854; the file page
-    # lost the drawing's date, so the known survey date is on the row - the Zwolle precedent)
     ("File:Official map of the City of San Francisco, Full and complete to the present date. Compiled by "
      "Wm., M. Eddy. City Surveyor. (IA dr official-map-of-the-city-of-san-francisco-full-and-complete-to-"
      "the-present-5870000).jpg", "Q62", "San Francisco", dict(date="1854")),
 ]
 
-# Nashville leads (checked live 2026-10-13; the per-file STAGED/DROP verdicts - including the Burns 1906
-# copy of the 1804 plan and the Fort Negley photos - are in docs/lead_us_cities.md). All four titles
-# print "Nashville" in the title itself (gate-safe). The 1804 Clayton plan and the 1895 atlas plate get
-# the known drawing/publication date on the row (the page value kept as date_commons - the Zwolle
-# precedent); the Haydon and Poe pages date their drawings themselves, so no swap.
 CLAYTON_1804 = [
-    # the 1804 Clayton/Temple plan: the 1790s town from the notes of Mrs Temple, daughter of Genl
-    # Robertson, engraved in Clayton's 1880 History of Davidson County - a near north-up bird's-eye view
-    # (the mirror fit, ~6 deg tilt, 0.852 m/px - docs/lead_us_cities.md), the oldest staged Nashville
-    # drawing and the basis of the site point; page 1880 = the book's publication, so the known survey
-    # date is on the row
     ("File:1804 Map of Nashville published 1880.jpg", "Q23197", "Nashville", dict(date="1804")),
 ]
 HAYDON_1860 = [
-    # the 1860 Haydon & Booth city plan (John Haydon and Booth, 'City of Nashville and Edgefield',
-    # scale 400 ft to 1 in) - a decorative composite (the rivers are bent for composition, the plates
-    # are tacked together at different rotations: docs/lead_us_cities.md); page date = drawing date
     ("File:1860 Haydon map of City of Nashville and Edgefield.jpg", "Q23197", "Nashville", dict()),
 ]
 POE_1860S = [
-    # the O.M. Poe 1860s survey of the whole city (Chief Engineer's Office, Military Division of the
-    # Mississippi; LOC 2003630459, pen-and-ink and pencil on cloth, fold-line relief, every building):
-    # the page's "1860s" (QS precision 8) IS the LOC-verified drawing date "[186-]" - no swap
     ("File:Map of Nashville, Tennessee. LOC 2003630459.jpg", "Q23197", "Nashville", dict()),
 ]
 DEFENSES_1895 = [
-    # the Civil War fortification atlas plate (the atlas to accompany the Official Histories of the
-    # Union and Confederate Armies 1861-1865; Julius Bien, the 1895 scanned edition; nine panels -
-    # Chattanooga's Erwin and Coolidge batteries plus seven Nashville: the magazine battery, the
-    # Capitol, Fort McCook, Fort Morton, Fort Hill, Fort Nashville, the Heights; surveyed Nov 30 -
-    # Dec 1864): the task's Fort Negley lead realized as a city-defences sheet, staged on the city
-    # (the DC 1865 ring precedent); NO page date (the "..." in the title is literal - three dots),
-    # so the atlas's verified publication year is on the row (and required: the undated title has no
-    # plan/map/survey word for keep())
     ("File:Defenses of Chattanooga, Tenn. Battery Erwin ... Battery Coolidge. Defenses of Nashville, Tenn. "
      "Capitol (IA dr defenses-of-chattanooga-tenn-battery-erwin-battery-coolidge-defenses-01104241).jpg",
      "Q23197", "Nashville", dict(date="1895")),
@@ -294,7 +192,7 @@ def now():
 
 
 def _commons():
-    import commons  # lazy: commons -> aw needs numpy (absent from the system python3)
+    import commons
     return commons
 
 
@@ -328,7 +226,7 @@ def verify_qids():
     every P625 value (flagged when >50 km from the table's site point), P373, P131 (with labels), the
     enwiki title, and the first name-search hit with coordinates (what record --live would resolve for the
     caption route)."""
-    import evidence  # hav_m (the fit/ sibling; needs numpy, run under .venv)
+    import evidence
     c = _commons()
     qids = sorted(SITES)
     d = c.get(c.WD, {"action": "wbgetentities", "ids": "|".join(qids), "props": "claims|sitelinks|labels",
@@ -336,7 +234,7 @@ def verify_qids():
     ents = d.get("entities", {})
     p131s = sorted({i for q in qids for i in _ids(ents.get(q, {}).get("claims", {}).get("P131", []))})
     labels = {}
-    for i in range(0, len(p131s), 50):  # wbgetentities takes at most 50 ids per call
+    for i in range(0, len(p131s), 50):
         d2 = c.get(c.WD, {"action": "wbgetentities", "ids": "|".join(p131s[i:i + 50]), "props": "labels",
                           "languages": "en"})
         labels.update({k: v.get("labels", {}).get("en", {}).get("value") for k, v in d2.get("entities", {}).items()})
@@ -382,7 +280,7 @@ def evidence_for(qid, site, title, m):
     place named is the site's own short name as the file caption prints it, and the stored coordinates are
     the verified site point (record --live would take the first name-search hit instead). None when the
     caption does not print the name - the stage fails loud, never a guessed tie."""
-    import books_match  # lazy: the module top stays stdlib-only
+    import books_match
     named = site.get("named") or site["name"]
     if books_match.norm(named) not in books_match.norm(title + " " + (m.get("desc") or "")):
         return None
@@ -441,9 +339,6 @@ def stage(dry=False):
                 raise SystemExit(f"not on Commons (title changed?): {title}")
             want = x.get("date")
             if want and c.year_of(title, m) != c.year_of(title, {"date": want}):
-                # the known drawing date on the row, the page value kept as date_commons (the Zwolle
-                # precedent: sources.py and src_van_deventer.py swap before the keep() gate, so a scan
-                # whose page lost the drawing's date is judged by the drawing's year)
                 m = dict(m, date=want, date_commons=m.get("date"))
             if not c.keep(title, m):
                 raise SystemExit(f"commons.keep() would drop {title!r}: fix the table or record the drop "
@@ -488,12 +383,9 @@ def check_staged():
     known = known_sites()
     problems = []
     staged_ids = {s["id"] for s in sites}
-    known_ids = {}  # id -> the set of known QIDs that hold it
+    known_ids = {}
     for qid, sid in known.items():
         known_ids.setdefault(sid, set()).add(qid)
-    # after 236c's merge the module's own staged sites sit in the canonical extras (known): a staged
-    # id/QID is a problem only when it resolves to a DIFFERENT site (the pre-merge clash protection); a
-    # self reference (the same site via the catalog, or its own merged row) is a no-op
     clash = {s["id"] for s in sites if known_ids.get(s["id"], set()) - {s.get("qid")}}
     if clash:
         problems.append(f"staged site ids collide with existing sites: {sorted(clash)}")
@@ -501,11 +393,11 @@ def check_staged():
         if s.get("qid") in known and known[s["qid"]] != s["id"]:
             problems.append(f"staged site {s['id']} re-uses existing QID {s['qid']} ({known[s['qid']]})")
     pics = {s["id"]: 0 for s in sites}
-    valid = set(pics) | set(known.values())  # a file row may also name an existing site (no new catalog entry)
+    valid = set(pics) | set(known.values())
     seen, canonical = set(), {}
     for r in _load(FILES_CANONICAL):
         k = (r.get("site"), r.get("title"))
-        if k not in canonical:  # first row wins, as in the 236c merge
+        if k not in canonical:
             canonical[k] = _canon_norm(r)
     for r in files:
         sid = r.get("site")

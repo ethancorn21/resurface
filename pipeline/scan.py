@@ -30,9 +30,9 @@ import aw  # noqa: E402
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SIDE_M = 20.0
 TILE_M, PAD_M = 4000.0, 560.0
-AXES = [(0, 1), (-1, 1), (1, 0), (1, 1)]  # (drow, dcol): wall normals at 0, 45, 90, 135 degrees from east
+AXES = [(0, 1), (-1, 1), (1, 0), (1, 1)]
 MIN_SCORE_M = 0.05
-COARSE_FROM_M = 90.0  # rings this big run at twice the pixel size
+COARSE_FROM_M = 90.0
 
 
 def ring_width(r):
@@ -67,12 +67,12 @@ def sector_kernels(r_px, w_px):
     R = int(math.ceil(r_px + w_px / 2))
     yy, xx = np.mgrid[-R:R + 1, -R:R + 1]
     d = np.hypot(yy, xx)
-    ang = np.degrees(np.arctan2(-yy, xx)) % 360  # counterclockwise from east, rows point south
+    ang = np.degrees(np.arctan2(-yy, xx)) % 360
     on = np.abs(d - r_px) <= w_px / 2
     ks = []
     for s in range(8):
         sec = on & (((ang - s * 45 + 22.5) % 360) < 45)
-        ks.append(sec[::-1, ::-1].astype(np.float32))  # flipped: convolution with a flipped kernel = correlation
+        ks.append(sec[::-1, ::-1].astype(np.float32))
     return ks
 
 
@@ -97,7 +97,7 @@ def ring_scores(rids, valid, px_m, rads):
             cover[s] = den / K.sum()
             means[s] = np.where(cover[s] > 0.5, num / np.maximum(den, 1e-3), np.nan)
         n_ok = np.isfinite(means).sum(0)
-        srt = np.sort(means, 0)  # NaN sorts last
+        srt = np.sort(means, 0)
         score = np.where(n_ok >= 6, srt[1], np.nan)
         out.append((r, score, np.nanmean(means, 0), cover.mean(0)))
     return out
@@ -162,7 +162,7 @@ def verify(lrm, cands, px_m, chunk=64):
     """
     H, W = lrm.shape
     th = (np.arange(N_ANG) + 0.5) / N_ANG * 2 * np.pi
-    sec = (np.degrees(th) + 22.5) % 360 // 45  # sector of each angle, 0 = east
+    sec = (np.degrees(th) + 22.5) % 360 // 45
     sec = sec.astype(int)
     out = []
     by_r = {}
@@ -174,35 +174,35 @@ def verify(lrm, cands, px_m, chunk=64):
         for dr in (-0.8, -0.4, 0.0, 0.4, 0.8):
             rr = r + dr * w
             sub = np.array([-w / 4, 0, w / 4])
-            rho = np.stack([rr - SIDE_M + sub, rr + sub, rr + SIDE_M + sub]) / px_m  # (band, sub)
-            dx = rho[..., None] * np.cos(th)  # (3, 3, A) px, east
-            dy = -rho[..., None] * np.sin(th)  # rows point south
-            X = np.stack([np.ones_like(dx), dx, dy], -1)  # plane design, per sample
-            Xs = X[[0, 2]].reshape(-1, 3)  # inner + outer bands only
+            rho = np.stack([rr - SIDE_M + sub, rr + sub, rr + SIDE_M + sub]) / px_m
+            dx = rho[..., None] * np.cos(th)
+            dy = -rho[..., None] * np.sin(th)
+            X = np.stack([np.ones_like(dx), dx, dy], -1)
+            Xs = X[[0, 2]].reshape(-1, 3)
             trial.append((rr, dx, dy, np.linalg.pinv(Xs), X))
-        offs = np.array([(a, b) for a in (-0.4, 0, 0.4) for b in (-0.4, 0, 0.4)]) * w / px_m  # (9, 2) row, col
+        offs = np.array([(a, b) for a in (-0.4, 0, 0.4) for b in (-0.4, 0, 0.4)]) * w / px_m
         for k0 in range(0, len(group), chunk):
             g = group[k0:k0 + chunk]
-            rc = np.array([[c["row"], c["col"]] for c in g])  # (N, 2)
+            rc = np.array([[c["row"], c["col"]] for c in g])
             best = [None] * len(g)
             for rr, dx, dy, P, X in trial:
                 R = rc[:, None, 0, None, None, None] + offs[None, :, 0, None, None, None] + dy[None, None]
                 C = rc[:, None, 1, None, None, None] + offs[None, :, 1, None, None, None] + dx[None, None]
                 Ri, Ci = np.rint(R).astype(int), np.rint(C).astype(int)
                 inb = (Ri >= 0) & (Ri < H) & (Ci >= 0) & (Ci < W)
-                v = np.where(inb, lrm[np.clip(Ri, 0, H - 1), np.clip(Ci, 0, W - 1)], np.nan)  # (N, 9, 3, 3, A)
+                v = np.where(inb, lrm[np.clip(Ri, 0, H - 1), np.clip(Ci, 0, W - 1)], np.nan)
                 ok = np.isfinite(v)
                 side = v[:, :, [0, 2]].reshape(len(g), 9, -1)
                 fill = np.nanmedian(side, -1)
                 fill = np.where(np.isfinite(fill), fill, 0)
                 sidef = np.where(np.isfinite(side), side, fill[..., None])
-                coef = sidef @ P.T  # (N, 9, 3)
-                res = v - (X[None, None] @ coef[:, :, None, None, :, None])[..., 0]  # (N, 9, 3, 3, A)
+                coef = sidef @ P.T
+                res = v - (X[None, None] @ coef[:, :, None, None, :, None])[..., 0]
                 rsd = res[:, :, [0, 2]].reshape(len(g), 9, -1)
                 med = np.nanmedian(rsd, -1)
                 rough = np.maximum(np.nanmedian(np.abs(rsd - med[..., None]), -1) * 1.4826, 0.05)
-                band = np.nanmean(res, 3)  # (N, 9, 3, A): mean across the band's width
-                valid = ok.mean(3)[:, :, 1]  # crest coverage per angle
+                band = np.nanmean(res, 3)
+                valid = ok.mean(3)[:, :, 1]
                 smean = np.full(band.shape[:3] + (8,), np.nan)
                 scov = np.zeros(band.shape[:2] + (8,))
                 for s_ in range(8):
@@ -210,7 +210,7 @@ def verify(lrm, cands, px_m, chunk=64):
                     with np.errstate(invalid="ignore"):
                         smean[..., s_] = np.nanmean(band[..., m], -1)
                     scov[..., s_] = valid[..., m].mean(-1)
-                con = smean[:, :, 1] - np.maximum(smean[:, :, 0], smean[:, :, 2])  # (N, 9, 8)
+                con = smean[:, :, 1] - np.maximum(smean[:, :, 0], smean[:, :, 2])
                 con = np.where(scov > 0.5, con, np.nan)
                 n_ok = np.isfinite(con).sum(-1)
                 srt = np.sort(con, -1)
@@ -237,7 +237,7 @@ def main(name, lon0, lat0, lon1, lat1, px_m=2.0):
     os.makedirs(os.path.join(d, "tiles"), exist_ok=True)
     x0, y0 = aw.to_merc(lon0, lat0)
     x1, y1 = aw.to_merc(lon1, lat1)
-    k = 1 / aw.ground_scale((lat0 + lat1) / 2)  # ground m -> mercator m
+    k = 1 / aw.ground_scale((lat0 + lat1) / 2)
     tile, pad = TILE_M * k, PAD_M * k
     nx, ny = int(math.ceil((x1 - x0) / tile)), int(math.ceil((y1 - y0) / tile))
     print(f"{name}: {nx} x {ny} tiles of {TILE_M / 1000:.0f} km at {px_m} m/px")
@@ -260,7 +260,7 @@ def main(name, lon0, lat0, lon1, lat1, px_m=2.0):
                 z = aw.fetch_dem(bbox, pw, pw).astype(np.float32)
                 try:
                     mask = aw.modern_mask(bbox, pw, pw, px_m)
-                except Exception as e:  # Overpass can fail; scan without the mask rather than stop
+                except Exception as e:
                     print("  no OSM mask:", e)
                     mask = np.zeros_like(z, bool)
                 np.savez_compressed(path, z=z, mask=mask)
@@ -278,7 +278,7 @@ def main(name, lon0, lat0, lon1, lat1, px_m=2.0):
                 peak = (s0 == maximum_filter(s0, size=max(3, int(r / pm)))) & (s0 >= MIN_SCORE_M)
                 peak[:c0], peak[c1:], peak[:, :c0], peak[:, c1:] = False, False, False, False
                 for row, col in zip(*np.nonzero(peak)):
-                    R0, C0 = (row + 0.5) * fct - 0.5, (col + 0.5) * fct - 0.5  # full-resolution pixel
+                    R0, C0 = (row + 0.5) * fct - 0.5, (col + 0.5) * fct - 0.5
                     raw.append({"row": R0, "col": C0, "x": C0 * px_m, "y": -R0 * px_m, "r_m": r,
                                 "stage1_m": round(float(sc[row, col]), 3)})
             one = merge(raw, "stage1_m")
@@ -293,13 +293,12 @@ def main(name, lon0, lat0, lon1, lat1, px_m=2.0):
                               "tile": [ty, tx], "x": gx / k, "y": gy / k})
             print(f"  tile {ty},{tx} done in {time.time() - t0:.0f}s: {len(raw)} raw, {len(one)} rings, {len(ver)} verified",
                   flush=True)
-    out = merge(cands, "snr")  # tiles overlap by their padding
+    out = merge(cands, "snr")
     for i, c in enumerate(out):
         c.pop("x"), c.pop("y")
         c["id"] = f"{name}-{i:04d}"
     aw.save_json(os.path.join(d, "candidates.json"), {"area": [lon0, lat0, lon1, lat1], "px_m": px_m,
                                                       "radii_m": RADII, "min_score_m": MIN_SCORE_M, "candidates": out})
-    # preview mosaic of the ridge map at 4x reduction
     step = 4
     ct = int(TILE_M / px_m) // step
     mos = np.zeros((ny * ct, nx * ct), np.float32)

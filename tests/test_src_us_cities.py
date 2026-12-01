@@ -92,8 +92,6 @@ def test_check_staged_three_states(tmp_path, monkeypatch, capsys):
         p.write_text(text, encoding="utf-8")
         return str(p)
 
-    # the canonical files with this module's staged rows removed: the pre-merge state of ITS keys/sites on
-    # any checkout (the other sources' merged rows are untouched, the guards do not care about them)
     files_pre = [json.dumps(r, ensure_ascii=False) for r in src_us_cities._load(src_us_cities.FILES_CANONICAL)
                  if (r.get("site"), r.get("title")) not in skeys]
     extras_pre = [json.dumps(r, ensure_ascii=False) for r in src_us_cities._load(src_us_cities.EXTRAS)
@@ -116,7 +114,6 @@ def test_check_staged_three_states(tmp_path, monkeypatch, capsys):
     staged_site_lines = [json.dumps(s, ensure_ascii=False) for s in staged_sites]
     evidence_line = f"evidence: {len(staged_files)} rows, {len(staged_files)} pass, 0 fail, 0 no-tie"
 
-    # (a) pre-merge: the staged rows are not in the canonical files yet
     point(files_pre, extras_pre)
     code = src_us_cities.check_staged()
     out = capsys.readouterr().out
@@ -124,7 +121,6 @@ def test_check_staged_three_states(tmp_path, monkeypatch, capsys):
     assert "join:" not in out, out
     assert evidence_line in out, out
 
-    # (b) the 236c merge ran: every staged row is in the canonical files with identical content
     point(files_pre + staged_file_lines, extras_pre + staged_site_lines)
     code = src_us_cities.check_staged()
     out = capsys.readouterr().out
@@ -132,7 +128,6 @@ def test_check_staged_three_states(tmp_path, monkeypatch, capsys):
     assert "join:" not in out, out
     assert evidence_line in out, out
 
-    # (c1) the same (site, title) key held by a DIFFERENT row: the pre-merge conflict protection still fires
     victim = staged_files[0]
     k = (victim["site"], victim["title"])
     other = dict(victim, name="a different row holds this key")
@@ -146,9 +141,8 @@ def test_check_staged_three_states(tmp_path, monkeypatch, capsys):
     assert join == [f"join: staged title already in the canonical files.jsonl: {k}"], join
     assert evidence_line in out, out
 
-    # (c2) a staged site's QID held by a DIFFERENT site: the pre-merge QID protection still fires
     ny = next(s for s in staged_sites if s["qid"] == "Q60")
-    other_site = dict(ny, id="new-york-harbor-q60")  # same QID, a different site
+    other_site = dict(ny, id="new-york-harbor-q60")
     point(files_pre, extras_pre + [json.dumps(other_site, ensure_ascii=False)])
     code = src_us_cities.check_staged()
     out = capsys.readouterr().out
@@ -157,9 +151,7 @@ def test_check_staged_three_states(tmp_path, monkeypatch, capsys):
     assert join == [f"join: staged site {ny['id']} re-uses existing QID {ny['qid']} (new-york-harbor-q60)"], join
     assert evidence_line in out, out
 
-    # (c3) a staged site's id held by a DIFFERENT site (a different QID): the pre-merge id protection
-    # still fires
-    other_site = dict(ny, qid="Q30492")  # same id, a different QID (Q30492 is the NUMBER "483")
+    other_site = dict(ny, qid="Q30492")
     point(files_pre, extras_pre + [json.dumps(other_site, ensure_ascii=False)])
     code = src_us_cities.check_staged()
     out = capsys.readouterr().out
@@ -194,18 +186,12 @@ def test_qid_table_and_staged_rows():
     for k in ("name", "lon", "lat", "place", "wikipedia", "note"):
         assert s.get(k), f"Q62 missing {k}"
     assert s["region"] == "United States" and s["kind"] == "town"
-    # the Q62 point is the midpoint of the two web-verified tips of the old town's drawn peninsula
-    # (Washington & Jones / Rincon Point), not either P625 (the SITES comment and the lead doc record
-    # the derivation)
     assert s["lon"] == -122.40289 and s["lat"] == 37.79213
     s = table["Q23197"]
     assert s["id"] == "nashville-q23197" and s["named"] == "Nashville"
     for k in ("name", "lon", "lat", "place", "wikipedia", "note"):
         assert s.get(k), f"Q23197 missing {k}"
     assert s["region"] == "United States" and s["kind"] == "town"
-    # the Q23197 point is the center of the projected 1804 Clayton extent (the mirror fit), not the
-    # city's P625, whose 2000 m box overshoots the extent's west edge by 543 m (the SITES comment and
-    # the lead doc record the derivation)
     assert s["lon"] == -86.78152 and s["lat"] == 36.16529
 
     extras = src_us_cities._load(src_us_cities.EXTRAS_US_CITIES)
@@ -216,7 +202,7 @@ def test_qid_table_and_staged_rows():
         for k in ("name", "lon", "lat", "place", "wikipedia"):
             assert x[k] == t[k], f"{x['id']}: field {k} differs from the SITES table"
         assert x["region"] == "United States" and x["kind"] == "town" and x["aerial_ok"] is True
-        assert x.get("note")  # the aerial-ground / fit-scale note 212 reads
+        assert x.get("note")
 
     files = src_us_cities._load(src_us_cities.FILES_US_CITIES)
     want = {(r[0], r[1]) for src in src_us_cities.SOURCES.values() for r in src["rows"]}
@@ -249,15 +235,12 @@ def test_qid_table_and_staged_rows():
         assert r.get("evidence") and r["evidence"]["kind"] == "caption_coords"
         assert r["evidence"]["named_place"] == named_by_qid[r["qid"]]
     by_title = {r["title"]: r for r in files}
-    # the known-drawing-date swaps: the page value kept as date_commons (the Zwolle precedent)
     assert by_title["File:Afbeeldinge van de Stadt Amsterdam in Nieuw Neederlandt (NYPL Hades-118555-54682).tif"]["date"] == "1660"
     assert by_title["File:Afbeeldinge van de Stadt Amsterdam in Nieuw Neederlandt (NYPL Hades-118555-54682).tif"]["date_commons"] == "[Date not available]"
     assert by_title["File:Commissioners' Plan of 1811 by John Randel published in 1821.jpg"]["date"] == "1811"
     assert by_title["File:Commissioners' Plan of 1811 by John Randel published in 1821.jpg"]["date_commons"] == "1821"
     assert by_title["File:Plan of the city of Washington LOC 88694159.tif"]["date"] == "1791"
     assert by_title["File:Plan of the city of Washington LOC 88694159.tif"]["date_commons"] == "1792"
-    # the 1854 Eddy sheet: the file page lost the drawing's date (date_commons is the empty page value;
-    # the golden normalizes it to 0000-00-00) - the known survey date is on the row
     assert by_title["File:Official map of the City of San Francisco, Full and complete to the present date. "
                     "Compiled by Wm., M. Eddy. City Surveyor. (IA dr official-map-of-the-city-of-san-"
                     "francisco-full-and-complete-to-the-present-5870000).jpg"]["date"] == "1854"
@@ -280,7 +263,7 @@ def test_evidence_offline_and_negative_control(tmp_path):
     castello = next(r for r in src_us_cities._load(src_us_cities.FILES_US_CITIES)
                     if r["title"].startswith("File:Afbeeldinge"))
     bad = dict(castello)
-    bad["evidence"] = dict(castello["evidence"], place_lon=12.33, place_lat=45.44, dist_m=0.0)  # Venice
+    bad["evidence"] = dict(castello["evidence"], place_lon=12.33, place_lat=45.44, dist_m=0.0)
     f = tmp_path / "bad_new_york.jsonl"
     f.write_text(json.dumps(bad, ensure_ascii=False) + "\n", encoding="utf-8")
     code, text = evidence.check(str(f), src_us_cities.NO_BOOKS, catalog=src_us_cities.EXTRAS_US_CITIES)
@@ -288,7 +271,7 @@ def test_evidence_offline_and_negative_control(tmp_path):
     line = next(l for l in text.splitlines() if l.startswith("FAIL"))
     assert "new-york-q60" in line and "does not reproduce (6680986 m)" in line, line
     assert "evidence: 1 rows, 0 pass, 1 fail, 0 no-tie" in text, text
-    assert castello["evidence"]["place_lon"] == -74.006111  # the staged row is untouched by the control
+    assert castello["evidence"]["place_lon"] == -74.006111
 
 
 def test_golden_sample_matches_staged_rows():

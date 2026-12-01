@@ -31,13 +31,13 @@ import matchfit  # noqa: E402  (match(), ransac(): the same client and RANSAC th
 import fitkit  # noqa: E402
 
 OUT = ROOT / "data" / "sheetfit"
-RIGID_TOL_M = 25.0      # RANSAC inlier distance for the similarity
-MIN_CELL_MATCHES = 5   # a control cell needs this many consistent matches
-CELL_TOL_M = 20.0      # a cell's shift must sit within this of its neighbour cells' median
-LOCAL_TOL_M = 12.0      # a match is locally consistent when within this of its neighbours' median displacement
-CELL_M = 80.0           # thinning grid for the spline's control points
-MAX_BEND_M = 80.0       # largest move (95th pct where there is data) the bend may add: 2x the 40 m Etat-major/TMK estimate
-SMOOTH = 2.0            # thin-plate smoothing (metres^2 per point, as build_site.warp_plate)
+RIGID_TOL_M = 25.0
+MIN_CELL_MATCHES = 5
+CELL_TOL_M = 20.0
+LOCAL_TOL_M = 12.0
+CELL_M = 80.0
+MAX_BEND_M = 80.0
+SMOOTH = 2.0
 
 
 def aerial(sid):
@@ -76,11 +76,10 @@ def measure(sheet, ground, m_px):
     shift = (s * c + t - c) * m_px
     A = a[:, 0] + 1j * a[:, 1]
     resid = np.abs(s * A[m] + t - (b[m, 0] + 1j * b[m, 1])) * m_px
-    # the sheet as laid on today (identity): how many matches already agree, and how closely
     D0 = np.abs(A - (b[:, 0] + 1j * b[:, 1])) * m_px
     m0 = D0 < RIGID_TOL_M
     Dr = np.abs(s * A + t - (b[:, 0] + 1j * b[:, 1])) * m_px
-    both = (D0 < 3 * MAX_BEND_M) & (Dr < 3 * MAX_BEND_M)   # matches plausible under either: compare like with like
+    both = (D0 < 3 * MAX_BEND_M) & (Dr < 3 * MAX_BEND_M)
     return {"matches": int(len(a)), "inliers": int(m.sum()), "fraction": round(float(m.mean()), 3),
             "asis_fraction": round(float(m0.mean()), 3),
             "asis_err_m": round(float(np.median(D0[both])), 1) if both.any() else None,
@@ -99,12 +98,11 @@ def bend(a, b, rigid, m_px, size):
     s, t = rigid["_s"], rigid["_t"]
     A = a[:, 0] + 1j * a[:, 1]
     B = b[:, 0] + 1j * b[:, 1]
-    # residual displacement after the rigid fit, in metres, at each match's ground position
     d = (B - (s * A + t)) * m_px
-    near = np.abs(d) < 3 * MAX_BEND_M                       # gross mismatches never enter the bend
+    near = np.abs(d) < 3 * MAX_BEND_M
     if near.sum() < 30:
         return {"why": f"only {int(near.sum())} matches near the rigid fit"}
-    P = np.c_[B.real, B.imag][near] * m_px                   # ground positions (m)
+    P = np.c_[B.real, B.imag][near] * m_px
     D = d[near]
     tree = cKDTree(P)
     _, nb = tree.query(P, k=min(12, len(P)))
@@ -120,9 +118,6 @@ def bend(a, b, rigid, m_px, size):
     cnt = np.bincount(inv, minlength=len(keys))
     keep = cnt >= MIN_CELL_MATCHES
     CP, CD = CP[keep], CD[keep]
-    # cell-level consistency: a cell whose shift disagrees with its neighbouring cells is a bad local match
-    # (a field edge matched to a modern street), not map distortion; Douai's suburbs showed 100+ m arrows in
-    # clashing directions before this
     for _ in range(2):
         if len(CP) < 9:
             break
@@ -132,7 +127,6 @@ def bend(a, b, rigid, m_px, size):
         CP, CD = CP[ok], CD[ok]
     if len(CP) < 6:
         return {"why": f"matches cover only {len(CP)} consistent cells of {CELL_M:.0f} m"}
-    # held-out check by cell: rigid error = |CD| (rigid predicts 0 extra displacement), bend error = spline miss
     rng = np.random.default_rng(0)
     fold = rng.integers(0, 5, len(CP))
     err_rigid, err_bend = [], []
@@ -148,7 +142,7 @@ def bend(a, b, rigid, m_px, size):
     W, H = size
     gx, gy = np.meshgrid(np.linspace(0, W * m_px, 25), np.linspace(0, H * m_px, 25))
     Q = np.c_[gx.ravel(), gy.ravel()]
-    inside = cKDTree(CP).query(Q)[0] <= 1.5 * CELL_M           # judge the bend where it has data, not extrapolation
+    inside = cKDTree(CP).query(Q)[0] <= 1.5 * CELL_M
     mv = f(Q[inside])
     max_move = float(np.percentile(np.hypot(mv[:, 0], mv[:, 1]), 95))
     out = {"control_cells": int(len(CP)), "consistent_matches": int(len(P)),
@@ -167,21 +161,20 @@ def warp(sheet, rigid, bendf, m_px, support=None):
     gx, gy = np.meshgrid(np.arange(W) + 0.5, np.arange(H) + 0.5)
     G = gx.ravel() + 1j * gy.ravel()
     if bendf is not None:
-        # the bend is smooth: evaluate it on a coarse grid (every 16 px) and interpolate, not at every pixel
         from scipy.ndimage import zoom
         step = 16
         cx, cy = np.meshgrid(np.arange(0, W + step, step) + 0.5, np.arange(0, H + step, step) + 0.5)
         C = np.c_[cx.ravel(), cy.ravel()] * m_px
         mv = bendf(C)
         n = np.hypot(mv[:, 0], mv[:, 1])
-        mv *= np.minimum(1, MAX_BEND_M / np.maximum(n, 1e-9))[:, None]   # past the data the spline extrapolates: clamp
-        if support is not None:   # and fade back to the rigid fit away from the control cells
+        mv *= np.minimum(1, MAX_BEND_M / np.maximum(n, 1e-9))[:, None]
+        if support is not None:
             from scipy.spatial import cKDTree
             dist = cKDTree(support).query(C)[0]
             mv *= np.clip(1 - (dist - 1.5 * CELL_M) / (2 * CELL_M), 0, 1)[:, None]
         full = [zoom(mv[:, k].reshape(cx.shape), step, order=1)[:H, :W].ravel() for k in (0, 1)]
-        G = G - (full[0] + 1j * full[1]) / m_px            # undo the extra displacement first
-    S = (G - rigid["_t"]) / rigid["_s"]                       # then invert the rigid map
+        G = G - (full[0] + 1j * full[1]) / m_px
+    S = (G - rigid["_t"]) / rigid["_s"]
     from scipy.ndimage import map_coordinates
     arr = np.asarray(sheet.convert("RGBA"), dtype=np.float32)
     out = np.stack([map_coordinates(arr[..., c], [S.imag.reshape(H, W) - 0.5, S.real.reshape(H, W) - 0.5],
@@ -230,12 +223,12 @@ def cross_check(fit, other, m_px):
     return out
 
 
-AGREE_M = 30.0      # the aerial and the relief must put the rigid shift within this of each other
-AGREE_SCALE = 0.05  # ... and the scale within this
-GOOD_M = 12.0       # a sheet already this close is left alone (OS six-inch sits at ~6 m)
-ROUGH_OK = 0.4      # share of relief matches within 25 m that still counts as lining up
-ACCEPT_M = 30.0     # a fix must also END within this on the relief (Cassini 364 -> 125 m was 'confirmed' before)
-GAIN = 0.7          # a correction must cut the median match error to this share of the as-is error
+AGREE_M = 30.0
+AGREE_SCALE = 0.05
+GOOD_M = 12.0
+ROUGH_OK = 0.4
+ACCEPT_M = 30.0
+GAIN = 0.7
 
 
 def decide(rep):
@@ -275,7 +268,6 @@ def run(sid, stem):
     for name, g in grounds(sid):
         r, a, b = measure(sheet, g, m_px)
         if "_s" in r:
-            # a sheet already on today's ground gets no bend (Dunster: a 36 m phantom move on a 6 m sheet)
             bd = bend(a, b, r, m_px, sheet.size) if (r["asis_err_m"] or 1e9) > GOOD_M else {"why": "already lines up"}
             r["bend"] = {k: v for k, v in bd.items() if not k.startswith("_")}
             r["_bendf"] = bd.get("_f") if "why" not in bd else None
@@ -293,7 +285,7 @@ def run(sid, stem):
         rep["cross"] = cross_check(raw["aerial"], raw["relief"], m_px)
     rep["decision"] = decide(rep)
     ga = raw.get("aerial", {})
-    if "_s" in ga:   # what apply() needs to redo the correction from the raw sheet (aerial-built, metres frame)
+    if "_s" in ga:
         rep["params"] = {"s": [float(ga["_s"].real), float(ga["_s"].imag)], "t": [float(ga["_t"].real), float(ga["_t"].imag)],
                          "m_per_px": m_px, "smooth": SMOOTH, "size": list(sheet.size)}
         if ga.get("_bendf") is not None:
@@ -348,7 +340,7 @@ def apply(sid, root=None):
                 cp = np.array(prm["cp"])
                 bendf = RBFInterpolator(cp, np.array(prm["cd"]), kernel="thin_plate_spline", smoothing=prm["smooth"])
             raw = Image.open(d0 / d["file"])
-            if list(raw.size) != prm["size"]:   # the sheet was rebuilt at another size: the record no longer fits it
+            if list(raw.size) != prm["size"]:
                 chk = {"use": "unsure", "why": "sheet rebuilt since it was measured"}
             else:
                 g = rep["grounds"]["aerial"]
@@ -380,17 +372,17 @@ def every():
 
 if __name__ == "__main__":
     args = sys.argv[1:]
-    if args[:1] == ["--apply"]:   # --apply [site ...]: write decisions + corrected sheets into the sites
+    if args[:1] == ["--apply"]:
         for sid in args[1:] or sorted({p.name.split(".")[0] for p in OUT.glob("*.json")}):
             apply(sid)
         sys.exit(0)
-    if args == ["--all"]:   # resumable sweep: one RoMa client, sheets already measured are skipped
+    if args == ["--all"]:
         for sid, stem in every():
             if (OUT / f"{sid}.{stem}.json").is_file():
                 continue
             try:
                 run(sid, stem)
-            except Exception as e:  # one bad site must not end the sweep
+            except Exception as e:
                 print(json.dumps({"site": sid, "sheet": stem, "error": repr(e)}), flush=True)
         sys.exit(0)
     for i in range(0, len(args), 2):

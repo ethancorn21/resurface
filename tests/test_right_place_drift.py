@@ -22,8 +22,6 @@ BOOKS_MATCH = ROOT / "pipeline" / "books_match.py"
 START_MARK = "the following blocks are copied VERBATIM from pipeline/books_match.py"
 END_MARK = "end of the verbatim core"
 
-# The top-level names in the verbatim region, in order. (SUFFIX, an 18th block between
-# norm and name_keys, is deliberately not pinned here.)
 NAMES = (
     "US_STATES", "ABBR", "UK_ABBR", "UK_COUNTIES", "GENERIC",
     "norm", "name_keys", "tokens", "place_of", "site_place", "site_toks",

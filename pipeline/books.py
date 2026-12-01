@@ -33,7 +33,6 @@ ROOT = ia.ROOT
 OUT = os.path.join(ROOT, "data", "books")
 TRIAGE_PX = 1400
 
-# Chosen scans. Reasons measured 2026-10-10 from IA metadata + BookReader page sizes (see summary.md).
 BOOKS = {
     "squier_davis_1848": dict(
         ia="ancientmonuments00squi", region="US", year=1848,
@@ -91,10 +90,6 @@ BOOKS = {
         why="Added at the lead's request. The only copy on IA (advancedsearch: 1 hit). 150 ppi colour, each image a "
             "two-page opening, median 2054x1654 px: low resolution for small red symbols, but nothing better on IA. "
             "No hOCR per-page text on IA (only djvu.txt without page breaks)."),
-    # The artists'-view books (verified 2026-10-11, docs/lead_artists.md, task 213; cite strings verbatim from its
-    # table, markdown stripped). All six are free BookReader streams. The book-level region is coarse, as in the
-    # entries above: a town's region comes from its catalog row, not the book, so each entry's cite string names
-    # the volume's dominant region (European towns; the Merian volumes, the Swiss cantons).
     "civitates_liber2": dict(
         ia="civitatesorbiste00brau", region="Europe", year=1575,
         cite="Georg Braun and Frans Hogenberg, Civitates Orbis Terrarum, Liber secundus, Antwerp 1575 (Aegidius Rade) - "
@@ -144,8 +139,6 @@ def keys(args):
     return args or list(BOOKS)
 
 
-# ---------- page images ----------
-
 def iiif_url(page, long_side):
     q = urllib.parse.parse_qs(urllib.parse.urlparse(page["uri"]).query)
     zipname = os.path.basename(q["zip"][0])
@@ -154,7 +147,7 @@ def iiif_url(page, long_side):
     return f"https://iiif.archive.org/image/iiif/3/{path}/full/{size}/0/default.jpg"
 
 
-NO_IIIF = {"earthworkenglan01allcgoog"}  # IIIF timed out on most of its second half (2026-10-10)
+NO_IIIF = {"earthworkenglan01allcgoog"}
 
 
 def triage_path(ia_id, n):
@@ -171,13 +164,13 @@ def fetch_triage(ia_id, page):
             raise RuntimeError("IIIF times out for this item")
         body = ia.get(iiif_url(page, TRIAGE_PX), tries=2)
         im = Image.open(io.BytesIO(body))
-    except Exception:  # IIIF failed: BookReader at 1/2 or 1/4, shrink locally
+    except Exception:
         k = 2 if max(page["width"], page["height"]) < 5 * TRIAGE_PX else 4
         im = Image.open(io.BytesIO(ia.get(ia.page_image_url(page, k))))
     im = im.convert("RGB")
     if max(im.size) > TRIAGE_PX * 1.05:
         im.thumbnail((TRIAGE_PX, TRIAGE_PX), Image.LANCZOS)
-    tmp = f"{path}.{os.getpid()}.{threading.get_ident()}.part.jpg"  # fetcher and triage may race on a page
+    tmp = f"{path}.{os.getpid()}.{threading.get_ident()}.part.jpg"
     im.save(tmp, "JPEG", quality=88)
     os.replace(tmp, path)
     return path
@@ -202,8 +195,6 @@ def cmd_fetch(args):
                     print(f"  {i}/{len(todo)} {time.time() - t0:.0f}s", flush=True)
 
 
-# ---------- Qwen triage ----------
-
 PROMPT_A = """This is one scanned page (or fold-out) from a 19th or early 20th century book about ancient earthworks, mounds and hillforts.
 Classify the page into exactly one page_type:
 - "plate_site_plan": a separate plate (engraved or lithographed, usually captioned PLATE or PL. with a roman numeral, no running body text) whose main content is one or more plan views (seen from above) of an ancient work: earthwork, enclosure, fort, camp, mound group, effigy mounds, village site, or a map of a valley or district showing such works.
@@ -223,9 +214,6 @@ If several apply, county_site_map wins over plate_site_plan, and plate_site_plan
 Copy exactly as printed: the county name of a county map, the map's scale wording (e.g. "Scale, one inch equals three miles"), the titles of any plans, and any printed page numbers. Use "" when not printed.
 Return {"page_type": "...", "county": "", "scale_text": "", "titles": [""], "page_numbers": [""]}"""
 
-# Stage F: second pass, figure by figure, on pages stage A called other_illustration or figure_site_plan.
-# Stage A gives one label per page and calls mixed pages (a small plan beside a view or an artifact) "other";
-# listing the figures one by one recovered 6 of 8 such misses in a test on S&D and Lapham.
 PROMPT_F = """List every separate drawing (figure) on this scanned book page. For each one say what it shows:
 - "plan": a plan view seen from above of an ancient work, earthwork, enclosure, fort, mound or group of mounds, effigy mound outline, or a map of a site.
 - "view": a perspective or landscape view, or a picture of a mound seen from the side.
@@ -262,9 +250,6 @@ def repair_json(text):
         return None
 
 
-# every port a Qwen replica has been served on: the harness VM's llmtunnel forwarder serves 8080-8082, the Mac's
-# old tunnel 18080/18081 (task 215: the list named only the latter and every book stage exited "tunnels down" on
-# the VM). run_stage uses whichever answer; LLM_PORTS="8080,8081" overrides.
 LLM_PORTS = os.environ.get("LLM_PORTS", "8080,8081,8082,18080,18081")
 LLM_URLS = [f"http://127.0.0.1:{p.strip()}/v1/chat/completions" for p in LLM_PORTS.split(",") if p.strip()]
 _tl = threading.local()
@@ -380,11 +365,8 @@ def ink(ia_id, n):
     return float((core < np.median(core) - 50).mean())
 
 
-BLANK_INK = 0.005  # below this a page is blank or only show-through (Thomas: backs of fold-outs, ink <= 0.004)
+BLANK_INK = 0.005
 
-# A book whose scans show show-through darker than the default floor needs its own: Merian's fold-out backs
-# read 0.0054-0.0097 (Qwen typed them plate_site_plan, one inventing a title from another book), while every
-# genuine plate leaf in the item is >= 0.183. 0.01 separates the two with room to spare (217).
 BLANK_INK_BOOKS = {"topographiahelve00zeil": 0.01}
 
 
@@ -421,9 +403,6 @@ def site_pages_qwen(ia_id):
     return set(site_pages_model(ia_id))
 
 
-# ---------- Clef-flash (fixed-option probabilities; cannot read text) ----------
-# Used after the Qwen servers were withdrawn (2026-10-10, lead's instruction): on pages Qwen typed
-# other_illustration or left unparsed (the job stage F did), and for every Allcroft page (Qwen got half way).
 CLEF_STATE = "A scanned page from a 19th or early 20th century book about ancient earthworks, mounds and hillforts."
 CLEF_Q = {
     "plan": {"type": "noul", "instructions": "Does this page show a plan view, seen from above, of an ancient work, "
@@ -432,7 +411,7 @@ CLEF_Q = {
     "drawing": {"type": "noul", "instructions": "Does this page carry any drawing, map, engraving or photograph "
                 "(not only printed text)?"},
 }
-CLEF_T = 0.5  # fixed in advance (probability 0.5), not tuned on the ground truth
+CLEF_T = 0.5
 
 
 def stage_c(ia_id):
@@ -448,7 +427,7 @@ def run_clef(key, ns, batch=6):
     todo = [n for n in ns if n not in done and os.path.exists(triage_path(ia_id, n))]
     print(f"{key} C: {len(todo)} pages to do ({len(done)} done)", flush=True)
     t0 = time.time()
-    for i in range(0, len(todo), batch):  # one batch in flight
+    for i in range(0, len(todo), batch):
         ch = todo[i:i + batch]
         try:
             ans = clef.decide_batch([(CLEF_STATE, CLEF_Q, [triage_path(ia_id, n)]) for n in ch])
@@ -510,8 +489,6 @@ def extra_site_pages(key):
     return [e["n"] for e in m if e.get("site_plan") and e.get("n") is not None]
 
 
-# ---------- box drawing (convention check) ----------
-
 def to_px(box, size, conv="norm1000"):
     w, h = size
     x0, y0, x1, y1 = box
@@ -550,8 +527,6 @@ def cmd_draw(args):
         print(draw(ia_id, n, b[n]))
 
 
-# ---------- full-resolution site-plan pages ----------
-
 def cmd_full(args):
     rows = _jsonl(os.path.join(OUT, "index.jsonl"))
     for key in keys(args):
@@ -566,7 +541,7 @@ def cmd_full(args):
         def one(n):
             try:
                 return _one(n)
-            except Exception as e:  # keep going; a rerun picks up what failed
+            except Exception as e:
                 print(f"  n{n}: FAILED {e}", flush=True)
                 return None
 

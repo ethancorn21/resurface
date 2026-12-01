@@ -84,8 +84,6 @@ import plan_fit  # noqa: E402  (who_placed, is_done, build, prune - the sync's p
 import review  # noqa: E402
 import site_done  # noqa: E402  (the one-site line: the loop's engine, the sync's per-doc decisions)
 
-# The recorded seed of the report's 20-sample (batch 20261010, null 20261011 - the date
-# convention): fixed, so the human's 18/20 check (GOAL point 3) is repeatable.
 SEED_212 = 20261012
 
 
@@ -176,13 +174,11 @@ def _load_searches(root):
     return json.loads(path.read_text())
 
 
-# ---------------------------------------------------------------- fetch
-
 def _fetch_one(url, dst):
     """One picture download to dst, through .part -> rename (commons.thumbs' behaviour):
     atomic (a failed download leaves no partial file) and resumable (the caller skips an
     existing dst). -> True on success."""
-    dst = str(dst)  # dst is a Path from _local_path
+    dst = str(dst)
     try:
         req = urllib.request.Request(url, headers=aw.UA)
         with urllib.request.urlopen(req, timeout=120) as resp:
@@ -269,8 +265,6 @@ def fetch(root):
     return n_thumb + n_url
 
 
-# ---------------------------------------------------------------- search
-
 def _claims(root, qids):
     """{qid: claims} via commons.wd_claims, with a per-qid fallback when a batch fails (a
     429 on one batch must not cost every site its category): a qid that still fails is
@@ -317,24 +311,22 @@ def _search_site(root, sid, site, claims, existing):
     }
     if c and c.get("error"):
         rec["failed"].append("wikidata claims: " + c["error"])
-    titles = {}  # title -> set of via tags (first gather wins the order, tags accumulate)
+    titles = {}
 
     def add(ts, via):
         for t in ts or []:
             titles.setdefault(t, set()).add(via)
 
     if qid and c:
-        add(["File:" + t for t in c.get("plan", [])], "claims")      # P3311
-        add(["File:" + t for t in c.get("image", [])], "claims")     # P18
-        if cat:                                                     # (a) the category
+        add(["File:" + t for t in c.get("plan", [])], "claims")
+        add(["File:" + t for t in c.get("image", [])], "claims")
+        if cat:
             try:
                 files = commons.files_of(cat, depth=1)
                 rec["n_cat_files"] = len(files)
                 add(files, "cat")
             except Exception as e:
                 rec["failed"].append("category '%s': %s" % (cat, str(e)[:100]))
-        # (b) the P180 re-test on every title gathered so far: the file's own item depicts
-        # the site's item - the proven depiction route (evidence's), not a new API
         if titles:
             rec["n_p180_gathered"] = len(titles)
             try:
@@ -346,7 +338,7 @@ def _search_site(root, sid, site, claims, existing):
                         titles[t].add("p180")
             except Exception as e:
                 rec["failed"].append("P180 re-test: %s" % str(e)[:100])
-    try:                                                            # (c) the title search
+    try:
         hits = commons.search(name)
         rec["n_title_hits"] = len(hits)
         add(hits, "title")
@@ -397,7 +389,7 @@ def search(root):
         qids = sorted({sites[sid].get("qid") for sid in todo if sites[sid].get("qid")})
         claims = _claims(root, qids) if qids else {}
         existing = {r["title"] for r in _files_rows(root) if r.get("title")}
-        for rec in records.values():  # a file recorded by an earlier run is not new again
+        for rec in records.values():
             for e in rec.get("new") or []:
                 existing.add(e["title"])
         for sid in todo:
@@ -412,8 +404,6 @@ def search(root):
     print("search: %d record(s) on file, %d new file(s) for the stage phase" % (len(records), n_new))
     return records
 
-
-# ---------------------------------------------------------------- stage
 
 def _clef_classify(rows):
     """The default classifier: the Clef-flash batch with commons' own questions and state
@@ -507,8 +497,6 @@ def stage(root, classifier=None, live=False, classifier_note=None):
     return len(rows)
 
 
-# ---------------------------------------------------------------- loop
-
 def loop(root):
     """The normal loop, one site at a time: every built site that still has no fit goes
     through tools/site_done.py's one-site line (fit -> sync -> entry -> review; the line
@@ -541,8 +529,6 @@ def loop(root):
         out[sid] = {"rc": rc, "lines": text.splitlines()}
     return out
 
-
-# ---------------------------------------------------------------- nopicture
 
 def _searched_string(rec):
     """The record as the human reads it on the page (web/review.js shows no_picture_found
@@ -588,8 +574,6 @@ def nopicture(root):
     print("nopicture: %d item(s) marked" % n)
     return n
 
-
-# ---------------------------------------------------------------- sync
 
 def _fail_entry(sid, plan, doc, detail, root):
     """The review-item candidate for a document the sync could not build: the picture, the
@@ -647,8 +631,6 @@ def sync(root):
     print("sync: %d open of %d item(s) -> web/data/review.json" % (n_open, n_total))
     return results
 
-
-# ---------------------------------------------------------------- export / report
 
 def export(root):
     """web/data/review.json = the current open list for the page's Review section (201):
@@ -813,8 +795,6 @@ def report(root, at=None):
     print("report: %d site(s) bucketed, %d-document sample -> %s" % (len(sites), len(sample), out))
     return str(out)
 
-
-# ---------------------------------------------------------------- CLI
 
 def main(argv=None):
     ap = argparse.ArgumentParser(

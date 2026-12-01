@@ -53,7 +53,7 @@ def copy_web(tree, real=()):
     for n in sorted(os.listdir(sites)):
         s, t = os.path.join(sites, n), os.path.join(dst, "data", "sites", n)
         if n in real:
-            shutil.copytree(s, t)  # follows the checkout's own link into the shared store
+            shutil.copytree(s, t)
         else:
             os.symlink(os.path.realpath(s), t)
 
@@ -67,10 +67,6 @@ def served(tmp_path_factory):
     tree = tmp_path_factory.mktemp("aw")
     copy_web(tree)
     shutil.copytree(os.path.join(ROOT, "server"), os.path.join(tree, "server"))
-    # the whole data/ tree except data/raw/ (GB of book scans and downloads the tests never need):
-    # data/db (document store), data/books, data/commons, data/catalog, data/review ...
-    # and the per-site elevation grids (data/sites/*/dem.npy, gitignored, ~1.6 GB once the sites are built):
-    # every full-tree copy carried them and the test runs filled the VM disk (2026-10-12)
     def ignore(d, names):
         return [n for n in names if os.path.join(d, n) == os.path.join(ROOT, "data", "raw")
                 or n.endswith((".npy", ".npz"))]

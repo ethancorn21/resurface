@@ -38,33 +38,29 @@ OUT = os.path.join(ROOT, "data", "catalog")
 RAW = os.path.join(ROOT, "data", "raw", "catalog")
 ENT_STORE = os.path.join(RAW, "entities.jsonl")
 
-# kind -> classes. "tree": class + all P279* subclasses; "direct": the class itself only; "drop": sub-trees
-# removed. Found by listing each tree: the 'mound' (Q1584134) and 'earthworks' (Q1349587) trees hold mud
-# volcanoes, road cuttings, trench shoring and foxholes, so both are used as direct classes only.
 KINDS = {
     "barrow": {"tree": ["Q34023", "Q5737", "Q20529645", "Q18292693", "Q19947271"],
-               "direct": ["Q1584134", "Q1260913"]},          # mound (direct only), moot hill
+               "direct": ["Q1584134", "Q1260913"]},
     "platform_mound": {"tree": ["Q7202294"]},
     "effigy_mound": {"tree": ["Q4356478"]},
     "shell_ring": {"direct": ["Q7493724"]},
     "enclosure": {"tree": ["Q5375483", "Q1363360", "Q16963827", "Q452212", "Q1787688"]},
-    "hillfort": {"tree": ["Q744099", "Q192601"], "drop": ["Q263274"]},   # drop kremlin
-    "henge": {"direct": ["Q1035294"]},                       # its tree holds standing stones, Gorsedd stones
+    "hillfort": {"tree": ["Q744099", "Q192601"], "drop": ["Q263274"]},
+    "henge": {"direct": ["Q1035294"]},
     "causewayed_enclosure": {"tree": ["Q325017"]},
-    "roman_fort": {"tree": ["Q88205", "Q80838255"], "drop": ["Q21086297"]},  # drop castellum aquae
-    "motte": {"tree": ["Q80446812", "Q92062", "Q7335033"], "drop": ["Q603492"]},  # drop stins
+    "roman_fort": {"tree": ["Q88205", "Q80838255"], "drop": ["Q21086297"]},
+    "motte": {"tree": ["Q80446812", "Q92062", "Q7335033"], "drop": ["Q603492"]},
     "linear_earthwork": {"tree": ["Q60748075"]},
     "celtic_field": {"tree": ["Q1053214"]},
     "terp": {"tree": ["Q505963"]},
-    "earthwork": {"direct": ["Q1349587"]},                   # generic 'earthworks' (Newark, Offa's Dyke)
+    "earthwork": {"direct": ["Q1349587"]},
 }
-# when an item matches several kinds, the first in this order names it
 KIND_ORDER = ["effigy_mound", "platform_mound", "henge", "causewayed_enclosure", "hillfort", "roman_fort",
               "motte", "linear_earthwork", "celtic_field", "shell_ring", "terp", "enclosure", "barrow",
               "earthwork", "mound_site", "military_earthwork"]
 
 COUNTRIES = {"Q30": "us", "Q145": "uk", "Q55": "netherlands", "Q142": "france"}
-BBOX = {  # lon0, lat0, lon1, lat1: trims overseas territories, Alaska, Hawaii, Caribbean NL
+BBOX = {
     "us": (-125.0, 24.3, -66.8, 49.5), "england": (-6.5, 49.8, 2.0, 55.9), "wales": (-5.5, 51.3, -2.6, 53.5),
     "netherlands": (3.2, 50.7, 7.3, 53.7), "france": (-5.3, 41.3, 9.7, 51.2),
 }
@@ -72,31 +68,28 @@ UK_PART = {"Q21": "england", "Q25": "wales"}
 HERITAGE = {"P649": "nrhp", "P1216": "nhle", "P4117": "he_research", "P3007": "cadw", "P359": "rijksmonument",
             "P380": "merimee", "P3596": "dk_fund", "P1764": "flanders", "P718": "canmore"}
 LOCAL_WIKI = {"wales": "cywiki", "netherlands": "nlwiki", "france": "frwiki"}
-LANGS = "en|nl|fr|cy|mul"  # mul = Wikidata's language-neutral default label
-ADMIN_TYPES = {  # admin-area classes looked for up the P131 chain -> field name (labels checked 2026-10-10)
-    "Q35657": "state", "Q47168": "county",                                   # US
-    "Q6465": "departement",                                                  # France
-    "Q134390": "province", "Q2039348": "municipality",                       # Netherlands
-    "Q180673": "county", "Q769603": "county", "Q1136601": "county",          # England: ceremonial /
-    "Q1187580": "district", "Q349084": "district", "Q1002812": "district",   #   non-metropolitan county /
-    "Q211690": "district", "Q1115575": "parish",                             #   unitary authority area
-    "Q15979307": "county", "Q630638": "county",                              # Wales principal area
+LANGS = "en|nl|fr|cy|mul"
+ADMIN_TYPES = {
+    "Q35657": "state", "Q47168": "county",
+    "Q6465": "departement",
+    "Q134390": "province", "Q2039348": "municipality",
+    "Q180673": "county", "Q769603": "county", "Q1136601": "county",
+    "Q1187580": "district", "Q349084": "district", "Q1002812": "district",
+    "Q211690": "district", "Q1115575": "parish",
+    "Q15979307": "county", "Q630638": "county",
 }
-# Wikidata sitelinks that say nothing about notability: Commons, bot-generated Cebuano / Waray / Swedish
-# GNIS and geo stubs, species/wikivoyage/data
 NON_NOTABLE_SITES = {"commonswiki", "cebwiki", "warwiki", "specieswiki", "wikidatawiki", "metawiki"}
-# P31 classes that make an item not a site (seen in the data: GNIS summits named 'Indian Mound', plaques...)
 JUNK_P31 = {"Q5", "Q465299", "Q4167410", "Q13433827", "Q3305213", "Q721747", "Q479257", "Q7725634",
             "Q571", "Q47461344", "Q11060274", "Q486972", "Q532", "Q515", "Q3957", "Q498162", "Q17343829",
             "Q1093829", "Q62049", "Q15127012", "Q13406463", "Q2087181", "Q11446", "Q4022", "Q47521"}
 WAR_RE = re.compile(r"\bcivil war\b|\bbattle of\b|\bbattlefield\b|\bconfederate\b|\brevolutionary war\b|"
-                    r"\bwar of 1812\b", re.I)  # not bare 'battle': Battle Mound (Arkansas) is a Caddo mound
-MEGALITH_P31 = {"Q101659", "Q193475", "Q1935728"}  # dolmen, menhir, stone circle (labels checked)
-MILITARY_P31 = {"Q1785071", "Q57821", "Q57831", "Q18691599", "Q245016"}  # fort, fortification, fortress, military installation, military base
-SUMMIT_P31 = {"Q8502", "Q54050", "Q1437459", "Q207326"}  # mountain, hill, ... GNIS summit imports
+                    r"\bwar of 1812\b", re.I)
+MEGALITH_P31 = {"Q101659", "Q193475", "Q1935728"}
+MILITARY_P31 = {"Q1785071", "Q57821", "Q57831", "Q18691599", "Q245016"}
+SUMMIT_P31 = {"Q8502", "Q54050", "Q1437459", "Q207326"}
 ARCH_HINT_P31 = {"Q839954", "Q56320584", "Q1349587", "Q34023", "Q7202294", "Q4356478", "Q1584134"}
 NAME_RE = re.compile(r"\b(mounds?|earthworks?|works|effigy|enclosures?|serpent|tumul(?:us|i)|embankments?|"
-                     r"shell rings?|octagon|fort ancient)\b", re.I)  # not 'circle': Miami Circle, False Kiva
+                     r"shell rings?|octagon|fort ancient)\b", re.I)
 NOT_WORKS_RE = re.compile(r"\b(iron|salt|water|gas|brick|glass|powder|lime|steel|pottery|boat|paper|cotton|"
                           r"woolen|woollen|machine|lead|zinc|copper|furnace|locomotive|tile|stone)\s+works\b", re.I)
 
@@ -108,8 +101,6 @@ def qid(uri):
 def log(*a):
     print(*a, file=sys.stderr, flush=True)
 
-
-# ---------------------------------------------------------------- discovery
 
 def kind_classes():
     """{kind: set(class QIDs)} with subclass trees expanded (cached)."""
@@ -143,9 +134,6 @@ def class_candidates(country, classes):
 FR_NAME_RE = re.compile(r"\b(tumulus|tumuli|oppidum|mottes?|camp|enceintes?|[ée]peron barr[ée]|retranchements?|"
                         r"tertres?|castrum)\b", re.I)
 FR_NOT_RE = re.compile(r"concentration|internement|prisonniers|transit|camping|camp militaire|camp de base", re.I)
-# region -> (country, label language, match, reject). Archaeological sites (P31/P279* Q839954) whose label /
-# alias / description in that language names an earthwork. France needs it as much as the US: most Merimee
-# items are typed only 'archaeological site'.
 NAME_ROUTES = {"us": ("Q30", "en", NAME_RE, NOT_WORKS_RE), "france": ("Q142", "fr", FR_NAME_RE, FR_NOT_RE)}
 
 
@@ -178,8 +166,6 @@ def works_only(text):
 
 
 ENWIKI_CATS = [("Category:Mounds in the United States", 2)]
-# Famous works no route above finds (checked 2026-10-10): typed only 'archaeological site' + park/hill, no
-# earthwork word in the label, not in a 'Mounds in <state>' category. Each QID looked up, not guessed.
 SEEDS = {
     "Q4832928": "Aztalan State Park (Wisconsin)",
     "Q4348373": "Windmill Hill causewayed enclosure (Avebury, England)",
@@ -195,8 +181,6 @@ def enwiki_candidates():
             out.setdefault(q, c)
     return out
 
-
-# ---------------------------------------------------------------- entity store (slim wbgetentities)
 
 def _slim(e):
     if e.get("missing") is not None or "claims" not in e:
@@ -247,7 +231,7 @@ class Store:
                 for line in f:
                     try:
                         e = json.loads(line)
-                    except ValueError:  # a line cut short by a kill
+                    except ValueError:
                         continue
                     self.d[e["id"]] = e
 
@@ -266,7 +250,7 @@ class Store:
                 for qq in batch:
                     e = d.get("entities", {}).get(qq, {"id": qq, "missing": ""})
                     s = _slim(e)
-                    s["id"] = qq  # redirects come back under the target id; keep the asked one
+                    s["id"] = qq
                     self.d[qq] = s
                     f.write(json.dumps(s, ensure_ascii=False) + "\n")
                 f.flush()
@@ -291,12 +275,10 @@ class Store:
         for l in langs:
             if e.get("labels", {}).get(l):
                 return e["labels"][l]
-        for l, v in sorted(e.get("labels", {}).items()):  # any other language (e.g. Basque-only items)
+        for l, v in sorted(e.get("labels", {}).items()):
             return v
         return q
 
-
-# ---------------------------------------------------------------- helpers
 
 def slug(s, n=40):
     s = unicodedata.normalize("NFKD", s).encode("ascii", "ignore").decode()
@@ -377,7 +359,6 @@ def designators(s):
     return {t for t in toks if t in DESIGNATORS or re.fullmatch(r"\d+[a-z]?|[a-z]", t)}
 
 
-# 'Bowl barrow 200m south of Windmill Hill' is a monument near Windmill Hill, not Windmill Hill
 RELATIVE_RE = re.compile(r"\b\d+\s*(?:m|yds?|yards|km|ft)\b|\b(?:n|s|e|w|ne|nw|se|sw|nne|ene|ese|sse|ssw|wsw|wnw|nnw|"
                          r"north|south|east|west|north[- ]?east|north[- ]?west|south[- ]?east|south[- ]?west) of\b|"
                          r"\bnear\b|\badjacent to\b|\boutside\b", re.I)
@@ -388,8 +369,6 @@ def ids_conflict(a, b):
     ha, hb = a.get("heritage", {}), b.get("heritage", {})
     return any(set(ha[k]) and set(hb[k]) and not set(ha[k]) & set(hb[k]) for k in set(ha) & set(hb))
 
-
-# ---------------------------------------------------------------- build
 
 GROUP_RE = re.compile(r"\bone of (?:a|two|three|four|five|six|seven|eight|nine|ten|\d+)?\s*((?:group|pair|line|"
                       r"cemetery|linear group|row|cluster)s? of .+)$", re.I)
@@ -406,7 +385,7 @@ def build():
         for c in kc.get(kind, ()):
             cls2kind.setdefault(c, kind)
 
-    cand = {}  # qid -> {"via": set, "kinds": set}
+    cand = {}
 
     def add(q, via, kind=None):
         c = cand.setdefault(q, {"via": set(), "kinds": set()})
@@ -433,7 +412,6 @@ def build():
     log(f"after enwiki: {len(cand)}")
 
     ents = store.get(list(cand), "(candidates)")
-    # one hop along part-of / has-part (only kept later if in region with coordinates)
     hop = set()
     for q in list(cand):
         e = ents.get(q, {})
@@ -447,13 +425,11 @@ def build():
         if e and not e.get("missing") and e["P625"]:
             add(t, "hop:" + p)
     ents = store.get(list(cand), "(candidates)")
-    # labels for classes / cultures / periods / designations / part-of targets
     refs = set()
     for e in ents.values():
         if not e.get("missing"):
             refs.update(e["P31"] + e["P2596"] + e["P2348"] + e["P1435"] + e["P361"])
     store.get(list(refs), "(referenced labels)")
-    # prefetch the P131 chains level by level (one batched pass per level instead of one call per item)
     frontier = {t for e in ents.values() if not e.get("missing") and e["P625"] for t in e["P131"]}
     seen = set()
     for level in range(8):
@@ -486,7 +462,7 @@ def build():
             if len(dropped_examples[why]) < 12:
                 dropped_examples[why].append(f"{q} {name}")
 
-        if not c["kinds"]:  # found by name / category / hop only: needs to look like a site
+        if not c["kinds"]:
             if p31 & JUNK_P31 and not p31 & ARCH_HINT_P31:
                 drop("junk_class")
                 continue
@@ -499,14 +475,14 @@ def build():
                 drop("hop_not_site")
                 continue
             if not p31 & (ARCH_HINT_P31 | set(cls2kind) | {"Q1152199"}) and not has_words:
-                drop("not_site_like")  # e.g. Everglades National Park, Pearl Street (NYC) from shell-midden categories
+                drop("not_site_like")
                 continue
             if p31 & MEGALITH_P31 and not c["kinds"]:
-                drop("megalith")  # 'Caixa del Camp de l'Obra' (a dolmen) matched 'camp'
+                drop("megalith")
                 continue
             if not has_words and all(v.startswith("enwiki:") and not v.startswith("enwiki:Category:Mounds in")
                                      for v in via):
-                drop("culture_category_only")  # villages from 'Fort Ancient culture' etc. (SunWatch, Anhaica)
+                drop("culture_category_only")
                 continue
         countries = set(e["P17"])
         region = None
@@ -525,7 +501,7 @@ def build():
                 region = "uk?"
         if region is None and not countries and in_bbox(*ll, BBOX["us"]) and any(
                 v.startswith(("enwiki:", "arch:name-en")) for v in via):
-            region = "us"  # no country statement (new items made from Wikipedia articles); US route + US box
+            region = "us"
         if region is None:
             drop("out_of_region")
             continue
@@ -540,9 +516,8 @@ def build():
             continue
         kinds = sorted(c["kinds"], key=KIND_ORDER.index)
         if kinds == ["earthwork"] and p31 & MILITARY_P31:
-            kinds = ["military_earthwork"]  # forts typed 'earthworks' (US: mostly Civil War forts)
+            kinds = ["military_earthwork"]
         if region == "us" and WAR_RE.search(name + " " + e["desc"].get("en", "")):
-            # 'Civil War Earthworks at Tallahatchie Crossing', 'Battle of Island Mound State Historic Site'
             kind, basis = "military_earthwork", "words"
         elif kinds:
             kind, basis = kinds[0], "class"
@@ -601,7 +576,7 @@ def build():
     log(f"wrote {len(rows)} entries in {meta['seconds']} s")
 
 
-GROUP_M = 4000  # members of a complex lie within this distance of its point (Cahokia's mounds: about 3 km)
+GROUP_M = 4000
 
 
 def merge(rows):
@@ -610,8 +585,6 @@ def merge(rows):
     by_q = {r["qid"]: r for r in rows}
     log_ = {"folded_into_group": 0, "synthetic_groups": 0, "synthetic_members": 0, "near_duplicates": 0,
             "near_duplicate_pairs": []}
-    # parent -> linked children (either direction). A parent whose linked children reach further than
-    # GROUP_M is a multi-site unit (a park, a World Heritage listing), not a complex: nothing folds into it.
     links = {}
     for r in rows:
         for p in r.get("part_of", []):
@@ -630,7 +603,6 @@ def merge(rows):
             continue
         for k in kids:
             member_of.setdefault(k, g)
-    # resolve chains (a -> b -> c) and refuse cycles
     def top(q, seen=()):
         g = member_of.get(q)
         return q if g is None or g in seen else top(g, seen + (q,))
@@ -648,14 +620,12 @@ def merge(rows):
     rows = [r for r in rows if r["qid"] not in member_of]
     log_["folded_into_group"] = len(member_of)
 
-    # synthetic groups from labels like "Bowl barrow: one of a group of round barrows in Bourne Bottom"
     keyed = {}
     for r in rows:
         m = GROUP_RE.search(r["name"]) or PART_RE.search(r["name"])
         if m:
             r["_phrase"] = re.sub(r"\s+", " ", m.group(1).strip().rstrip("."))
             phrase = r["_phrase"].lower()
-            # a phrase without a place ('a round barrow cemetery') only groups items of the same parish
             place = "" if re.search(r"\b(in|on|at|near|around|of|north|south|east|west|between)\b\s+[a-z]",
                                     phrase.split(" of ", 1)[-1]) else r["admin"].get("parish", r["admin"].get("district", "?"))
             keyed.setdefault((r["region"], phrase, place), []).append(r)
@@ -663,7 +633,7 @@ def merge(rows):
     new = []
     for (region, phrase, place), ms in keyed.items():
         clusters = []
-        for r in ms:  # single-link clustering at 2 km
+        for r in ms:
             hit = [c for c in clusters if any(hav_m(r["lon"], r["lat"], o["lon"], o["lat"]) <= 2000 for o in c)]
             merged = [r] + [o for c in hit for o in c]
             clusters = [c for c in clusters if c not in hit] + [merged]
@@ -698,7 +668,6 @@ def merge(rows):
             log_["synthetic_members"] += len(c)
     rows = [r for r in rows if r["qid"] not in drop] + new
 
-    # near-duplicates: different items < 300 m apart whose names share tokens
     rows.sort(key=lambda r: (r["region"], r["lat"]))
     gone = set()
     for i, a in enumerate(rows):
@@ -716,11 +685,11 @@ def merge(rows):
             soft = {"earthwork", "enclosure", "mound_site"}
             near = RELATIVE_RE.search(a["name"]) or RELATIVE_RE.search(b["name"])
             if a["kind"] != b["kind"] and (near or (a["kind"] not in soft and b["kind"] not in soft)):
-                continue  # 'Carrow Hill Round Barrow Pair' is not 'Carrow Hill Roman fort'
+                continue
             da, db = designators(a["name"]), designators(b["name"])
             if da and db and da != db:
                 continue
-            if near:  # 'Bowl barrow 100m south of X, part of the X cemetery': near X, not X -> member of X
+            if near:
                 keep, lose = (b, a) if RELATIVE_RE.search(a["name"]) and not RELATIVE_RE.search(b["name"]) else \
                              (a, b) if RELATIVE_RE.search(b["name"]) and not RELATIVE_RE.search(a["name"]) else \
                              (a, b) if (a["wiki_links"], a["sitelinks"]) >= (b["wiki_links"], b["sitelinks"]) else (b, a)
@@ -750,7 +719,7 @@ def merge(rows):
     rows = [r for r in rows if id(r) not in gone]
     for r in rows:
         r.pop("has_part", None)
-        r["has_part"] = r.pop("_has_part_named", [])  # P527 as {qid, name}, folded or not
+        r["has_part"] = r.pop("_has_part_named", [])
         r.pop("_phrase", None)
         if r.get("members"):
             r["n_members"] = len(r["members"])

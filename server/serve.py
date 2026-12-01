@@ -48,9 +48,9 @@ WEB = os.path.join(ROOT, "web")
 DB = os.path.join(ROOT, "data", "db")
 SEG = re.compile(r"^[A-Za-z0-9_][A-Za-z0-9_.\-]{0,199}$")
 TILE = re.compile(r"^/tiles/relief/(\d{1,2})/(\d{1,6})/(\d{1,6})\.webp$")
-BOOK = re.compile(r"^/books/([A-Za-z0-9_.\-]{1,80})/(n\d{1,5}\.jpg)$")  # old book pages for the plate-fitting tool
-COMMONS = re.compile(r"^/media/commons/([a-z0-9_\-]{1,120})/([0-9a-f]{16}\.jpg)$")  # Commons thumbnails (pipeline/commons.py)
-RELIEF = None  # the relief_tiles module, when numpy & co. are importable (see main)
+BOOK = re.compile(r"^/books/([A-Za-z0-9_.\-]{1,80})/(n\d{1,5}\.jpg)$")
+COMMONS = re.compile(r"^/media/commons/([a-z0-9_\-]{1,120})/([0-9a-f]{16}\.jpg)$")
+RELIEF = None
 MAX_BODY = 1 << 20
 
 
@@ -60,7 +60,6 @@ class Handler(SimpleHTTPRequestHandler):
     def __init__(self, *a, **kw):
         super().__init__(*a, directory=WEB, **kw)
 
-    # ---- access ----
     def allowed(self):
         ip = ipaddress.ip_address(self.client_address[0])
         if ip.version == 6 and ip.ipv4_mapped:
@@ -70,10 +69,8 @@ class Handler(SimpleHTTPRequestHandler):
     def refuse(self):
         self.send_error(HTTPStatus.FORBIDDEN, "not on the home network")
 
-    # ---- static ----
     def end_headers(self):
         path = self.path.split("?")[0]
-        # the page and the site index change on every build; images under data/sites/ are rebuilt rarely
         if path in ("/", "/index.html") or path.endswith(".json"):
             self.send_header("Cache-Control", "no-cache")
         elif path.startswith(("/data/", "/vendor/")):
@@ -106,7 +103,6 @@ class Handler(SimpleHTTPRequestHandler):
             return self.refuse()
         self.api("DELETE")
 
-    # ---- old book pages (data/raw/books/<ia>/full/n<N>.jpg, downloaded by pipeline/books.py full) ----
     def book_page(self):
         p = self.path.split("?")[0]
         m = BOOK.match(p)
@@ -125,7 +121,6 @@ class Handler(SimpleHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(body)
 
-    # ---- relief tiles ----
     def tile(self):
         m = TILE.match(self.path.split("?")[0])
         if not m or RELIEF is None:
@@ -151,7 +146,7 @@ class Handler(SimpleHTTPRequestHandler):
         super().end_headers()
         try:
             self.wfile.write(body)
-        except (BrokenPipeError, ConnectionResetError):  # the map dropped a tile it no longer shows
+        except (BrokenPipeError, ConnectionResetError):
             pass
 
     def client_waiting(self):
@@ -162,7 +157,6 @@ class Handler(SimpleHTTPRequestHandler):
         except OSError:
             return False
 
-    # ---- api ----
     def reply(self, code, obj=None):
         body = json.dumps(obj if obj is not None else {}).encode()
         self.send_response(code)
@@ -217,10 +211,6 @@ class Handler(SimpleHTTPRequestHandler):
         if not isinstance(data, dict):
             return self.reply(400, {"error": "a document is a JSON object"})
         if parts[2] == "platefits":
-            # The page's save is the owner's word on every pair in the document (task 303): it is a hand
-            # fit even if a batch or a session wrote the document first (their scripts stamp by: agent in
-            # the file themselves). A new key lands last (the store writer's shape); a stale or other by
-            # is replaced in place.
             data["by"] = "hand"
         os.makedirs(coll, exist_ok=True)
         fd, tmp = tempfile.mkstemp(dir=coll, suffix=".tmp")
@@ -228,13 +218,9 @@ class Handler(SimpleHTTPRequestHandler):
             json.dump(data, f, indent=1)
         os.replace(tmp, path)
         if parts[2] == "platefits":
-            # the one-site line for the site the document claims (the store's <site>.<plan> id is the
-            # fallback for a document that never said where it belongs)
             site = data.get("site") if isinstance(data.get("site"), str) and data.get("site") else parts[3].split(".")[0]
             after_write(parts[2], "line", site)
         elif parts[2] == "notthis":
-            # answered only once the review item and the queue file are rewritten, so the page's
-            # next fetch of fit_queue.json no longer offers the picture
             not_this(data.get("site"), data.get("plan"), True, data.get("title"))
         else:
             after_write(parts[2])
@@ -248,7 +234,7 @@ class Handler(SimpleHTTPRequestHandler):
 _fit_wake = None
 _fit_jobs = []
 _fit_lock = threading.Lock()
-_files_lock = threading.Lock()  # the fit worker's jobs and not_this both rewrite data/review/ items
+_files_lock = threading.Lock()
 
 
 NOT_THIS_WHY = "dropped by the owner on the page: the picture does not show this structure"
@@ -287,7 +273,7 @@ def not_this(site, plan, on, title=None):
             review.export(ROOT)
             fit_queue.main(["--root", ROOT])
             print(f"  not-this {site}.{plan}: {'dropped' if on else 'lifted'}", flush=True)
-        except BaseException as ex:  # never let it take the server down
+        except BaseException as ex:
             print(f"  not-this {site}.{plan} failed: {ex!r}", flush=True)
 
 
@@ -308,7 +294,7 @@ def _fit_line(site):
     try:
         rc = site_done.main([site])
         print(f"  one-site line for {site}: finished (exit {rc})", flush=True)
-    except BaseException as e:  # SystemExit too: never let one bad site stop the worker
+    except BaseException as e:
         print(f"  one-site line for {site} failed: {e!r}", flush=True)
 
 
@@ -324,7 +310,7 @@ def _fit_sweep():
         return
     try:
         plan_fit.main([])
-    except BaseException as e:  # SystemExit too: never let one bad fit stop the worker
+    except BaseException as e:
         print(f"  plan_fit failed: {e!r}", flush=True)
 
 
@@ -337,7 +323,6 @@ def _fit_worker():
     while True:
         _fit_wake.wait()
         with _fit_lock:
-            # a writer that lands while we are draining re-sets the event and is picked up next wake
             _fit_wake.clear()
             todo = list(_fit_jobs)
             _fit_jobs.clear()
@@ -374,7 +359,7 @@ def lan_address():
     import socket
     s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
     try:
-        s.connect(("10.0.10.1", 53))  # no packet is sent; this only picks the outgoing interface
+        s.connect(("10.0.10.1", 53))
         return s.getsockname()[0]
     except OSError:
         return None
@@ -399,7 +384,6 @@ def main():
         print(f"relief tiles off ({e.name or e} not importable); run with .venv/bin/python for the LiDAR relief layer",
               flush=True)
     srv = ThreadingHTTPServer((host, a.port), Handler)
-    # the bound address, not a.port: with --port 0 (tests) the operating system picks the real number
     print(f"Resurface on http://{srv.server_address[0]}:{srv.server_address[1]}/", flush=True)
     if a.lan:
         ip = lan_address()

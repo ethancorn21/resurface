@@ -31,7 +31,6 @@ import unicodedata
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 # ===== the following blocks are copied VERBATIM from pipeline/books_match.py (task 309);
-# a venv-only drift test compares them against the live matcher - do not edit them here =====
 
 US_STATES = ["alabama", "arkansas", "georgia", "illinois", "indiana", "iowa", "kentucky", "louisiana", "michigan",
              "minnesota", "mississippi", "missouri", "new york", "north carolina", "ohio", "pennsylvania",
@@ -66,7 +65,7 @@ entrenchments rampart camps motte bailey ringwork hall house manor church wood p
 
 def norm(s):
     s = unicodedata.normalize("NFKD", s or "").encode("ascii", "ignore").decode().lower()
-    s = re.sub(r"['\u2019]s\b", "", s)  # "Dunlap's works" ~ "Dunlap Works"
+    s = re.sub(r"['\u2019]s\b", "", s)
     return re.sub(r"[^a-z0-9 ]+", " ", s)
 
 SUFFIX = re.compile(r"\s+(works|earthworks|camp|mound|mounds|group|site|state memorial|state park|state historic site|"
@@ -152,8 +151,6 @@ def row_inputs(row):
             if x not in toks and x not in place_words:
                 toks.append(x)
     phr = phrases(title, names)
-    # name part = first comma part of the title that has a distinctive word, plus names read off the page; the
-    # rest of a title is parish / county ("Gannock's Castle, Tempsford, Beds"), which must not carry a match alone
     name_toks = set()
     for part in re.split(r"[,(;]", re.sub(r"(?i)^(plan|plat|map|ground plan)( and section)? of (the )?", "", title)):
         pt = [x for x in tokens(part) if x not in place_words]
@@ -215,36 +212,23 @@ def phrases(title, names):
     out = re.findall(r"[\"“”]([^\"“”]{3,40})[\"“”]", title or "")
     first = re.split(r"[,(;]", title or "")[0].strip()
     first = re.sub(r"^(plan|plat|map|ground plan)( and section)? of (the )?", "", first, flags=re.I).strip()
-    # all-generic names ("Fort Hill", "High Bank works") are kept for exact lookup when 2+ words
     if first and (tokens(first) or len(first.split()) >= 2) and \
             not re.match(r"(?i)^(ancient|various|nos?\b|one of|another|mound group|group of|map of)", first):
         out.append(first)
     return [re.sub(r"\s+", " ", norm(x)).strip() for x in out + list(names or []) if norm(x).strip()]
 # ===== end of the verbatim core; everything below is new (task 309) =====
 
-# Words that are not towns: the matcher's generic words, plus OCR splits of real names
-# ("Mem bury", "More ton"), author attributions and county words in a second spelling.
-# Kept separate from GENERIC on purpose: the copied matcher core must stay byte-identical.
 TOWN_STOP = set(GENERIC) | {
     "bury", "down", "ross", "lodge", "maiden", "cotton", "more", "shire",
 }
 
-# County words that print in captions but are not in the matcher's UK_COUNTIES (Scottish
-# counties, -shire spellings): printed word -> classic county. The copied place_of keeps
-# the matcher's own list; this check does the extended scan on top of it.
 EXT_WORDS = {
     "perthshire": "perthshire", "peeblesshire": "peeblesshire", "berwickshire": "berwickshire",
     "somersetshire": "somerset", "devonshire": "devon", "dorsetshire": "dorset",
 }
 UK_COUNTIES_EXT = UK_COUNTIES + sorted(EXT_WORDS)
 
-# Modern administrative county -> the classic county a book of this vintage means by it.
-# Complete for every distinct value of the current catalog (verified 2026-10-12, task 309,
-# against the 111 UK county values and 27 US state values: the decision for each is in
-# DECISIONS.md); approximations are marked there. A value in neither this table nor
-# IDENTITY leaves the site's county None - never a false flag - and the CLI warns about it.
 CLASSIC_UNITS = {
-    # N/E/W/S splits -> parent
     "east sussex": "sussex", "west sussex": "sussex",
     "north yorkshire": "yorkshire", "west yorkshire": "yorkshire", "south yorkshire": "yorkshire",
     "east riding of yorkshire": "yorkshire", "middlesbrough": "yorkshire",
@@ -252,7 +236,6 @@ CLASSIC_UNITS = {
     "north lincolnshire": "lincolnshire", "north east lincolnshire": "lincolnshire",
     "north northamptonshire": "northamptonshire", "west northamptonshire": "northamptonshire",
     "north somerset": "somerset",
-    # cities -> county
     "bedford": "bedfordshire", "central bedfordshire": "bedfordshire", "luton": "bedfordshire",
     "west berkshire": "berkshire", "bracknell forest": "berkshire", "wokingham": "berkshire",
     "windsor and maidenhead": "berkshire", "reading": "berkshire",
@@ -265,16 +248,13 @@ CLASSIC_UNITS = {
     "city of milton keynes": "buckinghamshire", "city of peterborough": "cambridgeshire",
     "medway": "kent", "southend on sea": "essex", "thurrock": "essex",
     "darlington": "durham", "county durham": "durham", "stockton on tees": "durham",
-    # multiple districts -> county
     "bournemouth christchurch and poole": "dorset", "poole": "dorset",
     "greater london": "middlesex", "greater manchester": "lancashire", "merseyside": "lancashire",
     "blackburn with darwen": "lancashire", "west midlands": "staffordshire",
     "telford and wrekin": "shropshire", "south gloucestershire": "gloucestershire",
     "swindon": "wiltshire", "tyne and wear": "northumberland",
     "westmorland and furness": "westmorland",
-    # islands
     "isles of scilly": "cornwall", "isle of anglesey": "anglesey", "cumbria": "cumberland",
-    # Wales: the modern county / borough -> the classic county it sits in
     "wrexham county borough": "wrexham", "conwy county borough": "caernarvonshire",
     "blaenau gwent": "monmouthshire", "merthyr tydfil county borough": "monmouthshire",
     "torfaen": "monmouthshire", "newport": "monmouthshire",
@@ -283,15 +263,11 @@ CLASSIC_UNITS = {
     "swansea": "glamorgan", "the vale of glamorgan": "glamorgan",
 }
 
-# The classic names themselves (a value that maps to itself): the matcher's list, the Welsh
-# and island classics the catalog actually carries, and the US states (identity).
 IDENTITY = set(UK_COUNTIES) | {
     "carmarthenshire", "ceredigion", "gwynedd", "denbighshire", "flintshire",
     "pembrokeshire", "powys", "wrexham", "glamorgan", "isle of wight",
 } | {s.lower() for s in US_STATES} | {"massachusetts"}
 
-# The classic names split by side of the Atlantic: which implied words become the
-# row's uk_county and which become its state (score_candidate's native place check).
 UK_CLASSICS = set(UK_COUNTIES) | set(EXT_WORDS) | {
     "carmarthenshire", "ceredigion", "gwynedd", "denbighshire", "flintshire",
     "pembrokeshire", "powys", "wrexham", "glamorgan", "isle of wight",
@@ -320,8 +296,6 @@ def _classic(rec, unmapped):
             unmapped.append(v)
         rec["county"], rec["state"] = classic, None
     elif rec.get("region") == "us":
-        # the catalog stores US sites as {"state": ...} only - no US town signal (the US
-        # county value is ignored); a row with no state gets state None, never a flag
         v = re.sub(r"\s+", " ", norm(adm.get("state") or "")).strip()
         classic = CLASSIC_UNITS.get(v) or (v if v in IDENTITY else None)
         if v and classic is None:
@@ -353,14 +327,9 @@ def load(root):
                     data["by_qid"][rec["qid"].lower()] = rec
                 for t in site_toks(rec):
                     data["token_idx"].setdefault(t, []).append(rec)
-                # the matcher's own by_name rule: the primary name always indexed, aliases
-                # only when they carry a distinctive word (load_catalog in books_match.py)
                 for j, nm in enumerate([rec.get("name") or ""] + list(rec.get("aliases") or [])):
                     for k in name_lookup_keys(nm, skip_generic=j > 0):
                         data["by_name"].setdefault(k, []).append(rec)
-        # town word -> the classic counties of the catalog sites that carry it in an admin
-        # value (UK: parish + district + county; US: state only); words pointing at more
-        # than four counties are too broad to be towns ("little", "new", "king") and drop
         for rec in data["catalog"].values():
             classic = rec["county"] or rec["state"]
             if not classic:
@@ -370,9 +339,6 @@ def load(root):
                     if rec.get("region") in ("england", "wales") else [adm.get("state")])
             for raw in raws:
                 for w in norm(raw or "").split():
-                    # the county words (both lists) and the matcher's generics are not towns;
-                    # US state words stay ("york" of "New York" is a town word: it resolved the
-                    # York vs alauna case in the session-2 verification)
                     if len(w) < 4 or w.isdigit() or w in TOWN_STOP or w in UK_COUNTIES_EXT:
                         continue
                     data["word_counties"].setdefault(w, set()).add(classic)
@@ -382,7 +348,7 @@ def load(root):
     if os.path.isdir(d):
         for fn in sorted(os.listdir(d)):
             if not fn.endswith(".json") or fn.endswith(".map.json"):
-                continue  # .map.json is the page map, not the list of figures
+                continue
             obj = _load_json(os.path.join(d, fn)) or {}
             lst = {}
             for e in obj.get("figures") or []:
@@ -407,8 +373,6 @@ def load(root):
     return data
 
 
-# Attribution fragments in the printed caption: "{after Cotton", "{after Roy)" (the OCR
-# loses the closing brace), "(after Roy)" - the artist's name is not the picture's place.
 ATTRIBUTION = re.compile(r"\{[^}]{0,80}\}?|\(after [^)]{0,80}\)?")
 
 
@@ -444,7 +408,6 @@ def picture_facts(data, plan, row):
     place = idx.get("place") or ""
     names = idx.get("site_names") or []
     book = idx.get("book") or (row.get("book") if row.get("book") in BOOK_SCOPE else "")
-    # the matcher's own extraction, run on the caption instead of the index title
     toks, name_toks, pwords, phr, regions = row_inputs(
         {"book": book, "title": caption, "place": place, "site_names": names})
 
@@ -459,10 +422,6 @@ def picture_facts(data, plan, row):
 
     pw = PLACE_WORDS | set(UK_COUNTIES_EXT)
     town_words = []
-    # the county words of both lists and the county abbreviations stay out of the town
-    # words (they are the explicit word, not a town); US state words may in: they resolve
-    # to their state through the catalog (the session-2 verification kept them too -
-    # "york" had to survive)
     for p in _town_parts(ATTRIBUTION.sub(" ", caption), pw) + [place]:
         for t in tokens(p):
             if len(t) >= 3 and not t.isdigit() and t not in TOWN_STOP and t not in UK_COUNTIES_EXT \
@@ -473,8 +432,6 @@ def picture_facts(data, plan, row):
         resolved |= data["word_counties"].get(w, set())
     implied = set(explicit_uk) | resolved
 
-    # the place as printed, for the reason string: the caption's tail parts (attribution
-    # stripped, punctuation trimmed) or the first explicit word
     tails, seen = [], set()
     for t in _town_parts(ATTRIBUTION.sub(" ", caption), pw) + [place]:
         t = re.sub(r"[\s.,:]+", " ", t).strip(" .,:")

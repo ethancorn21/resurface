@@ -42,26 +42,18 @@ def _none_ev(route, named, qid, plon, plat, slon, slat):
 
 def fixture(tmp_path):
     rows = [
-        # 1. part PASS: the title prints a documented part, its coordinates agree with the site (7 m)
         {"site": "test-castle", "title": "A view of Test Castle and its Test Tower",
          "evidence": _mention_ev("part_mention", "Test Tower", "Q2", 1.0001, 51.0)},
-        # 2. part FAIL: the stored part is no longer a documented part of the site
         {"site": "test-castle", "title": "A view of Test Castle and its Test Tower",
          "evidence": _mention_ev("part_mention", "Test Tower", "Q9", 1.0001, 51.0)},
-        # 3. sheet PASS: the candidate is still derivable (the 2-word pair resolves to nothing; the
-        #    single resolves 0.7 km from the site)
         {"site": "test-castle", "title": "File:Testville Testham 1840, sheet by the survey",
          "evidence": _mention_ev("sheet_mention", "Testville", "Q10", 1.01, 51.0)},
-        # 4. sheet FAIL: the stored candidate is no longer derivable from the printed text
         {"site": "test-castle", "title": "File:Nowhere Somewhere 1840, sheet by the survey",
          "evidence": _mention_ev("sheet_mention", "Testville", "Q10", 1.01, 51.0)},
-        # 5. none + sheet conflict: the first resolved candidate is 334 km from the site - never a pass
         {"site": "bare-castle", "title": "File:Far Sheet 1840, sheet by the survey",
          "evidence": _none_ev("sheet", "Testville", "Q10", 2.0, 52.0, 2.0, 55.0)},
-        # 6. none + part conflict: the part's coordinates are 389 km from the site
         {"site": "test-castle", "title": "An old view of Test Castle, the Test Tower",
          "evidence": _none_ev("part", "Test Tower", "Q2", 1.0, 54.5, 1.0, 51.0)},
-        # 7. part FAIL (the trap): a documented part more than 50 km from the site is not a tie
         {"site": "test-castle", "title": "A view of Test Castle and its Test Tower",
          "evidence": _mention_ev("part_mention", "Test Tower", "Q2", 1.0, 55.0)},
     ]
@@ -80,7 +72,5 @@ def test_part_and_sheet_routes_match_golden(tmp_path):
         cwd=ROOT, capture_output=True, text=True)
     golden = open(os.path.join(ROOT, "tests", "golden", "evidence_801_check.txt"), encoding="utf-8").read()
     assert p.stderr == "", p.stderr
-    # the fixture deliberately contains 3 recorded ties the stored fields no longer support:
-    # check reports them and fails, it does not silently keep them
     assert p.returncode == 1, (p.returncode, p.stdout)
     assert p.stdout == golden, f"differs from the golden:\n{p.stdout}"

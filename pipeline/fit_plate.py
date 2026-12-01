@@ -61,18 +61,17 @@ def main(path):
         z = aw.fetch_dem(bbox, w, h)
         np.save(cache, z)
     z = aw.fill_nan(z)
-    # steep ground (hill rims) needs a tighter relief filter, or the slope swamps a 1 m wall
     lrm = aw.local_relief(z, px_m, radius_m=plate.get("lrm_radius_m", 24.0))
     clip = plate.get("clip_m", 1.0)
-    lrm = np.clip(lrm, -clip, clip)  # quarry pits and banks would dominate the score otherwise
+    lrm = np.clip(lrm, -clip, clip)
     mask_path = os.path.join(os.path.dirname(path), "modern_mask.npy")
     if os.path.exists(mask_path):
         mask = np.load(mask_path)
     else:
         mask = aw.modern_mask(bbox, w, h, px_m)
         np.save(mask_path, mask)
-    lrm[mask] = np.nan  # raised roads and rail beds look exactly like walls; score only open ground
-    lrm[aw.water_mask(z, px_m)] = np.nan  # flat water scores neutral and would swallow walls
+    lrm[mask] = np.nan
+    lrm[aw.water_mask(z, px_m)] = np.nan
 
     pts, nrm = sample_walls(plate["walls"], normals=True)
     u0, v0 = pts.mean(0)
@@ -82,7 +81,6 @@ def main(path):
     rot0 = math.radians(g.get("rot_deg", 0.0))
     tx0, ty0 = g.get("tx", 0.0), g.get("ty", 0.0)
     if plate.get("control"):
-        # control pairs [u, v, col, row]: plate crop px -> relief image px; solve z = a*w + b (complex least squares)
         c = np.array(plate["control"], float)
         wv = (c[:, 0] - u0) - 1j * (c[:, 1] - v0)
         zv = (c[:, 2] * px_m - site["width_m"] / 2) + 1j * (site["height_m"] / 2 - c[:, 3] * px_m)
@@ -110,7 +108,6 @@ def main(path):
         """
         en = plate_to_ground(pts, u0, v0, s, rot, tx, ty)
         c, sn = math.cos(rot), math.sin(rot)
-        # plate normal (du, dv) -> ground direction, same rotation as the points (v axis flipped)
         ne = np.stack([c * nrm[:, 0] + sn * nrm[:, 1], sn * nrm[:, 0] - c * nrm[:, 1]], 1)
         on = relief_at(en)
         a = relief_at(en + ne * side_m)
@@ -123,13 +120,10 @@ def main(path):
 
     best = (score(s0, rot0, tx0, ty0), s0, rot0, tx0, ty0)
     if plate.get("model") == "control":
-        # too little wall survives to search on (towns): trust the hand-picked control points
         plate["_skip_search"] = True
-    # Plates are drawn north-up from compass surveys, so keep rotation near the drawing's own (+-rot_max).
-    # Free rotation lets the walls snap onto section-line roads and field edges instead.
     rot_max = math.radians(plate.get("rot_max_deg", 3.0))
     span = dict(s=0.08 * s0, rot=rot_max, t=plate.get("search_m", 120.0))
-    for _ in range(0 if plate.pop("_skip_search", False) else 5):  # coarse-to-fine grid search around the current best
+    for _ in range(0 if plate.pop("_skip_search", False) else 5):
         _, sb, rb, xb, yb = best
         for s in np.linspace(sb - span["s"], sb + span["s"], 5):
             for rot in np.clip(np.linspace(rb - span["rot"], rb + span["rot"], 9), rot0 - rot_max, rot0 + rot_max):
@@ -148,7 +142,7 @@ def main(path):
 
     def score_affine(M, t, P, N):
         en = affine_to_ground(P, u0, v0, M, t)
-        n = np.stack([N[:, 0], -N[:, 1]], 1) @ np.linalg.inv(M)  # normals transform by M^-T
+        n = np.stack([N[:, 0], -N[:, 1]], 1) @ np.linalg.inv(M)
         n /= np.linalg.norm(n, axis=1, keepdims=True)
         on, a, b = relief_at(en), relief_at(en + n * side_m), relief_at(en - n * side_m)
         contrast = on - np.maximum(a, b)
@@ -157,15 +151,11 @@ def main(path):
 
     warp_ctrl = None
     if plate.get("model") == "warp":
-        # Rubber-sheet: fit each feature with its own similarity transform (they are surveyed well
-        # individually, but distances and bearings between them drift), then warp the plate image
-        # through all of them with a thin-plate spline.
         fs = plate.get("feature_search_m", 120.0)
         src_pts, dst_pts, feats = [], [], []
         for fi, line in enumerate(plate["walls"]):
             P, N = sample_walls([line], normals=True)
             cen = np.array([P[:, 0].mean() - u0, -(P[:, 1].mean() - v0)])
-            # 1) translation only, at the global scale/rotation, fine grid (walls are ~10 m wide)
             bd, bsc = np.zeros(2), score_affine(M, t, P, N)
             span, n = fs, int(2 * fs / 6) + 1
             for _ in range(3):
@@ -176,7 +166,6 @@ def main(path):
                         if v > bsc:
                             bsc, bd = v, c0 + [dx, dy]
                 span, n = 2 * span / (n - 1), 9
-            # 2) scale and rotation about the feature's own centre, with small shifts
             fm_s, fm_r, fm_d = 1.0, 0.0, bd
             gcen = M @ cen + t
             for sspan, rspan, dspan in [(0.12, math.radians(5), 12.0), (0.04, math.radians(1.5), 4.0), (0.012, math.radians(0.5), 1.5)]:
@@ -208,14 +197,10 @@ def main(path):
             sc = float(np.median([f["contrast_m"] for f in feats if f["used"]]))
 
     if plate.get("model") == "features" and len(plate["walls"]) >= 2:
-        # Long plates drift: each feature is surveyed well on its own, but bearings between distant
-        # features can be off by several degrees. Locate every feature separately, then solve one
-        # affine (3+ features) or similarity (2) transform through the located centres.
         src, dst, fs = [], [], plate.get("feature_search_m", 60.0)
         for line in plate["walls"]:
             P, N = sample_walls([line], normals=True)
             bd, bsc = np.zeros(2), score_affine(M, t, P, N)
-            # walls are ~10 m wide, so the first pass must step finer than that or it jumps over them
             span, n = fs, int(2 * fs / 6) + 1
             for _ in range(3):
                 c0 = bd.copy()
@@ -241,7 +226,6 @@ def main(path):
             M, t = sim_matrix(abs(a), float(np.angle(a))), np.array([b.real, b.imag])
         sc = score_affine(M, t, pts, nrm)
         print("  per-feature transform: contrast %.3f m" % sc)
-    # null check: how does a random placement of the same wall shape score?
     rng = np.random.default_rng(0)
     null = [score(s, rng.uniform(-math.pi, math.pi), rng.uniform(-site["width_m"] / 3, site["width_m"] / 3),
                   rng.uniform(-site["height_m"] / 3, site["height_m"] / 3)) for _ in range(300)]
@@ -257,7 +241,6 @@ def main(path):
     plate["corners"] = corners
     plate.pop("warp", None)
     if warp_ctrl is not None:
-        # anchors: the plate's frame follows the global fit, so the sheet stays sane away from features
         fr = np.array([[x, y] for x in np.linspace(0, W, 5) for y in np.linspace(0, H, 5)
                        if x in (0, W) or y in (0, H)], float)
         src = np.concatenate([warp_ctrl[0], fr])

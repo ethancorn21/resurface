@@ -46,10 +46,6 @@ ROOT = Path(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 SID = "stonehenge-q39671"
 GOLDEN = ROOT / "tests" / "golden" / "stonehenge_linecheck_docs"
 
-# The subprocess guard: every socket dies loudly, then the copied command runs exactly
-# as `tools/site_done.py <site>` would (runpy with run_name="__main__" executes its
-# __main__ block; site_done resolves its data root from its own path, so the COPIED
-# code runs on the COPIED data, never on this checkout).
 GUARD = r"""
 import runpy
 import socket
@@ -123,8 +119,6 @@ def _save_json(path, obj):
     os.replace(tmp, path)
 
 
-# The line under test, loaded from this checkout (its own sys.path inserts make batch_us,
-# build_site, plan_fit and review import exactly as they do in the subprocess).
 def _load_site_done():
     spec = importlib.util.spec_from_file_location("site_done_under_test", ROOT / "tools" / "site_done.py")
     mod = importlib.util.module_from_spec(spec)
@@ -169,7 +163,6 @@ def _preconditions():
     cands = item.get("candidates") or []
     pat = [c for c in cands if (c.get("why") or "").startswith("line check:")]
     orig = [c for c in cands if not (c.get("why") or "").startswith("line check:")]
-    # the batch part grows as new pictures of the site arrive (6 in 2026-10-11, 7 since the 211 pictures)
     if len(pat) != 7 or not orig:
         pytest.fail(f"the {SID} item no longer holds the 7 line check entries plus batch ones; "
                     f"found {len(cands)} ({len(pat)} line check, {len(orig)} batch)")
@@ -178,7 +171,6 @@ def _preconditions():
     if {c["plan"] for c in orig} & set(docs):
         pytest.fail("the item's batch candidates and the golden documents overlap on plans")
 
-    # the check still fires, and the repo's recorded entry is exactly what the line would build today
     for plan, doc in docs.items():
         pattern = plan_fit.fabrication_pattern(doc.get("pairs") or [])
         if not pattern:
@@ -218,8 +210,6 @@ def _build_tree(tmp_path, docs, item, pre_item):
         shutil.copy2(ROOT / "web" / "data" / name, wd / name)
     shutil.copytree(ROOT / "web" / "data" / "sites" / SID, wd / "sites" / SID)
     shutil.copytree(ROOT / "data" / "review", tree / "data" / "review")
-    # 309's right-place check names its unbuilt right sites from the catalog: the line's
-    # export reads it (an absent store would warn on those items, and this test asserts no warnings)
     cd = tree / "data" / "catalog"
     cd.mkdir()
     shutil.copy2(ROOT / "data" / "catalog" / "sites.jsonl", cd / "sites.jsonl")
@@ -230,12 +220,9 @@ def _build_tree(tmp_path, docs, item, pre_item):
             shutil.copy2(f, pf / f.name)
     for f in sorted(GOLDEN.glob("*.json")):
         shutil.copy2(f, pf / f.name)
-    # the commons row store: _pattern_entry records the 200 evidence field from here
     cd = tree / "data" / "commons"
     cd.mkdir(parents=True)
     shutil.copy2(ROOT / "data" / "commons" / "files.jsonl", cd / "files.jsonl")
-    # the item rewound to pre-line: the upsert only appended the 7 line-check candidates,
-    # so removing them restores the file the batch left (written in the item's own convention)
     _save_json(tree / "data" / "review" / Path(item).name, pre_item)
     return tree
 
@@ -282,8 +269,6 @@ def test_site_done_line(tmp_path):
     site = tree / "web" / "data" / "sites" / SID
     patterns = {p: plan_fit.fabrication_pattern(d["pairs"]) for p, d in docs.items()}
 
-    # the whole run, line by line: the seeded pattern documents hit the pre-sync check, go to
-    # the item with the reason, and are deleted - none of them is built
     assert lines[0] == f"site {SID}: the one-site line (fit -> sync -> entry -> review)"
     assert lines[1] == (f"fit  {len(rows)} candidate picture(s): {len(docs)} fitted (doc), "
                         f"{len(orig)} in the review item -> no batch run needed")
@@ -294,7 +279,6 @@ def test_site_done_line(tmp_path):
     review_line = (f"review {Path(item_path).name}: {len(cands)} candidate(s), open; "
                    f"page now has {n_open} open of {n_total} items")
     assert review_line in lines
-    # the per-picture report: every candidate picture named, and only the line's own lines exist
     expected_summary = []
     for row in sorted(rows, key=lambda r: r["id"]):
         pid, title = row["id"], row.get("title") or row.get("label") or pid
@@ -309,30 +293,22 @@ def test_site_done_line(tmp_path):
     assert lines[lines.index(review_line) + 1:] == expected_summary + ["done"]
     assert len(lines) == 2 + len(docs) + 2 + len(rows) + 1
 
-    # nothing was built: the site dir is still exactly the repo's (2 survey maps, 0 drawings)
     assert {f.name for f in site.iterdir() if f.name.startswith("plan_")} == set()
     assert (site / "depictions.json").read_bytes() == \
         (ROOT / "web" / "data" / "sites" / SID / "depictions.json").read_bytes()
     assert (tree / "web" / "data" / "sites.json").read_bytes() == \
         (ROOT / "web" / "data" / "sites.json").read_bytes()
-    # the upserted item is byte-identical to the repo's current 13-candidate item: the run
-    # reproduces the live run exactly (same entries, same order, same serialization)
     assert (tree / "data" / "review" / Path(item_path).name).read_bytes() == Path(item_path).read_bytes()
-    # the pattern documents are gone, so a later batch run re-fits the pictures
     assert list((tree / "data" / "db" / "platefits").glob(SID + ".*.json")) == []
-    # a one-site run touches only that site's files: every other item and every other document
     for name in sorted(set(os.listdir(tree / "data" / "review")) | set(os.listdir(ROOT / "data" / "review"))):
         assert _h(tree / "data" / "review" / name) == _h(ROOT / "data" / "review" / name), name
     for name in sorted(set(os.listdir(tree / "data" / "db" / "platefits")) |
                       set(os.listdir(ROOT / "data" / "db" / "platefits"))):
         assert _h(tree / "data" / "db" / "platefits" / name) == _h(ROOT / "data" / "db" / "platefits" / name), name
-    # the published page: the same open queue as the repo's (only the timestamp is new)
     tr = json.loads((tree / "web" / "data" / "review.json").read_text())
     assert tr["items"] == review_json["items"]
-    assert _hash_all(checkout) == before  # and the checkout itself is untouched
+    assert _hash_all(checkout) == before
 
-    # a second run: the documents are gone, so every picture is an item candidate; the line
-    # re-confirms and changes nothing but the review page's timestamp
     hashes = _hash_all([site, tree / "web" / "data" / "sites.json", tree / "web" / "data" / "review.json",
                         tree / "data" / "review", tree / "data" / "db" / "platefits"])
     proc2 = _run(tree)
@@ -343,8 +319,6 @@ def test_site_done_line(tmp_path):
     assert lines2[1] == (f"fit  {len(rows)} candidate picture(s): 0 fitted (doc), "
                          f"{len(cands)} in the review item -> no batch run needed")
     assert not any(l.startswith("sync ") for l in lines2)
-    # every picture is reported from the item: the 7 line-check candidates with their
-    # recorded reason and gate score, the 6 batch candidates with theirs
     expected_summary2 = []
     for row in sorted(rows, key=lambda r: r["id"]):
         title = row.get("title") or row.get("label") or row["id"]
@@ -353,7 +327,6 @@ def test_site_done_line(tmp_path):
         why = (f"gate {gate} m - " if gate is not None else "") + (cand.get("why") or "no model answer")
         expected_summary2.append(f"  {title} ({row['id']}): sent to the review queue ({why})")
     assert lines2[lines2.index(review_line) + 1:] == expected_summary2 + ["done"]
-    # nothing but the review page's timestamp changed
     review_key = _key(tree / "web" / "data" / "review.json")
     assert _hash_all([site, tree / "web" / "data" / "sites.json",
                       tree / "data" / "review", tree / "data" / "db" / "platefits"]) == \

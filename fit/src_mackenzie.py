@@ -52,11 +52,11 @@ TITLE = ("File:212 of 'The Castles of England- their story and structure ... Wit
          "plans' (11296081346).jpg")
 SITE = "shotwick-castle-q7502621"
 QID = "Q7502621"
-CAT = "Shotwick Castle"  # Q7502621's P373 and the file's own Commons category (verified, --verify re-checks)
-LON, LAT = -2.97608, 53.2272  # the catalog row's point (data/catalog/sites.jsonl)
-BOX_M = 800  # build_catalog.BOX: kind "motte" -> 800 m square
-PAGE_W, PAGE_H = 839, 840  # the original scan's size (R4: --fetch asserts it against the live file)
-PLAN = "c_" + hashlib.sha1(TITLE.encode()).hexdigest()[:16]  # c_e6e5490609414bb9, the export_plans rule
+CAT = "Shotwick Castle"
+LON, LAT = -2.97608, 53.2272
+BOX_M = 800
+PAGE_W, PAGE_H = 839, 840
+PLAN = "c_" + hashlib.sha1(TITLE.encode()).hexdigest()[:16]
 YEAR = "1897"
 
 FILES = os.path.join(ROOT, "data", "commons", "files_mackenzie.jsonl")
@@ -79,7 +79,7 @@ def now():
 
 
 def _commons():
-    import commons  # lazy: commons -> aw needs numpy (absent from the system python3)
+    import commons
     return commons
 
 
@@ -103,7 +103,7 @@ def _bbox():
 
 def _corners():
     import aw
-    return aw.corners(_bbox())  # [lon, lat] TL, TR, BR, BL, in ground metres at 1 m/px
+    return aw.corners(_bbox())
 
 
 def _aerial():
@@ -242,7 +242,6 @@ def sheet():
     out = os.path.join(OUT, "mackenzie_212_sheet.jpg")
     S.save(out, quality=85)
     print(out, "ground", a.size, f"corners {lab(0, 0)} / {lab(a.width - 1, a.height - 1)}")
-    # the LiDAR relief when the national source answers (OQ-5): the earthwork is clearer in it than in the aerial
     try:
         import dem_sources
         import numpy as np
@@ -281,7 +280,7 @@ def zoom():
     open(p + ".part", "wb").write(body)
     os.replace(p + ".part", p)
     im = Image.open(p).convert("RGB")
-    X0, Y1 = cx - h, cy + h  # the crop's OWN west/north mercator corners (the 800 m box's would span 4x this)
+    X0, Y1 = cx - h, cy + h
     X1, Y0 = cx + h, cy - h
 
     def lab(col, row):
@@ -379,7 +378,7 @@ def _file_row(meta):
     c = _commons()
     m = dict(meta)
     if c.year_of(TITLE, m) != c.year_of(TITLE, {"date": YEAR}):
-        m = dict(m, date=YEAR, date_commons=m.get("date"))  # a scan whose page lost the book's details
+        m = dict(m, date=YEAR, date_commons=m.get("date"))
     if not c.keep(TITLE, m):
         raise SystemExit(f"commons.keep() would drop {TITLE!r} after the date swap: fix the row or record "
                          f"the drop in docs/lead_mackenzie.md")
@@ -422,7 +421,7 @@ def stage(dry=False):
         raise SystemExit(f"the live file is {meta.get('w')}x{meta.get('h')}, the page is {PAGE_W}x{PAGE_H} - R4 drift")
     if any(r.get("id") == SITE for r in _load(EXTRAS)):
         raise SystemExit(f"{SITE} already staged in this task's extras file - no second row")
-    canon_extras = {}  # first row wins per site, as in the 211 merge
+    canon_extras = {}
     for r in _load(EXTRAS_CANONICAL):
         if r.get("id") not in canon_extras:
             canon_extras[r.get("id")] = _canon_norm(r)
@@ -454,12 +453,12 @@ def check():
     cls = _load(CLASSIFIED)
     extras = _load(EXTRAS)
     sites = {s["id"]: s for s in _load(SITES_CANONICAL)}
-    canonical = {}  # (site, title) -> first canonical row, as in the 211 merge
+    canonical = {}
     for r in _load(FILES_CANONICAL):
         k = (r.get("site"), r.get("title"))
         if k not in canonical:
             canonical[k] = _canon_norm(r)
-    extras_canonical = {}  # id -> first canonical extras row
+    extras_canonical = {}
     for r in _load(EXTRAS_CANONICAL):
         if r.get("id") not in extras_canonical:
             extras_canonical[r.get("id")] = _canon_norm(r)

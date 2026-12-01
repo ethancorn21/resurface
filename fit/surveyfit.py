@@ -67,21 +67,20 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import inkfit  # noqa: E402  (the shared page/panel loader, the size-frame convention)
 import propose  # noqa: E402  (the 302b anchor: the scale prior, the north-arrow rule)
 
-# ---------------------------------------------------------------- the frozen configuration (frozen at the freeze commit)
 MATCHER_URL = "http://127.0.0.1:8091"
-MATCH_TIMEOUT = 30.0      # s per /match call; one retry (the GPU call runs ~1 s warm)
-MATCH_THRESHOLD = 0.2     # the lead's smoke-test value, part of the service's own API contract
-MAX_SIDE = 832           # the lead's smoke-test value
-SEED = 20261012          # the 302b seed convention: one constant for every seeded draw here
-RANSAC_ITERS = 400       # 2-pair samples
+MATCH_TIMEOUT = 30.0
+MATCH_THRESHOLD = 0.2
+MAX_SIDE = 832
+SEED = 20261012
+RANSAC_ITERS = 400
 RANSAC_MIN_INLIERS = 3
-INLIER_PX = 8.0          # reprojection threshold in sheet px (the lead's smoke test used 8 px)
-SCALE_TOL = 1.5          # the scale band = the prior times (1/SAMPLE, SAMPLE)
-SWEEP_COARSE_DEG = 12.0  # coarse grid, 0..360 by this step (30 calls)
-SWEEP_FINE_DEG = 2.0     # fine grid, +- one coarse step around the best coarse (13 calls)
-SHIFT_NORTH_FRAC = 0.5   # the 302b DEM null, applied to the sheet image
+INLIER_PX = 8.0
+SCALE_TOL = 1.5
+SWEEP_COARSE_DEG = 12.0
+SWEEP_FINE_DEG = 2.0
+SHIFT_NORTH_FRAC = 0.5
 SHIFT_EAST_FRAC = 0.5
-SHEET_FILL = 255         # the vacated border of the shifted sheet (white, as the sheet's own paper)
+SHEET_FILL = 255
 SHEET_KINDS = ("map", "topo")
 
 
@@ -89,8 +88,6 @@ class SurveyFitError(Exception):
     """A method-level reason (no sheet, matcher down, no matches) - reported in the result's
     "reason", never raised out of fit()."""
 
-
-# ---------------------------------------------------------------- the matcher client
 
 def png_b64(im):
     """A PIL image as base64 PNG (the /match payload format)."""
@@ -127,13 +124,11 @@ class MatchClient:
                 if not isinstance(d.get("keypoints0"), list):
                     raise ValueError("unexpected /match response: %r" % str(d)[:200])
                 return d
-            except Exception as e:  # a GPU hickup: one retry, then the method-level reason
+            except Exception as e:
                 last = e
         raise SurveyFitError("matcher /match failed twice at %s: %s: %s"
                              % (self.url, type(last).__name__, str(last)[:150]))
 
-
-# ---------------------------------------------------------------- image operations
 
 def rotate_image(im, deg):
     """Rotate `deg` degrees counterclockwise on screen (PIL's convention), same size, the corner
@@ -147,13 +142,9 @@ def shift_sheet_image(im, north_frac=SHIFT_NORTH_FRAC, east_frac=SHIFT_EAST_FRAC
     georeference - are untouched, exactly as the shifted DEM kept its box coordinates."""
     a = np.asarray(im, float)
     h, w = a.shape[:2]
-    # the sheet image is RGB (rank 3): ndi.shift's sequence must match the rank (a 2-element
-    # shift on a 3-D array raises "sequence argument must have length equal to input rank")
     out = ndi.shift(a, shift=(-h * north_frac, w * east_frac, 0.0), order=0, cval=float(SHEET_FILL))
     return Image.fromarray(np.rint(out).astype("uint8"))
 
-
-# ---------------------------------------------------------------- the sheet and its georeference
 
 def _scale_denom(s):
     """'1:10,560' / 'c. 1:36,000' -> 10560.0 / 36000.0; None when the string is absent or odd."""
@@ -188,8 +179,6 @@ def load_sheet(root, site_id, kinds=SHEET_KINDS):
         raise SurveyFitError("sheet image missing for %s: %s" % (site_id, dep["file"]))
     return dep, Image.open(fpath).convert("RGB"), [[float(c[0]), float(c[1])] for c in dep["corners"]]
 
-
-# ---------------------------------------------------------------- complex similarities (w = x - i y, the codebase's convention)
 
 def _ls_sim(p, q):
     """The complex least-squares similarity q = a*p + b through the pairs (p, q) (p, q complex
@@ -245,8 +234,6 @@ def ransac(p0, p1, inlier_px=INLIER_PX, seed=SEED, iters=RANSAC_ITERS, s_band=No
     return best_ab[0], best_ab[1], mask, best_rms
 
 
-# ---------------------------------------------------------------- score and confidence
-
 def score(n_inliers, n_pairs, rms):
     """The pre-registered score: the RANSAC inlier fraction reweighted by the inliers'
     reprojection RMS (0.0 when there is no model or no pairs)."""
@@ -264,8 +251,6 @@ def confidence(s, null):
     margin = s - (null if null is not None and math.isfinite(null) else 0.0)
     return max(0.0, s * margin)
 
-
-# ---------------------------------------------------------------- priors (the 302b anchor, never a coordinate)
 
 def priors(se, row):
     """The plan's priors for this (site, plan) from the 302b anchor (fit/propose.py):
@@ -299,8 +284,6 @@ def priors(se, row):
     return plan_m_px, rot, notes
 
 
-# ---------------------------------------------------------------- the panel image rotation bookkeeping
-
 def rotated_panel_map(theta_deg, fs, off, w, h):
     """(A, t): rotated-panel px = A @ (u, v) + t, (u, v) in the doc's size frame. The plan's north
     sits at theta (the 302b rot_deg convention: the size-frame -> ground similarity carries the
@@ -312,15 +295,12 @@ def rotated_panel_map(theta_deg, fs, off, w, h):
     image whose content factor is e^{i theta} is northed again by a visual +theta.)"""
     th = math.radians(theta_deg)
     c, s = math.cos(th), math.sin(th)
-    # the visual (on-screen counterclockwise) rotation by +theta in (x right, y down)
     R = np.array([[c, s], [-s, c]])
     A = fs * R
     C = np.array([0.5 * w, 0.5 * h])
     t = C - R @ C - R @ (fs * np.asarray(off))
     return A, t
 
-
-# ---------------------------------------------------------------- the nulls (the 302b recipe)
 
 def panel_pieces(im):
     """The panel's ink as 8-connected pieces: the frozen autowalls extractor's keep mask, labelled
@@ -383,8 +363,6 @@ def scramble_image(im, pieces, draws):
     return Image.fromarray(rgb, "RGB")
 
 
-# ---------------------------------------------------------------- composition onto the ground
-
 def composite_placement(A, t, a_r, b_r, a_s, b_s, size, crop):
     """Compose size frame -> rotated panel px (the affine A, t; the map extends beyond the panel
     image, being an affine) -> sheet px (the match's similarity a_r, b_r) -> Web Mercator (the
@@ -406,8 +384,6 @@ def composite_placement(A, t, a_r, b_r, a_s, b_s, size, crop):
         corners.append([round(lon, 7), round(lat, 7)])
     return a, b, corners
 
-
-# ---------------------------------------------------------------- the method
 
 def _match_theta(client, panel, sheet_im, theta, band, log):
     """One match call for one panel rotation (the unrotated panel image is passed; the rotation
@@ -629,7 +605,7 @@ def main(argv=None):
     row = propose._plans_row(a.plan, a.site)
     client = MatchClient(a.matcher)
     old = sys.stdout
-    sys.stdout = sys.stderr  # the match calls print progress; the JSON result stays on stdout
+    sys.stdout = sys.stderr
     try:
         r = fit(se, row, client=client, root=a.root, null=not a.no_null)
     finally:

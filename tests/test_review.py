@@ -35,7 +35,6 @@ import review  # noqa: E402  (the upsert/export API - the same code 203a/203b/21
 CHROME = "/opt/google/chrome/chrome"
 NODE_MODULES = "/home/agent/tools/shot/node_modules"
 
-# The Review tab, the list and the stats line, as the user sees them (checked through the page, not the file).
 PROBE_LIST = """(async () => {
   const t0 = Date.now();
   while (Date.now() - t0 < 30000) {
@@ -60,8 +59,6 @@ PROBE_LIST = """(async () => {
   return { boot: true, tabs, list, fits, rvn: RV.items.length, check };
 })()"""
 
-# The (id, site) keying of the fit tool: every fit-list button of the four duplicate-id sites must open
-# the row of its own site, and the two shared plan ids must resolve to two distinct composite keys.
 PROBE_KEYING = """(async () => {
   const t0 = Date.now();
   while (Date.now() - t0 < 30000) {
@@ -168,7 +165,7 @@ def seed_queue(tree):
     for item in repo_items().values():
         review.upsert_item(str(tree), item["site"], item["candidates"],
                            no_picture=item["no_picture_found"])
-    run_export(tree)  # the page reads the export; the headless cases need it present
+    run_export(tree)
 
 
 @pytest.fixture(scope="module")
@@ -215,7 +212,7 @@ def test_export_cli(queue):
         p.stdout + p.stderr
     status, body1 = get_json(base + "/data/review.json")
     assert status == 200 and "at" in body1 and isinstance(body1["items"], list)
-    run_export(tree)  # idempotent: same body apart from the timestamp
+    run_export(tree)
     status, body2 = get_json(base + "/data/review.json")
     assert status == 200
     a, b = dict(body1), dict(body2)
@@ -223,14 +220,9 @@ def test_export_cli(queue):
     assert a == b, "re-running the export must not change the page data"
 
     seeds = repo_items()
-    # open items only, sorted by site name (the export's documented order; the page's count is
-    # len(items) - computed, never hardcoded)
     assert [it["site"] for it in body1["items"]] == open_sites, \
         ([it["site"] for it in body1["items"]], open_sites)
     for it, want in zip(body1["items"], [seeds[s] for s in open_sites]):
-        # the entry is the item's own record: the name from sites.json (id fallback), the lead the
-        # first candidate's plan, the candidates and the no-picture record verbatim (producer extras
-        # included) - the export transforms nothing
         assert it["name"] == (names.get(it["site"]) or it["site"]), (it["site"], it["name"])
         want_lead = (want.get("candidates") or [{}])[0].get("plan")
         assert it["lead"] == want_lead, (it["site"], it["lead"], want_lead)
@@ -250,10 +242,6 @@ def test_page_shows_the_review_list(queue, tmp_path_factory):
     assert data.get("boot") is True, (data, p.stdout[-2000:])
     assert "[pageerror]" not in p.stdout, p.stdout[-2000:]
     assert "[reqfail]" not in p.stdout, p.stdout[-2000:]
-    # the only 404s a page load can make in this tree: data/scans.json and data/amazon/areas.json
-    # (absent generated files, each fetched once at boot; a response-level probe that logs every
-    # url found exactly these two). The browser console prints no URL, only the count, which the
-    # probe's own fetches must not inflate - hence the check loop above re-fetches review.json only
     n404 = sum(1 for ln in p.stdout.splitlines()
                if ln.startswith("[console] error") and "404" in ln)
     assert n404 == 2, p.stdout
@@ -264,9 +252,6 @@ def test_page_shows_the_review_list(queue, tmp_path_factory):
     tabs = {t.split("=", 1)[0]: t.split("=", 1)[1] for t in data["tabs"]}
     assert tabs["h-review"] == (("Review (%d):true" % n) if n else "Review:true"), tabs
     lst = data["list"].lower()
-    # the home stats line, by either wording: the lead's 939382a re-worded "built in all"
-    # to "laid on today's ground"; the page's own matcher accepts both
-    # (web/review.js: /built in all|laid on today/)
     stats = [f for f in data["fits"] if "built in all" in f or "laid on today" in f]
     assert stats, "the home stats line must be present"
     if n:
@@ -285,8 +270,6 @@ def test_page_shows_the_review_list(queue, tmp_path_factory):
             searched = nppf["searched"] if nppf else "nothing has been searched yet"
             assert searched.lower() in lst, (searched, lst[:2000])
             assert "open this site's plan search" in lst, lst[:2000]
-        # the first open item that has candidates (a different site when the queue starts with a
-        # no-picture item): its head and first candidate title reach the page too
         withc = [s for s in open_sites if (seeds[s].get("candidates"))]
         if withc:
             s0 = withc[0]
@@ -340,7 +323,7 @@ def test_save_resolves_the_item(queue):
     pick = None
     for r in rows:
         if not (r.get("ia") and r.get("map_box") and r.get("size")):
-            continue  # only a book row carries the fields the page's save needs
+            continue
         for s in r.get("sites") or []:
             if s in open_set and any(c.get("plan") == r["id"] for c in seeds[s].get("candidates") or []):
                 pick = (s, r)
@@ -350,8 +333,6 @@ def test_save_resolves_the_item(queue):
     assert pick, "no book row with map_box and size for an open item carrying its candidate"
     site, row = pick
     cand = [c for c in seeds[site]["candidates"] if c["plan"] == row["id"]][0]
-    # the document exactly as the page's saveFit saves it: the row's fields, the crop from the
-    # row's map_box and size, the candidate's proposed pairs in platefit format
     mb, size = row["map_box"], row["size"]
     doc = {"site": site, "plan": row["id"], "ia": row.get("ia"), "file": row.get("file"),
            "crop": [round(mb[0] * size[0]), round(mb[1] * size[1]),
@@ -364,7 +345,7 @@ def test_save_resolves_the_item(queue):
     assert status == 200 and json.loads(body) == {"ok": True}
 
     t0 = time.time()
-    while time.time() - t0 < 4:  # let the worker wake (and die) - the server must keep answering
+    while time.time() - t0 < 4:
         status, _ = get(base + "/")
         assert status == 200
         time.sleep(0.5)
@@ -379,9 +360,6 @@ def test_save_resolves_the_item(queue):
         p.stdout + p.stderr
     status, body = get_json(base + "/data/review.json")
     assert status == 200
-    # the saved site leaves the open list, its order and the rest of the items unchanged; the
-    # first remaining open item is still served verbatim (before the batch: bibracte, with its
-    # no-picture record)
     want_rest = [s for s in open_sites if s != site]
     assert [it["site"] for it in body["items"]] == want_rest, \
         ([it["site"] for it in body["items"]], want_rest)
@@ -406,11 +384,6 @@ def test_plan_lookup_is_keyed_by_id_and_site(queue, tmp_path_factory):
     data, p = _probe(base, tmp_path_factory.mktemp("rvshot") / "keying.png", PROBE_KEYING)
     assert data.get("boot") is True, (data, p.stdout[-2000:])
     assert "[pageerror]" not in p.stdout, p.stdout[-2000:]
-    # Page-caused reqfails, expected: opening a site lists its aerial open, so the page's
-    # base imagery is the live Esri feed (server.arcgisonline.com/.../MapServer/tile/... -
-    # note the SINGULAR 'tile/', which a '/tiles/' exclusion alone misses); the probe's
-    # start/end fit cycle aborts those in-flight fetches (ERR_ABORTED). No other request
-    # may fail at the network level.
     assert not any(ln.startswith("[reqfail]") and "/tiles/" not in ln and "arcgisonline" not in ln
                    for ln in p.stdout.splitlines()), p.stdout[-2000:]
     expect = {
@@ -421,14 +394,13 @@ def test_plan_lookup_is_keyed_by_id_and_site(queue, tmp_path_factory):
         "c_984782b9e35e8ded.mayburgh-henge-q1469390":
             "media/commons/mayburgh-henge-q1469390/984782b9e35e8ded.jpg",
     }
-    # the shared ids keep both rows, one composite key per site, each with its own picture
     for key, url in expect.items():
         assert data["dups"].get(key) == url, key
     all_btns = {}
     for sid, btns in data["per"].items():
-        assert isinstance(btns, list) and btns, (sid, btns)  # all four sites built, each with a fit list
+        assert isinstance(btns, list) and btns, (sid, btns)
         for b in btns:
-            assert b["row"] and b["has"], (sid, b)  # every button resolves to the row of its own site
+            assert b["row"] and b["has"], (sid, b)
             all_btns[b["k"]] = b
     for key, url in expect.items():
         assert all_btns[key]["url"] == url, key

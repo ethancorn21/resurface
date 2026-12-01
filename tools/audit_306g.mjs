@@ -1,29 +1,7 @@
-// Task 306g - headless visual audit of the 16 lead-port on-map matcher re-fits (the last platefit
-// documents with no audit record in this repo).
-//
-// Each of the 16 docs is an overlay built in its site's web/data/sites/<site>/depictions.json
-// (fit.doc == the doc id), placed on the map by the lead's own ports (commits 20277f3, 0685a4c,
-// 77405cf) as fitter: matcher re-fits (8 stored pairs each, residuals <= 0.3 m - georeferenced
-// sheets whose sheet frame is the fit). The audit is the visitor's way, exactly as 306a: open the
-// site (select -> the doc's depiction activated -> ground layer), 1440x900 over the aerial
-// photograph, plus a second over the prebuilt LiDAR relief (relief.jpg) where the site has one.
-// The [eval] line per shot confirms the doc's depiction is the active layer on screen and
-// reports the stored fit statistics (resid_m, m_per_px, rot_deg from depictions.json).
-//
-// GET only, against server/serve.py --port 0 (the OS picks an ephemeral port): safe for parallel
-// checkouts. Screenshots land in docs/site_flow/agent_fits/<site>_<plan>.png (aerial) and
-// ..._<plan>_relief.png.
-//
-//   node tools/audit_306g.mjs                      # all 16 docs, 15 sites
-//   node tools/audit_306g.mjs <doc-id> [doc ...]   # a subset (doc ids as in data/db/platefits/)
-//
-// Run from the project root with .venv present (the server starts with .venv/bin/python so its
-// optional relief-tile import resolves; the audit itself only needs GETs).
 import { spawn } from 'node:child_process';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { mkdirSync, readFileSync, existsSync } from 'node:fs';
 
-// (site, doc) pairs; the doc id's site prefix is not a reliable split in general, so it is stated.
 const DOCS = [
   ['arras-q131329', 'arras-q131329.c_4e242bc2623751a0'],
   ['avesnes-sur-helpe-q217178', 'avesnes-sur-helpe-q217178.c_61fbbcd3d6051cd9'],
@@ -44,9 +22,6 @@ const DOCS = [
 ];
 const outDir = 'docs/site_flow/agent_fits';
 
-// Open the site the visitor's way and confirm the doc's depiction is the active one.
-// select() forces ground 'imagery' and depMode 'ink' (the visitor's default view: the drawing
-// in ink lines over the aerial); we then pick the doc's depiction file and the ground wanted.
 const iife = (ground, site, file) => `(async () => {
   const sleep = ms => new Promise(r => setTimeout(r, ms));
   let s = null;
@@ -98,7 +73,6 @@ const main = async () => {
   const jobs = pick.length ? DOCS.filter(([, d]) => pick.includes(d)) : DOCS;
   mkdirSync(outDir, { recursive: true });
 
-  // one server for the whole run; the OS picks a free port
   const server = spawn('.venv/bin/python', ['server/serve.py', '--port', '0'], { stdio: ['ignore', 'pipe', 'pipe'] });
   let buf = '';
   let port = await new Promise((resolve, reject) => {

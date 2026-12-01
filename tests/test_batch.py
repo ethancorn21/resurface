@@ -40,7 +40,6 @@ import review  # noqa: E402  (201's open-item derivation)
 
 US_REPORT = os.path.join(ROOT, "docs", "batch_us.md")
 EU_REPORT = os.path.join(ROOT, "docs", "batch_eu.md")
-# The pre-growth population: the built sites the two batches ran (203's box 1: "90 of 384")
 ORIGINAL_TOTAL = 384
 
 
@@ -51,9 +50,6 @@ def no_network(monkeypatch):
         raise AssertionError("the batch coverage test attempted a network connection")
     monkeypatch.setattr(socket.socket, "connect", dead)
     monkeypatch.setattr(socket, "create_connection", dead)
-
-
-# ---------------------------------------------------------------- helpers
 
 
 def _sites():
@@ -122,9 +118,6 @@ def coverage():
         return False
 
     return {"docs": docs, "items": items, "hand": hand}
-
-
-# ---------------------------------------------------------------- tests
 
 
 def test_original_set_is_the_reports_union():

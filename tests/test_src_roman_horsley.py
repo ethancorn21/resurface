@@ -33,14 +33,14 @@ from collections import Counter
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 for d in (os.path.join(ROOT, "fit"), os.path.join(ROOT, "pipeline")):
     if d not in sys.path:
-        sys.path.insert(0, d)   # BEFORE exec_module: the module's lazy `import evidence` (fit/) resolves via it
+        sys.path.insert(0, d)
 
 _spec = importlib.util.spec_from_file_location("src_roman_horsley",
                                               os.path.join(ROOT, "fit", "src_roman_horsley.py"))
 h = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(h)
 
-STAGED = 17   # this book's staged kind-s rows (the 24-entry list's 17 kind-s leaves)
+STAGED = 17
 
 
 @pytest.fixture(autouse=True)
@@ -81,7 +81,7 @@ def test_check_offline(capsys):
     assert code == 0, out
     assert "join:" not in out, out
     assert f"evidence: {STAGED} rows, {STAGED} pass, 0 fail, 0 no-tie" in out, out
-    line = lambda site, title: f"{'PASS':4s} {'caption_coords':15s} {site}|{title}"  # evidence._line's format
+    line = lambda site, title: f"{'PASS':4s} {'caption_coords':15s} {site}|{title}"
     for l in (line("ardoch", "Innerpeffery camp. and Ardoch camp."),
               line("virosidum", "The five fecondary ftations per lineam valli"),
               line("castrum-segedunum-q637958",
@@ -101,7 +101,7 @@ def test_join_problems():
     sites = h._load(h.EXTRAS_ROMAN)
     mine = [r for r in files if r.get("by") == h.MODULE]
     assert len(mine) == STAGED
-    assert len(files) == STAGED + 1 and len(cls) == STAGED + 1   # + 207b's Maclauchlan row
+    assert len(files) == STAGED + 1 and len(cls) == STAGED + 1
     assert len({(r["site"], r["title"]) for r in files}) == STAGED + 1
     assert Counter((c["site"], c["title"]) for c in cls) == Counter((r["site"], r["title"]) for r in files)
     assert len(sites) == 9 and len({s["id"] for s in sites}) == 9
@@ -158,7 +158,6 @@ def test_check_negative_controls(tmp_path, monkeypatch, capsys):
     files, cls, sites = clean["FILES_ROMAN"], clean["CLASSIFIED_ROMAN"], clean["EXTRAS_ROMAN"]
     cilurni = next(r for r in files if r["site"] == "cilurni")
 
-    # (a) stored distance 48000 m does not reproduce from the stored coordinates (they are 0 m apart)
     bad = dict(cilurni)
     bad["evidence"] = dict(cilurni["evidence"], dist_m=48000)
     rewrite("FILES_ROMAN", [bad if r is cilurni else r for r in files])
@@ -171,8 +170,6 @@ def test_check_negative_controls(tmp_path, monkeypatch, capsys):
     assert f"evidence: {STAGED} rows, {STAGED - 1} pass, 1 fail, 0 no-tie" in out, out
     rewrite("FILES_ROMAN", files)
 
-    # (b) a caption that no longer names the stored place (the modern-place substitution the check
-    # exists for); the classified row moves with it, so the 1:1 join (tested in (c)) stays clean
     bad = dict(cilurni)
     bad["title"] = "A map of the Roman wall, from HANNAVVM to WEST CHESTERS."
     bad["desc"] = ""
@@ -190,9 +187,6 @@ def test_check_negative_controls(tmp_path, monkeypatch, capsys):
     rewrite("FILES_ROMAN", files)
     rewrite("CLASSIFIED_ROMAN", cls)
 
-    # (c) a file row whose site is neither staged nor in the catalog: a two-picture CATALOG site
-    # loses one picture - the join fires the unknown-site line and the 1:1 line, and no picture
-    # problem (a catalog site is never "staged")
     n236 = next(r for r in files if "n0236" in r["url"])
     rewrite("FILES_ROMAN", [dict(r, site="no-such-site") if r is n236 else r for r in files])
     code, out = run()
@@ -204,8 +198,6 @@ def test_check_negative_controls(tmp_path, monkeypatch, capsys):
     assert f"evidence: {STAGED} rows, {STAGED} pass, 0 fail, 0 no-tie" in out, out
     rewrite("FILES_ROMAN", files)
 
-    # (c) cascade: corrupt the ONLY row of a single-picture staged site (n0114 -> ardoch): three
-    # join problems fire together (the unknown site, that site's missing picture, the 1:1 mismatch)
     n114 = next(r for r in files if "n0114" in r["url"])
     rewrite("FILES_ROMAN", [dict(r, site="no-such-site") if r is n114 else r for r in files])
     code, out = run()
@@ -217,27 +209,23 @@ def test_check_negative_controls(tmp_path, monkeypatch, capsys):
                     "join: the classified rows are not 1:1 with the staged file rows"], join
     rewrite("FILES_ROMAN", files)
 
-    # (d) the 211-merge states, hermetically: the canonical copies vary, the staged copies stay clean
     staged_ids = {s["id"] for s in sites}
     canon_extras = clean["EXTRAS_CANON"]
     premerge = [r for r in canon_extras if r["id"] not in staged_ids]
     assert len(premerge) == len(canon_extras) - 9
 
-    # (d-a) pre-merge: none of the 9 staged roman sites is in the canonical files yet -> joins clean
     rewrite("EXTRAS_CANON", premerge)
     code, out = run()
     assert code == 0, out
     assert "join:" not in out, out
     assert f"evidence: {STAGED} rows, {STAGED} pass, 0 fail, 0 no-tie" in out, out
 
-    # (d-b) merged-identical: the staged site rows are in the canonical extras, identical -> a no-op
     rewrite("EXTRAS_CANON", canon_extras)
     code, out = run()
     assert code == 0, out
     assert "join:" not in out, out
     assert f"evidence: {STAGED} rows, {STAGED} pass, 0 fail, 0 no-tie" in out, out
 
-    # (d-c) same id, a DIFFERENT canonical row: the (e) conflict protection fires alone
     ardoch = next(r for r in canon_extras if r["id"] == "ardoch")
     rewrite("EXTRAS_CANON", [dict(r, qid="Q99999999") if r is ardoch else r for r in canon_extras])
     code, out = run()
@@ -246,10 +234,6 @@ def test_check_negative_controls(tmp_path, monkeypatch, capsys):
     assert join == ["join: staged site ardoch differs from its canonical row in extras.jsonl"], join
     assert f"evidence: {STAGED} rows, {STAGED} pass, 0 fail, 0 no-tie" in out, out
 
-    # (d-d) 818's regression: a canonical row differing from the staged row ONLY in the volatile
-    # location_check.checked (a fresh stage() stamps now(); the 211 re-run's re-stamp differs from
-    # it) joins clean - the (e) identity check normalizes the provenance date, it is not content
-    # (pre-fix this single field fired (e) on every fresh re-stage: the daily red)
     staged_ardoch = next(s for s in sites if s["id"] == "ardoch")
     alt = "2026-01-01" if staged_ardoch["location_check"].get("checked") != "2026-01-01" else "2026-01-02"
     rewrite("EXTRAS_CANON", [dict(r, location_check=dict(r["location_check"], checked=alt))
@@ -260,13 +244,12 @@ def test_check_negative_controls(tmp_path, monkeypatch, capsys):
     assert f"evidence: {STAGED} rows, {STAGED} pass, 0 fail, 0 no-tie" in out, out
     rewrite("EXTRAS_CANON", canon_extras)
 
-    # (d-f) pre-merge, a staged QID held by a DIFFERENT existing site: (f) fires
     holder_map = {}
     for p in (h.SITES_JSONL, h.EXTRAS_CANON):
         for r in h._load(p):
             if r.get("qid"):
                 holder_map.setdefault(r["qid"], r["id"])
-    holder = holder_map["Q39671"]   # stonehenge's item; no staged site holds it in this state
+    holder = holder_map["Q39671"]
     assert holder != "ardoch"
     rewrite("EXTRAS_ROMAN", [dict(s, qid="Q39671") if s["id"] == "ardoch" else s for s in sites])
     rewrite("EXTRAS_CANON", premerge)
@@ -277,7 +260,6 @@ def test_check_negative_controls(tmp_path, monkeypatch, capsys):
     rewrite("EXTRAS_ROMAN", sites)
     rewrite("EXTRAS_CANON", canon_extras)
 
-    # the committed files were never touched
     for name, (src, digest) in orig.items():
         assert hashlib.sha256(open(src, encoding="utf-8").read().encode("utf-8")).hexdigest() == digest, src
 

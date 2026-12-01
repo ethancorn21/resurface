@@ -48,12 +48,8 @@ SITES_JSONL = os.path.join(ROOT, "data", "catalog", "sites.jsonl")
 EXTRAS = os.path.join(ROOT, "data", "catalog", "extras.jsonl")
 FILES_CANONICAL = os.path.join(ROOT, "data", "commons", "files.jsonl")
 WEB_SITES = os.path.join(ROOT, "web", "data", "sites.json")
-NO_BOOKS = os.path.join(ROOT, "data", "books", ".no-books")  # never exists: check() skips an absent books file
+NO_BOOKS = os.path.join(ROOT, "data", "books", ".no-books")
 
-# The lead categories (verified live 2026-10-10, one paced read-only run; list_files() re-checks the
-# root's subcategory set every run so a re-filed or renamed category fails loud). Out of scope,
-# checked and recorded in docs/lead_kip.md: Category:Jan Kip (5 files, all photos of the artist or
-# a 1953 flood - no prints) and Category:History of Kent (29 files, all non-Kip).
 CATS = ["Johannes Kip",
         "Britannia Illustrata",
         "Prints by Johannes Kip in the Rijksmuseum Amsterdam",
@@ -61,15 +57,8 @@ CATS = ["Johannes Kip",
         "The history of nature, 1720",
         "Wilderness (garden history)"]
 
-# Fit-sized = long edge >= 1000 px: the smallest staged view (Kingsweston) is 1375 px, the largest
-# drop (the 982 px Fairlawne crop) is 63 px below the threshold, and nothing in the lead categories
-# falls in 900-1000 px, so the cut needs no exception list (docs/lead_kip.md).
 MIN_EDGE = 1000
 
-# The verdicts: "staged" (a staging row goes into this task's files) / "hand-tied" (one of the six
-# already in the canonical files - never re-staged) / "drop: <group>" (a documented drop, reason in
-# docs/lead_kip.md). INVENTORY is (title, w, h, verdict, reason): the live list_files() run asserts
-# the live set and the sizes against it, so a renamed, re-filed or replaced file fails loud.
 INVENTORY = [
     ('File:(Chart of part of the Coast of Sierra Leone and Liberia from Los Islands (Guinea) to River Cess (Liberia)) RMG F0418.tiff', 7165, 5818, 'drop: foreign', "a 1732 chart of the Sierra Leone coast (from Kip's Guinea book)"),
     ('File:+++Toddington Manor, by Kip (detail).jpg', 638, 456, 'drop: too small', '638 px detail of the Toddington plate'),
@@ -206,15 +195,6 @@ INVENTORY = [
 ]
 
 
-# Hand-verified site facts (verified 2026-10-13, --verify re-checks; docs/lead_kip.md §2 records the checked date
-# and the per-site notes). Keyed by site id, since 3 of the 11 have no Wikidata item at all (qid None; the model
-# handles it - 42 of the 78 extras.jsonl rows carry no qid). id = name slug for those three, name slug + "-" +
-# qid-lower for the rest (the pipeline/sources.py rule, as in the six hand-tied: chevening-q1070927). kind
-# "garden" builds with the 1600 m box (build_catalog.BOX), aerial_ok from the aerial without LiDAR. The lon/lat
-# is the fixed landmark that carries the fit (the house, the palace, the park) - never the QID's municipality
-# point (the Gouda 800 m lesson). The view's age (c. 1696-1725) is recorded per row by stage(); views are exempt
-# from the 150-year survey rule, recorded anyway. The six hand-tied sites (pipeline/sources.py KIP) are NOT here:
-# their rows are never re-staged (their evidence kind stays hand_tied).
 SITES = {
     "badminton-house-q2628510": dict(qid="Q2628510", name="Badminton House", lon=-2.28045, lat=51.5455,
         place="Wiltshire", region="england", kind="garden",
@@ -272,9 +252,6 @@ SITES = {
         note="1707 plate (the AIC's clean single-plate impression); the palace and its parterres stand. The "
              "Hampton Court trap in reverse: THIS is the palace on the Thames - a new site, distinct from the "
              "hand-tied Q1443802 'Hampton Court' in Herefordshire; the point is the palace's P625"),
-    # The three without a QID: no Wikidata item exists for the house (checked 2026-10-13). The point is the
-    # surviving landmark, cross-checked 2026-10-13 (Nominatim for the first two; WGS-84 EXIF geograph photos for
-    # the last; docs/lead_kip.md §2 records the details).
     "kings-weston-house": dict(qid=None, name="Kings Weston House", lon=-2.661541, lat=51.494382,
         place="Bristol", region="england", kind="garden",
         wikipedia="https://en.wikipedia.org/wiki/Kings_Weston_House",
@@ -307,15 +284,6 @@ SITES = {
 }
 
 
-# The twelve staged views (INVENTORY verdict "staged"), one row per picture (never per book: the two St
-# James's plates are two pictures). (file title, site id, named_place, want): named_place is what the
-# caption prints (a norm-substring of the title+desc; stage() re-checks it live before any row is written,
-# and fit/evidence.py's check re-verifies it offline from the stored fields); want is the known plate date
-# (the Yale records, the Britannia Illustrata publication, the Atkyns edition - docs/lead_kip.md §2/§3),
-# applied when the Commons date is missing or wrong: the AIC impression records a 2016 photo date, the Gott
-# Collection one Kip's life dates (1680-1722, boilerplate), and the three B1977 Yale files have none. Rows
-# whose dump date is already the plate's date (want == the dump year) keep the raw value, date_commons
-# appears only when the override changes it (the src_artists idiom).
 STAGED = [
     ("File:Landgoed Badminton, RP-P-1949-371.jpg", "badminton-house-q2628510", "Badminton", "1709"),
     ("File:Gott Collection at Hepworth Gallery (112a).JPG", "temple-newsam-q2748017", "Temple Newsam",
@@ -338,8 +306,6 @@ STAGED = [
     ("File:Kingsweston Kip.jpg", "kings-weston-house", "Kingsweston", "1710"),
 ]
 
-# The three files the golden sample pins (one per evidence flavour: a QID row, a qid=None row, the row whose
-# caption is carried by the description rather than the title). golden() regenerates the sample from them.
 GOLDEN_TITLES = [
     "File:Landgoed Badminton, RP-P-1949-371.jpg",
     "File:Jan Kip - A Prospect of the House at Windsor, Belonging to his Grace Charles Beauclerck - B2017.35.1"
@@ -361,7 +327,7 @@ def _ids(claims):
 
 
 def _commons():
-    import commons  # lazy: commons -> aw needs numpy (absent from the system python3)
+    import commons
     return commons
 
 
@@ -379,7 +345,7 @@ def list_files():
         raise SystemExit(f"subcategory drift: live {sorted(subs)} != {sorted(CATS[1:])}")
     by_cat = {}
     for cat in CATS:
-        for t in c.members(cat, "file"):  # file members carry the "File:" prefix, unlike subcats
+        for t in c.members(cat, "file"):
             by_cat.setdefault(t, []).append(cat)
     titles = sorted(by_cat)
     if INVENTORY:
@@ -421,7 +387,7 @@ def verify_sites():
     a QID: the stored source note (there is nothing on Wikidata to check). Plus the known_sites() collision
     check: a QID already in the catalog means the picture stages under the existing site id, not a new one.
     Exits 1 on a collision, a >50 km P625 flag or a missing item."""
-    import evidence  # hav_m (the fit/ sibling; needs numpy, run under .venv)
+    import evidence
     c = _commons()
     qids = sorted({s["qid"] for s in SITES.values() if s["qid"]})
     known = known_sites()
@@ -436,7 +402,7 @@ def verify_sites():
                         "props": "claims|sitelinks|labels", "languages": "en"}).get("entities", {})
     p131s = sorted({i for q in qids for i in _ids(ents.get(q, {}).get("claims", {}).get("P131", []))})
     labels = {}
-    for i in range(0, len(p131s), 50):  # wbgetentities takes at most 50 ids per call
+    for i in range(0, len(p131s), 50):
         d2 = c.get(c.WD, {"action": "wbgetentities", "ids": "|".join(p131s[i:i + 50]), "props": "labels", "languages": "en"})
         labels.update({k: v.get("labels", {}).get("en", {}).get("value") for k, v in d2.get("entities", {}).items()})
     for sid in sorted(SITES):
@@ -532,15 +498,15 @@ def stage(dry=False):
     known = known_sites()
     inv = {r[0]: r for r in INVENTORY}
     have = {(r.get("site"), r.get("title")) for r in _load(FILES_KIP) + _load(CLASSIFIED_KIP)}
-    staged_norm = {}  # (site, title) -> the module's own staged row, under the merge's identity
+    staged_norm = {}
     for r in _load(FILES_KIP):
         staged_norm[(r.get("site"), r.get("title"))] = _canon_norm(r)
-    canonical, hand_tied = {}, set()  # the canonical file: first row wins per key, as in the 211 merge
+    canonical, hand_tied = {}, set()
     for r in _load(FILES_CANONICAL):
         k = (r.get("site"), r.get("title"))
         if k not in canonical:
             canonical[k] = _canon_norm(r)
-        if r.get("by") == "pipeline/sources.py kip":  # the six hand-tied views, in sources.py's row shape
+        if r.get("by") == "pipeline/sources.py kip":
             hand_tied.add(k)
     staged_ids = {s["id"] for s in _load(EXTRAS_KIP)}
     meta = c.info([t for t, *_ in STAGED])
@@ -559,13 +525,13 @@ def stage(dry=False):
             raise SystemExit(f"size drift for {title}: live {(m.get('w'), m.get('h'))} vs INVENTORY {(r[1], r[2])}")
         if books_match.norm(named) not in books_match.norm(title + " " + (m.get("desc") or "")):
             raise SystemExit(f"the live caption no longer names {named!r} for {title}: the tie is dead")
-        if s["qid"] and s["qid"] in known:  # the catalog grew: the picture stays on the existing site, no new row
+        if s["qid"] and s["qid"] in known:
             sid = known[s["qid"]]
         k = (sid, title)
-        if k in hand_tied:  # the six hand-tied views are never re-staged, whatever the row shape
+        if k in hand_tied:
             raise SystemExit(f"{title!r} is a hand-tied view (pipeline/sources.py kip): never re-staged (its "
                              f"evidence kind stays hand_tied)")
-        if k in canonical:  # the 211 merge already holds the key: identical row = no-op, different = refused
+        if k in canonical:
             if k in staged_norm and canonical[k] == staged_norm[k]:
                 continue
             raise SystemExit(f"{title!r} is already in the canonical files.jsonl (site {sid!r}): a different "
@@ -574,7 +540,7 @@ def stage(dry=False):
             continue
         m2 = dict(m)
         if want and c.year_of(title, m2) != c.year_of(title, {"date": want}):
-            m2 = dict(m2, date=want, date_commons=m.get("date"))  # a scan whose page lost the plate's date
+            m2 = dict(m2, date=want, date_commons=m.get("date"))
         if not c.keep(title, m2):
             raise SystemExit(f"commons.keep() would drop {title!r}: fix the table or record the drop in "
                              f"docs/lead_kip.md")
@@ -583,8 +549,6 @@ def stage(dry=False):
             staged_ids.add(sid)
             to_build.append(sid)
         f = {"site": sid, "qid": s["qid"], "title": title, "year": c.year_of(title, m2), "wd_plan": False,
-             # cat stays null, as on the six hand-tied rows: cat is only read by the category evidence route,
-             # which the caption_coords rows never use
              "cat": None, "name": f"{s['name']}, bird's-eye view engraved by Johannes Kip",
              "by": "fit/src_kip.py", **m2}
         f["evidence"] = evidence_for(named, s)
@@ -621,8 +585,6 @@ def check_staged():
     known = known_sites()
     problems = []
     staged_ids = {s["id"] for s in sites}
-    # after 211's merge the module's own staged sites sit in the canonical extras/sites (known): a staged
-    # id/QID is a problem only when it resolves to a DIFFERENT site (the pre-merge clash protection)
     if staged_ids & (set(known.values()) - staged_ids):
         problems.append(f"staged site ids collide with existing sites: "
                         f"{sorted(staged_ids & (set(known.values()) - staged_ids))}")
@@ -630,11 +592,11 @@ def check_staged():
         if s.get("qid") in known and known[s["qid"]] != s["id"]:
             problems.append(f"staged site {s['id']} re-uses existing QID {s['qid']} ({known[s['qid']]})")
     pics = {s["id"]: 0 for s in sites}
-    valid = set(pics) | set(known.values())  # a file row may also name an existing site (no new catalog entry)
+    valid = set(pics) | set(known.values())
     seen, canonical, kip_six = set(), {}, set()
     for r in _load(FILES_CANONICAL):
         k = (r.get("site"), r.get("title"))
-        if k not in canonical:  # first row wins, as in the 211 merge
+        if k not in canonical:
             canonical[k] = _canon_norm(r)
         if r.get("by") == "pipeline/sources.py kip":
             kip_six.add(r.get("title"))

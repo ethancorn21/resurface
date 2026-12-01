@@ -21,15 +21,12 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import aw  # noqa: E402
 import plan_fit  # noqa: E402
 
-# The frozen rule, docs/gate.md section 2 (all values ground metres). Chosen on the dev documents only
-# (section 5) and committed before the gate ever saw the held-out set (section 1); changing them on
-# held-out evidence would void the registration.
-N_MIN = 3          # fewer anchors: the statistics are noise (production asks the model for >= 4)
-RHO2_MIN = 1.0     # m^2: below this the anchors have no radial spread and the pattern statistics are undefined
-MED_MAX = 45.0     # a 60 m move and any cross-site placement sit far above the worst true fit
-SLOPE_MAX = 0.145  # a 10 degree turn adds 2*sin(5 deg) = 0.1745 per metre of radius; this sits ~20% below
-SLOPE_PATTERN = 0.11  # with the inner/outer clause below, catches the 15% scale whose slope is attenuated at n = 3-6
-IO_MIN = -10.0     # the radial gradient a true fit does not have: inner-half residuals smaller than outer-half's
+N_MIN = 3
+RHO2_MIN = 1.0
+MED_MAX = 45.0
+SLOPE_MAX = 0.145
+SLOPE_PATTERN = 0.11
+IO_MIN = -10.0
 
 ACCEPT = "accept"
 REJECT = "reject"
@@ -46,7 +43,7 @@ def placement(pairs, transform=None):
         raise ValueError("pairs: rows of [u, v, lon, lat]")
     w = p[:, 0] - 1j * p[:, 1]
     xy = np.array([aw.to_merc(lon, lat) for lon, lat in p[:, 2:4]])
-    z = xy[:, 0] + 1j * xy[:, 1]  # the recorded anchor ground points, in Mercator metres
+    z = xy[:, 0] + 1j * xy[:, 1]
     k = aw.ground_scale(float(p[:, 3].mean()))
     if transform is None:
         a, b = plan_fit.similarity(pairs)[:2]

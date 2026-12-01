@@ -64,7 +64,6 @@ class Site:
         self.img_size = Image.open(os.path.join(self.dir, "plate_scan.jpg")).size
         Wp, Hp = self.img_size
         self.c0 = np.array([Wp / 2.0, Hp / 2.0])
-        # hand fit, re-expressed about the plate-image centre
         a = p["fit"]["affine"]
         M = np.array([[a[0], a[1]], [a[2], a[3]]])
         u0, v0 = p["fit"]["u0v0"]
@@ -76,7 +75,6 @@ class Site:
         self.tol_m = max(15.0, 0.02 * self.diag_m)
         self.hand_u0v0 = (u0, v0)
 
-    # plate px -> ground metres
     def to_ground(self, uv, M, t):
         d = np.stack([uv[:, 0] - self.c0[0], -(uv[:, 1] - self.c0[1])], 1)
         return d @ M.T + t
@@ -100,7 +98,7 @@ class Site:
     def contrast(self, P, N, M, t):
         """Per-point ridge contrast (fit_plate's definition) for plate points P with plate-px normals N."""
         en = self.to_ground(P, M, t)
-        n = np.stack([N[:, 0], -N[:, 1]], 1) @ np.linalg.inv(M)  # normals transform by M^-T
+        n = np.stack([N[:, 0], -N[:, 1]], 1) @ np.linalg.inv(M)
         n /= np.linalg.norm(n, axis=1, keepdims=True)
         on = self.relief_at(en)
         a = self.relief_at(en + n * self.side_m)
@@ -139,13 +137,11 @@ def hand_template(S):
     return P, N, np.ones(len(P))
 
 
-# ---------------------------------------------------------------- coarse search: FFT over all shifts
-
-K_BINS = 8          # normal-direction bins for the per-direction contrast images (22.5 deg)
-CELL_M = 4.0        # coarse grid cell
+K_BINS = 8
+CELL_M = 4.0
 ROT_STEP = math.radians(2.0)
 LOGS_STEP = 0.04
-NEG_FLOOR = -0.2    # contrast below this counts as this (junk lines in stream channels must not dominate)
+NEG_FLOOR = -0.2
 
 
 def objective_values(c):
@@ -289,7 +285,7 @@ def fit_site(S, P, N, w, seeds, n_refine=8, log=print):
     H0, W0 = C.shape
     ii = np.arange(H0); ii = np.where(ii > H0 // 2, ii - H0, ii)
     jj = np.arange(W0); jj = np.where(jj > W0 // 2, jj - W0, jj)
-    dE = jj * C.g  # plate centre east of ref
+    dE = jj * C.g
     dN = -ii * C.g
     t0 = time.time()
     from scipy.ndimage import maximum_filter
@@ -329,7 +325,7 @@ def fit_site(S, P, N, w, seeds, n_refine=8, log=print):
             r = refine(S, P, N, c[1], c[2], c[3])
             if best is None or r[0] > best[0]:
                 best = r + (c[0],)
-        if best is None:  # no valid placement anywhere in the window: record a non-fit at the seed
+        if best is None:
             best = (-9.0, x["s"], x["rot"], x["t"], -9.0)
         v, s, rot, t, coarse_v = best
         out.append(dict(seed=x, obj=v, coarse_obj=coarse_v, s=s, rot=rot, t=t, top_coarse=[(c[0], c[1], math.degrees(c[2]), c[3].tolist()) for c in keep]))
@@ -345,8 +341,6 @@ def evaluate(S, P, N, r, null_cache):
     if key not in null_cache:
         null_cache[key] = S.null(P, N, r["s"], n=1000)
     nl = null_cache[key]
-    # too few valid random placements (newark: 42% of the box is masked, the plate fills most of it):
-    # the null is undefined and criterion 3 cannot pass
     p99 = float(np.percentile(nl, 99)) if len(nl) >= 100 else float("nan")
     ok = (rms <= S.tol_m, abs(drot) <= 2.0, bool(med > p99))
     return dict(corner_rms_m=round(rms, 1), drot_deg=round(drot, 2), scale_ratio=round(r["s"] / S.hand_s, 4),

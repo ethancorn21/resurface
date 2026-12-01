@@ -26,8 +26,8 @@ import numpy as np
 from scipy import fft as sfft
 from scipy.ndimage import gaussian_filter, maximum_filter, distance_transform_edt
 
-DIAMS_FINE = [8.0, 11.0, 15.0, 20.0, 27.0]  # run at the tile's pixel size
-DIAMS_COARSE = [36.0, 48.0, 64.0]           # run at twice the pixel size
+DIAMS_FINE = [8.0, 11.0, 15.0, 20.0, 27.0]
+DIAMS_COARSE = [36.0, 48.0, 64.0]
 MIN_SCORE_M = 0.12
 
 
@@ -76,7 +76,7 @@ def scores(z, valid, px_m, diams):
     v = valid.astype(np.float32)
     g = gaussian_filter(np.nan_to_num(zf), 6) / np.maximum(gaussian_filter(v, 6), 1e-3)
     zf = np.where(valid, z, g).astype(np.float32)
-    zf = zf - np.float32(np.mean(zf))  # numerical headroom for float32 FFTs
+    zf = zf - np.float32(np.mean(zf))
     kmax = 2 * int(math.ceil(1.6 * max(diams) / 2 / px_m + 2)) + 1
     cz = FFTCorr(zf, kmax)
     Fv = sfft.rfft2(v, cz.P, workers=-1)
@@ -119,7 +119,6 @@ def detect(z, valid, px_m, core=None, min_score=MIN_SCORE_M):
                     continue
                 peaks.append({"row": float(R0), "col": float(C0), "D": s["D"], "score": float(sc[r, c]),
                               "h_scale": float(s["h"][r, c]), "slope_scale": float(s["slope"][r, c])})
-    # one peak per mound: strongest first, suppress weaker peaks within half the stronger one's diameter
     peaks.sort(key=lambda p: -p["score"])
     kept, cell = [], 40.0 / px_m
     grid = {}
@@ -154,13 +153,12 @@ def measure(z, valid, px_m, peaks, dist_modern=None):
     for p in peaks:
         r0, c0 = p["row"], p["col"]
         rmax = max(1.6 * p["D"], 20.0)
-        steps = np.arange(0, rmax + px_m, px_m / 2)  # metres
+        steps = np.arange(0, rmax + px_m, px_m / 2)
         rr = r0 - np.outer(np.sin(th), steps) / px_m
         cc = c0 + np.outer(np.cos(th), steps) / px_m
         ri, ci = np.clip(np.rint(rr).astype(int), 0, H - 1), np.clip(np.rint(cc).astype(int), 0, W - 1)
         prof = z[ri, ci].astype(np.float64)
         ok = valid[ri, ci]
-        # base ring: 1.1-1.6 x D/2 (the detector's ring), plane fit by least squares
         bmask = (steps >= 0.55 * p["D"]) & (steps <= 0.8 * p["D"])
         X = np.cos(th)[:, None] * steps[None, :]
         Y = np.sin(th)[:, None] * steps[None, :]
@@ -183,14 +181,12 @@ def measure(z, valid, px_m, peaks, dist_modern=None):
         if not h > 0:
             p["skip"] = "not raised"
             continue
-        # half-height radius per direction: first step where the profile falls below h/2
         below = rel < h / 2
         below[:, 0] = False
         first = np.where(below.any(1), below.argmax(1), len(steps) - 1)
         rad = steps[first]
         p["diam_m"] = round(float(2 * np.median(rad)), 1)
         p["round"] = round(float(rad.min() / max(rad.max(), px_m)), 2)
-        # blob moments and flatness on the grid, inside 1.6 x median radius
         R = int(math.ceil(1.6 * max(np.median(rad), px_m) / px_m)) + 1
         r_lo, r_hi = int(max(0, round(r0) - R)), int(min(H, round(r0) + R + 1))
         c_lo, c_hi = int(max(0, round(c0) - R)), int(min(W, round(c0) + R + 1))

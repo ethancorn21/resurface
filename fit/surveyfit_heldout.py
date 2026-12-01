@@ -51,11 +51,9 @@ GOLDEN = os.path.join(ROOT, "tests", "golden", "hand_fit_docs.sha256")
 HOLDOUT = os.path.join(ROOT, "data", "surveyfit", "heldout")
 RESULTS = os.path.join(HOLDOUT, "results.json")
 LOCK = os.path.join(HOLDOUT, "runner.pid")
-METHOD_COMMIT = "737508d"   # fit/surveyfit.py as registered in the protocol
-AERIAL_DOC = "camp-d-attila-q18749222.c_6a912845c1e1aa28"   # the only held-out site with an aerial
+METHOD_COMMIT = "737508d"
+AERIAL_DOC = "camp-d-attila-q18749222.c_6a912845c1e1aa28"
 
-# The 21 held-out documents - exactly the list registered in the 302b section of
-# docs/site_flow.md (the 20 golden hand fits plus the lead's 21st).
 DOCS_302B = [
     "arbor-low-q630312.earthworkenglan01allcgoog_n0597_1",
     "avebury-q661855.earthworkenglan01allcgoog_n0581_1",
@@ -80,8 +78,6 @@ DOCS_302B = [
     "whitley-castle-q7996561.c_802bb5ba395d4d29",
 ]
 
-
-# ---------------------------------------------------------------- the held-out set
 
 def golden_docs():
     """The hand-fit document ids pinned in the golden file, in file order (path -> stem)."""
@@ -125,12 +121,10 @@ def precheck(ids):
         if sha != pins.get(doc):
             raise SystemExit("held-out document %s no longer matches its golden sha256: the truth set is void" % doc)
         site, plan = doc.split(".", 1)
-        propose._site(site)          # raises if the site is not in the catalog
-        propose._plans_row(plan, site)  # raises if the plan row does not resolve
+        propose._site(site)
+        propose._plans_row(plan, site)
     print("precheck: 21 held-out documents verified (21 pinned in the golden file, no auto flags)")
 
-
-# ---------------------------------------------------------------- checkpoint
 
 def _json_default(o):
     if isinstance(o, (np.integer,)):
@@ -156,7 +150,7 @@ def save_results(res):
     os.makedirs(HOLDOUT, exist_ok=True)
     tmp = RESULTS + ".tmp"
     json.dump(res, open(tmp, "w"), indent=1, default=_json_default)
-    os.replace(tmp, RESULTS)   # atomic: a cut session never sees a half-written checkpoint
+    os.replace(tmp, RESULTS)
 
 
 def _key(doc, ground):
@@ -164,8 +158,6 @@ def _key(doc, ground):
     ' (aerial)' for the aerial (camp-d-attila only)."""
     return doc if ground == "sheet" else doc + " (aerial)"
 
-
-# ---------------------------------------------------------------- the evaluator
 
 def corner_metrics(a_h, b_h, a_m, b_m, w, h, lat0):
     """The protocol's corner-error metric (identical to the 302b one): both similarities are
@@ -236,8 +228,6 @@ def measure(root, doc, at, reruns, ground):
         "seconds": r["seconds"],
     }
 
-
-# ---------------------------------------------------------------- the one-shot run
 
 def pairs():
     """The (document, ground) pairs in protocol order: every doc against its sheet; the
@@ -315,8 +305,6 @@ def run(argv):
             pass
     return 0
 
-
-# ---------------------------------------------------------------- the table
 
 def _f(x, dp):
     return "—" if x is None else ("%.*f" % (dp, x))

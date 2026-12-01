@@ -1,22 +1,3 @@
-// Task 306a - headless visual audit of the 23 agent fits that are ON the map.
-//
-// For each A-group doc (the overlay is built in web/data/sites/<site>/depictions.json, fit.doc ==
-// the doc id) the site is opened the visitor's way (select -> the doc's depiction selected ->
-// ground layer), and a 1440x900 screenshot is taken over the aerial photograph, plus a second
-// over the prebuilt LiDAR relief (web/data/sites/<site>/relief.jpg) where the site has one
-// (shotwick is aerial-only). The [audit] line per shot reports the stored fit statistics
-// (resid_m, m_per_px, rot_deg from depictions.json) and the page's own confirmation (the
-// [eval] line) that the doc's depiction layer is the active one on screen.
-//
-// GET only, against server/serve.py --port 0 (the OS picks an ephemeral port): safe for
-// parallel checkouts. Screenshots land in docs/site_flow/agent_fits/<site>_<plan>.png
-// (aerial) and ..._<plan>_relief.png.
-//
-//   node tools/audit_306a.mjs                     # all 23 docs, 12 sites
-//   node tools/audit_306a.mjs <site> [site ...]   # one or more sites
-//
-// Run from the project root with .venv present (the server starts with .venv/bin/python so its
-// optional relief-tile import resolves; the audit itself only needs GETs).
 import { spawn } from 'node:child_process';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { mkdirSync, readFileSync, existsSync } from 'node:fs';
@@ -29,9 +10,6 @@ const SITES = [
 ];
 const outDir = 'docs/site_flow/agent_fits';
 
-// Open the site the visitor's way and confirm the doc's depiction is the active one.
-// select() forces ground 'imagery' and depMode 'ink' (the visitor's default view: the drawing
-// in ink lines over the aerial); we then pick the doc's depiction file and the ground wanted.
 const iife = (ground, site, file) => `(async () => {
   const sleep = ms => new Promise(r => setTimeout(r, ms));
   let s = null;
@@ -82,7 +60,6 @@ const main = async () => {
   const sites = process.argv.slice(2).length ? process.argv.slice(2) : SITES;
   mkdirSync(outDir, { recursive: true });
 
-  // one server for the whole run; the OS picks a free port
   const server = spawn('.venv/bin/python', ['server/serve.py', '--port', '0'], { stdio: ['ignore', 'pipe', 'pipe'] });
   let buf = '';
   let port = await new Promise((resolve, reject) => {

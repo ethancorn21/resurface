@@ -117,8 +117,6 @@ def sheet(sid, pid, crop=None):
     S.paste(r, (c.width + 10, 0))
     path = os.path.join(OUT, f"fit_{sid}_{pid}.jpg")
     S.save(path, quality=85)
-    # read positions off the grid labels, never off the sheet's own pixels: the plan is drawn at `sc`, the ground at `rs`
-    # (2026-10-10: Castle Rising saved with on-sheet pixels came out 1.21x too small and shifted)
     print(path, "plan size", im.size, "ground size", Image.open(ground(sid)).size,
           f"| sheet scale: plan {sc:.3f}, ground {rs:.3f} (plan px = (sheet x / {sc:.3f}) + {x0})")
 
@@ -178,7 +176,6 @@ def check(sid, pid):
     X1, Y0 = aw.to_merc(lon1, lat0)
     px = lambda lon, lat: ((aw.to_merc(lon, lat)[0] - X0) / (X1 - X0) * W, (Y1 - aw.to_merc(lon, lat)[1]) / (Y1 - Y0) * H)
     ink = Image.open(os.path.join(ROOT, "web", "data", "sites", sid, e["ink"])).convert("RGBA")
-    # perspective-map the overlay's 4 corners onto relief px (exact for similarity, axis-aligned for views)
     dst = [px(*c) for c in e["corners"]]
     import numpy as np
     src = [(0, 0), (ink.width, 0), (ink.width, ink.height), (0, ink.height)]

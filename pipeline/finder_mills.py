@@ -58,7 +58,7 @@ def tiger_lines(county):
                 A, B = (round(a[0], 6), round(a[1], 6)), (round(b[0], 6), round(b[1], 6))
                 key = (A, B) if A < B else (B, A)
                 edges[key] = edges.get(key, 0) + 1
-    return [(k, n) for k, n in edges.items()]  # n = 1: county outline, 2: between townships
+    return [(k, n) for k, n in edges.items()]
 
 
 def sample_lines(edges, step_m=100.0):
@@ -124,7 +124,6 @@ def georef(county):
     P, outer = sample_lines(edges)
     fr = Frame(P[:, 0].mean(), P[:, 1].mean())
     X, Y = fr.fwd(P[:, 0], P[:, 1])
-    # corners of the TIGER outline for the seed (extremes along the diagonals in the local frame)
     o = outer
     corner = {"nw": np.argmax(Y[o] - X[o]), "ne": np.argmax(Y[o] + X[o]), "se": np.argmax(-Y[o] + X[o]),
               "sw": np.argmax(-Y[o] - X[o])}
@@ -166,8 +165,7 @@ def georef(county):
     u, v = D @ p2[:6], D @ p2[6:]
     ok = (u >= 0) & (u < W - 1) & (v >= 0) & (v < H - 1)
     dd = ndi.map_coordinates(dist, [v[ok], u[ok]], order=1)
-    # map scale: metres per pixel from the affine part
-    J = np.array([[p2[1], p2[2]], [p2[7], p2[8]]])  # px per km
+    J = np.array([[p2[1], p2[2]], [p2[7], p2[8]]])
     m_per_px = 1000 / math.sqrt(abs(np.linalg.det(J)))
     res = {"county": county, "page": os.path.relpath(path, ROOT), "frame": [fr.lon0, fr.lat0], "order": 2,
            "pu": p2[:6].tolist(), "pv": p2[6:].tolist(), "m_per_px": round(m_per_px, 1),
@@ -196,7 +194,6 @@ class Georef:
         self.g = g
         self.fr = Frame(*g["frame"])
         self.pu, self.pv = np.array(g["pu"]), np.array(g["pv"])
-        # inverse: fit px -> km with a 3rd-order polynomial on a dense grid of the forward model
         gx, gy = np.meshgrid(np.linspace(-45, 45, 91), np.linspace(-35, 35, 71))
         gx, gy = gx.ravel(), gy.ravel()
         D = design(gx, gy, 2)
@@ -234,7 +231,6 @@ def components(county):
         filled = ndi.binary_fill_holes(m)
         hole = (filled.sum() - area) / max(filled.sum(), 1)
         rows, cols = np.nonzero(m)
-        # triangle test: width grows from top to bottom (apex up)
         top, bot = m[: max(1, h // 3)].sum(1).mean(), m[-max(1, h // 3):].sum(1).mean()
         out.append({"id": i, "x": float(sl[1].start + cols.mean()), "y": float(sl[0].start + rows.mean()),
                     "w": w, "h": h, "area": area, "fill": round(fill, 2), "hole": round(float(hole), 2),
@@ -256,7 +252,7 @@ def classify(cs):
         elif c["fill"] < 0.35 and c["w"] >= 1.5 * c["h"] and c["h"] <= 0.8 * hmed:
             c["type"], c["n"] = "burial", 1
         elif max(c["w"], c["h"]) >= 3 * hmed:
-            c["type"], c["n"] = "enclosure", 1  # big red plan of a work (outline with merged lines)
+            c["type"], c["n"] = "enclosure", 1
         else:
             c["type"], c["n"] = "other", 1
     return cs, a1
@@ -268,8 +264,6 @@ def extract(county):
     cs, a1 = classify(cs)
     m_px = gr.g["m_per_px"]
     ev = os.path.join(MD, f"{county}_known_eval.json")
-    # error radius per symbol type, from the known-site check (evaluate): enclosure plans are drawn enlarged and
-    # pushed aside (max error seen), triangles are placed closer (only two checked, so a wide margin)
     summ = json.load(open(ev))["summary"] if os.path.exists(ev) else {"enclosure_max_m": 1600, "mound_symbols_m": [500]}
     r_encl = int(math.ceil(summ["enclosure_max_m"] / 100.0) * 100)
     r_mound = max(750, int(math.ceil(1.5 * max(summ["mound_symbols_m"]) / 50.0) * 50))

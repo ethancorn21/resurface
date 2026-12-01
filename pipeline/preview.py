@@ -41,7 +41,7 @@ def preview(site, out_dir, n=1000):
     im = Image.fromarray(duotone(img).astype(np.uint8)).convert("RGB")
     d = ImageDraw.Draw(im)
     half = box / 2
-    for m in range(-int(half // 500) * 500, int(half) + 1, 500):  # grid lines every 500 m
+    for m in range(-int(half // 500) * 500, int(half) + 1, 500):
         c = n / 2 + m / px
         d.line([(c, 0), (c, n)], fill=(206, 46, 78) if m == 0 else (206, 120, 130), width=1)
         d.line([(0, n - c), (n, n - c)], fill=(206, 46, 78) if m == 0 else (206, 120, 130), width=1)

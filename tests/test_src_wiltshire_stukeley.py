@@ -35,14 +35,11 @@ import commons  # noqa: E402  pipeline/commons.py (info/year_of/keep; info is mo
 import evidence  # noqa: E402  fit/evidence.py (the offline check over the staged rows)
 import src_wiltshire_stukeley as src  # noqa: E402  fit/src_wiltshire_stukeley.py, the module under test
 
-FILES_B_REAL = src.FILES_B  # the real staging file, snapshotted before any test monkeypatches src.FILES_B
+FILES_B_REAL = src.FILES_B
 
 GOLDEN = os.path.join(ROOT, "tests", "golden", "src_wiltshire_stukeley_sample.json")
 PETRIE_TITLE = "File:47 of 'Stonehenge- plans, descriptions and theories' (11135894643).jpg"
 
-# The three live-verified rows, verbatim from the 2026-10-12/13 live check (session 2): the
-# dump date as Commons carries it (Houghton already '1743', the Dessin '1722', kitscoty none),
-# the description as info() stores it, and the live sizes the STAGED table pins.
 FAKE_META = {
     "File:Houghton Arc 855.214 - Stukely, the Druid temple of Abury.jpg": {
         "url": "https://example.org/houghton", "w": 2269, "h": 1362, "mime": "image/jpeg",
@@ -113,7 +110,7 @@ def test_stage_offline(tmp_path, monkeypatch, capsys):
     monkeypatch.setattr(src, "FILES_B", str(tmp_path / "files_b.jsonl"))
     monkeypatch.setattr(src, "CLASSIFIED_B", str(tmp_path / "classified_b.jsonl"))
     point, files_pre, _ = _merge_states(tmp_path, monkeypatch)
-    point(files_pre)  # the pre-merge state: the staged rows are not in the canonical file yet
+    point(files_pre)
     src.stage()
     out = capsys.readouterr().out
     assert "staged: 3 new pictures" in out and "book: 2 new plan rows" in out, out
@@ -124,19 +121,19 @@ def test_stage_offline(tmp_path, monkeypatch, capsys):
         ("avebury-q661855", 1743), ("stonehenge-q39671", 1722), ("kit-s-coty-house-q4222497", 1722),
         ("stonehenge-q39671", 1740), ("stonehenge-q39671", 1740)]
     for r in files:
-        if r.get("book") == src.KEY:  # the book rows: no Commons dump date, just the work's year
+        if r.get("book") == src.KEY:
             assert "date" not in r and r["page_type"] == "plate_site_plan" and r["wd_plan"] is False
             assert r["evidence"]["kind"] == "caption_coords" and r["evidence"]["dist_m"] == 0.0
             assert r["evidence"]["list_entry"].startswith((r["plate"] + "|"))
-            assert r["evidence"]["list_entry"] in src.STUKLEY_PLATES  # the entry is the evidence
+            assert r["evidence"]["list_entry"] in src.STUKLEY_PLATES
         elif "Stukelykitscoty" in r["title"]:
-            assert r["date"] == "1722" and r["date_commons"] == ""  # the only override
+            assert r["date"] == "1722" and r["date_commons"] == ""
         else:
             assert r["date"] in ("1743", "1722") and "date_commons" not in r
         assert r["evidence"]["kind"] == "caption_coords" and r["evidence"]["dist_m"] == 0.0
     assert {(r["site"], r["title"]) for r in cls} == {(r["site"], r["title"]) for r in files}
-    assert [r["p_plan"] for r in cls] == [1.0, 0.0, 0.0, 1.0, 1.0]  # the Avebury plan, two views, two book plans
-    src.stage()  # a second run: an idempotent no-op
+    assert [r["p_plan"] for r in cls] == [1.0, 0.0, 0.0, 1.0, 1.0]
+    src.stage()
     out = capsys.readouterr().out
     assert "staged: 0 new pictures" in out and "book: 0 new plan rows" in out, out
     assert len(src._load(src.FILES_B)) == 5 and len(src._load(src.CLASSIFIED_B)) == 5
@@ -155,9 +152,9 @@ def test_canonical_title_clash_fails_loud(tmp_path, monkeypatch):
     monkeypatch.setattr(src, "CLASSIFIED_B", str(tmp_path / "classified_b.jsonl"))
     point, files_pre, _ = _merge_states(tmp_path, monkeypatch)
     point(files_pre)
-    monkeypatch.setattr(commons, "info", lambda titles: {})  # the clash fires before any meta use
+    monkeypatch.setattr(commons, "info", lambda titles: {})
     monkeypatch.setattr(src, "STAGED", [(PETRIE_TITLE, "avebury-q661855", "Abury", "1743",
-                                         "rogue", "view", 2245, 2852)] + src.STAGED[1:])  # setitem is dicts only
+                                         "rogue", "view", 2245, 2852)] + src.STAGED[1:])
     with pytest.raises(SystemExit, match="canonical files.jsonl"):
         src.stage()
     assert not os.path.exists(src.FILES_B) and not os.path.exists(src.CLASSIFIED_B)
@@ -194,7 +191,6 @@ def test_check_staged_three_states(tmp_path, monkeypatch, capsys):
     staged = src._load(src.FILES_B)
     evidence_line = f"evidence: {len(staged)} rows, {len(staged)} pass, 0 fail, 0 no-tie"
 
-    # (a) pre-merge: the staged rows are not in the canonical file yet
     point(files_pre)
     code = src.check_staged()
     out = capsys.readouterr().out
@@ -202,7 +198,6 @@ def test_check_staged_three_states(tmp_path, monkeypatch, capsys):
     assert "join:" not in out, out
     assert evidence_line in out, out
 
-    # (b) the 211 merge ran: every staged row is in the canonical file with identical content
     point(files_pre + staged_lines)
     code = src.check_staged()
     out = capsys.readouterr().out
@@ -210,8 +205,6 @@ def test_check_staged_three_states(tmp_path, monkeypatch, capsys):
     assert "join:" not in out, out
     assert evidence_line in out, out
 
-    # (c) the same (site, title) key held by a DIFFERENT row: the pre-merge conflict protection
-    # still fires
     victim = staged[0]
     k = (victim["site"], victim["title"])
     other = dict(victim, name="a different row holds this key")
@@ -243,20 +236,17 @@ def test_stage_offline_three_states(tmp_path, monkeypatch, capsys):
         out = capsys.readouterr().out
         assert "staged: 0 new pictures" in out and "book: 0 new plan rows" in out, out
 
-    # (a) pre-merge: the staged rows are not in the canonical file yet
     point(files_pre)
     before = open(src.FILES_B, encoding="utf-8").read()
     src.stage()
     no_op()
     assert open(src.FILES_B, encoding="utf-8").read() == before
 
-    # (b) the 211 merge ran: every staged row is in the canonical file with identical content
     point(files_pre + staged_lines)
     src.stage()
     no_op()
     assert open(src.FILES_B, encoding="utf-8").read() == before
 
-    # (c) the first staged key (the Houghton Avebury plan) held by a different row: refused, nothing written
     victim = staged[0]
     k = (victim["site"], victim["title"])
     other = dict(victim, name="a different row holds this key")
@@ -268,7 +258,6 @@ def test_stage_offline_three_states(tmp_path, monkeypatch, capsys):
     assert victim["title"] in str(exc.value) and "different row holds the key" in str(exc.value), str(exc.value)
     assert open(src.FILES_B, encoding="utf-8").read() == before
 
-    # (d) a book key (TAB. XI) held by a different row: the Commons leg is a no-op, the book leg refuses
     book = [r for r in staged if r.get("book") == src.KEY][0]
     bk = (book["site"], book["title"])
     bother = dict(book, name="a different row holds this key")
@@ -306,16 +295,16 @@ def test_register_adds_the_book_entry_and_touches_nothing_else(monkeypatch):
     (the 213/civitates hand-list pattern - pipeline/books_lists.py is owned by 217, so the
     injection is in-process, not a file edit). The BOOKS entry is managed with setitem so the
     teardown removes it (a bare assignment would leak the mutation across tests)."""
-    monkeypatch.setitem(books.BOOKS, src.KEY, None)  # a clean baseline, removed again by the teardown
+    monkeypatch.setitem(books.BOOKS, src.KEY, None)
     pages_before, texts_before, fetch_before = books_ia.pages, books_ia.page_texts, books.fetch_triage
     src.register()
-    src.register()  # idempotent
+    src.register()
     assert books.BOOKS[src.KEY] == dict(ia=src.IA, region=src.REGION, year=src.YEAR,
                                         cite=src.CITE, why=src.WHY)
     assert books_ia.pages is pages_before and books_ia.page_texts is texts_before \
         and books.fetch_triage is fetch_before
     import books_lists
-    assert books_lists.PLATES[src.IA] == src.STUKLEY_PLATES  # the hand list is injected in-process
+    assert books_lists.PLATES[src.IA] == src.STUKLEY_PLATES
 
 
 def test_book_rows_staged_in_files_b():
@@ -334,7 +323,7 @@ def test_book_rows_staged_in_files_b():
     for x in src._load(src.FILES_CANONICAL):
         if x.get("title"):
             k = (x.get("site"), x.get("title"))
-            if k not in canonical:  # first row wins, as in the 211 merge
+            if k not in canonical:
                 canonical[k] = src._canon_norm(x)
             canonical_titles.add(x["title"])
     for r in book:

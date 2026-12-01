@@ -68,8 +68,8 @@ def crop_size(site):
     return int(size), int(size)
 
 
-CLIP_M = 0.8    # one fixed contrast for every crop (validation and batch): per-crop auto contrast could
-VAL_SIZE = 800  # leak the answer, e.g. a site with tall mounds gets a different stretch than flat farmland
+CLIP_M = 0.8
+VAL_SIZE = 800
 DEMS = os.path.join(RAW, "dem")
 
 
@@ -112,13 +112,11 @@ def label_dir():
     return os.path.join(RAW, "triage", llm.MODEL + "-" + PROMPT_VERSION)
 
 
-SERVERS = ["http://127.0.0.1:18080/v1/chat/completions",   # vLLM on the 3090 Ti
-           "http://127.0.0.1:18081/v1/chat/completions"]   # second Qwen server on the 3090 (1 image/request)
+SERVERS = ["http://127.0.0.1:18080/v1/chat/completions",
+           "http://127.0.0.1:18081/v1/chat/completions"]
 
 
-QWEN_ENABLED = False  # 2026-10-10: the Qwen servers belong to Ethan's coding agents; our load slowed them, so
-                     # the lead closed the tunnels. Only labels already cached (the validation run) are read.
-
+QWEN_ENABLED = False
 
 def classify(cid, meta, url=None):
     import llm
@@ -128,7 +126,7 @@ def classify(cid, meta, url=None):
     crop = {k: meta.get(k) for k in ("lon", "lat", "w_m", "h_m", "px_m", "clip_m")}
     if os.path.exists(p):
         old = json.load(open(p))
-        if old.get("crop") == crop:  # a label is reused only for the very same picture
+        if old.get("crop") == crop:
             return old
     if not QWEN_ENABLED:
         return {"id": cid, "label": None, "error": "qwen disabled"}
@@ -161,7 +159,7 @@ def run(items, per_server=4):
         if i % 20 == 0:
             print(f"  crop {i + 1}/{len(items)} {cid}", flush=True)
     ids = [c for c, *_ in items]
-    if not QWEN_ENABLED:  # cached labels only, no requests
+    if not QWEN_ENABLED:
         return {c: classify(c, metas[c]) for c in ids}
     up = [u for u in SERVERS if _alive(u)]
     if not up:
@@ -180,27 +178,23 @@ def _alive(url):
         return False
 
 
-# ---------------------------------------------------------------- validation set
-
-KNOWN_POSITIVES = [  # standing works with a catalog point; each crop is still eyeballed (handcheck file)
-    "Q968802",   # Serpent Mound
-    "Q280444",   # Monks Mound (Cahokia)
-    "Q964745",   # Poverty Point
-    "Q4533107",  # Etowah Indian Mounds
-    "Q1320821",  # Moundville
-    "Q5470727",  # Fort Ancient
-    "Q5597781",  # Grave Creek Mound
-    "Q34827561",  # Miamisburg Mound
+KNOWN_POSITIVES = [
+    "Q968802",
+    "Q280444",
+    "Q964745",
+    "Q4533107",
+    "Q1320821",
+    "Q5470727",
+    "Q5597781",
+    "Q34827561",
 ]
-EXTRA_POSITIVES = os.path.join(OUT, "triage_extra_positives.json")  # more QIDs, picked from the catalog by eye
-HANDCHECK = os.path.join(OUT, "triage_handcheck.json")  # {crop id: {"agrees": bool, "note": str}} by eye
+EXTRA_POSITIVES = os.path.join(OUT, "triage_extra_positives.json")
+HANDCHECK = os.path.join(OUT, "triage_handcheck.json")
 CLEF_STATE = ("A LiDAR local-relief image: bare-earth elevation minus a smoothed copy, so ground higher than its "
               "surroundings is light and lower ground is dark. {w} x {h} m, 1 m per pixel, north up.")
 CLEF_QUESTIONS = {
-    # v1: the lead's question, asked first and unchanged
     "v1": {"earthwork": {"type": "noul", "instructions":
                          "Does this image show an ancient earthwork (a geometric enclosure wall or a burial mound)?"}},
-    # v2: asked after seeing v1's results on the validation set, so its validation numbers are optimistic
     "v2": {"earthwork": {"type": "noul", "instructions":
                          "Is there an ancient earthwork near the centre of this image: a round or flat-topped mound, "
                          "or an earthen wall forming a circle, square or enclosure? Roads, railways, field edges, "
@@ -385,8 +379,6 @@ def validate(n_neg=35):
 
     allm = metrics(rows)
     checked = [r for r in rows if r["hand_agrees"] is not False]
-    # truth = what the picture shows by eye: a known-site crop whose work is not in the middle third counts as
-    # a negative (that is the case the triage exists to catch: a point that misses the work)
     seen = [dict(r, label="negative" if r["label"] == "positive" and r["hand_agrees"] is False else r["label"])
             for r in rows]
     out = {"model": label_dir().rsplit("/", 1)[-1], "clip_m": CLIP_M, "size_m": VAL_SIZE, "px_m": 1.0,
@@ -434,7 +426,7 @@ def batch(n=150):
     print("scored", sum(s["id"] in cl for s in top), "of", len(top))
 
 
-BATCH_HAND = os.path.join(OUT, "triage_batch_handcheck.json")  # {id: {"visible": true|false|null, "note": str}}
+BATCH_HAND = os.path.join(OUT, "triage_batch_handcheck.json")
 
 
 def blind_sheets(ids, name, per=12, cols=4, thumb=450):
@@ -477,7 +469,7 @@ def score_batch():
         for r in rows:
             f.write(json.dumps(r, ensure_ascii=False) + "\n")
     cur = {x["id"]: x for x in load_sites()}
-    for r in rows:  # entries re-tagged or dropped by catalog fixes made after this batch ran
+    for r in rows:
         x = cur.get(r["id"])
         r["catalog_now"] = "dropped" if x is None else ("military_earthwork" if x["kind"] == "military_earthwork" else None)
         if r["catalog_now"] is None:
@@ -536,7 +528,6 @@ def sheet(which, per=20, thumb=380):
                 im = Image.open(p).convert("RGB")
                 im.thumbnail((thumb - 6, thumb - 6))
                 sh.paste(im, (x + 3, y + 3))
-                # middle third outlined (on the sheet only, never on the model's input)
                 w3, h3 = im.width / 3, im.height / 3
                 d.rectangle([x + 3 + w3, y + 3 + h3, x + 3 + 2 * w3, y + 3 + 2 * h3], outline=(255, 0, 0))
             d.text((x + 4, y + thumb), f"{k + i}: {cid[:44]}", fill="black")
@@ -555,7 +546,7 @@ if __name__ == "__main__":
         batch(int(sys.argv[2]) if len(sys.argv) > 2 else 150)
     elif cmd == "sheet":
         sheet(sys.argv[2])
-    elif cmd == "blind":  # blind sheets of the batch crops
+    elif cmd == "blind":
         ids = [json.loads(l)["id"] for l in open(os.path.join(OUT, "triage.jsonl"))]
         print("\n".join(blind_sheets(ids, "batch_blind")))
     elif cmd == "score_batch":

@@ -1,44 +1,7 @@
-// Task 306d - headless visual audit of the 18 UK ORPHAN agent fits (sites a-l): in the store,
-// but neither built as an overlay nor referenced by any review item, so a visitor sees them
-// not at all. Rendered the way the page would if it ever showed them: the fit tool over the
-// aerial photograph, and over the LiDAR relief (all 18 sites have a relief.jpg), with the
-// doc's stored pairs placed and refitted.
-//
-// Per doc (the parent's recipe, the review-tab flow from web/review.js rvStartFitAt):
-//   select(site) -> setGround('imagery'|'relief', site) -> startFit(site) ->
-//   openPlan(rvResolveRow(site, cand)) with the DOC's own stored pairs, then refit() - which
-//   draws the fitted plate as the map layer 'fit-prev' and shows the residuals in the pane.
-// Orphans have no review item, so there is no item's candidate to compare against: the row is
-// synthesized from the doc's own fields (rvResolveRow's fall-through), and the shot is exactly
-// the document.
-//
-// One 307 trap, neutralised in the IIFE (web/*.js is agent a's territory, so the fix lives
-// here): the fit queue (web/fit_queue.json + fitkit.js) pre-places a machine candidate (5
-// anchor pairs) whenever a queue entry proposes the same site's plan, which would blend with
-// the doc's pairs in the least squares and make the preview (and the fithint) show the blend,
-// not the document. The IIFE empties FQ.entries before openPlan (fitkit's _fkActivate falls
-// open when no entry matches) so the shot is the doc's own placement; the [eval] line reports
-// fqEntries (count before emptying) and placed (P.placed after openPlan) so a contaminated
-// run is visible in the log.
-//
-// One 1440x900 shot per doc over the aerial photograph, plus a second over the prebuilt LiDAR
-// relief (web/data/sites/<site>/relief.jpg) - all 18 sites have one.
-//
-// GET only, against server/serve.py --port 0 (the OS picks an ephemeral port): safe for
-// parallel checkouts. Screenshots land in docs/site_flow/agent_fits/<site>_<plan>.png
-// (aerial) and ..._<plan>_relief.png. Re-runs skip a shot whose file already exists.
-//
-//   node tools/audit_306d.mjs                      # all 18 docs, 36 shots
-//   node tools/audit_306d.mjs <docId> [docId ...]  # one or more docs only
-//
-// Run from the project root with .venv present (the server starts with .venv/bin/python so its
-// optional relief-tile import resolves; the audit itself only needs GETs).
-
 import { spawn } from 'node:child_process';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { mkdirSync, readFileSync, existsSync } from 'node:fs';
 
-// The 18 docs of this task (data/db/platefits/<doc>.json), in the task file's order.
 const DOCS = [
   'bury-castle-q5001077.c_de779031cda8a0dc',
   'cassiobury-house-q5049456.c_3446adfe7a8ed6c7',
@@ -61,9 +24,6 @@ const DOCS = [
 ];
 const outDir = 'docs/site_flow/agent_fits';
 
-// The candidate object rvResolveRow takes: the doc's own fields (the item's candidate would
-// carry its own title/pairs; the row lookup is by plan id, so the doc's copy resolves the same
-// plans.json row when one exists - for the two IA book pages - and synthesizes the rest).
 const candOf = d => ({
   plan: d.plan, title: d.title || d.plan, url: d.url || null, ia: d.ia || null,
   file: d.file || null, book: d.book || null, label: d.label || null,
@@ -159,7 +119,6 @@ const main = async () => {
   const docs = want.length ? want.filter(d => DOCS.includes(d)) : DOCS;
   mkdirSync(outDir, { recursive: true });
 
-  // one server for the whole run; the OS picks a free port
   const server = spawn('.venv/bin/python', ['server/serve.py', '--port', '0'], { stdio: ['ignore', 'pipe', 'pipe'] });
   let buf = '';
   let port = await new Promise((resolve, reject) => {

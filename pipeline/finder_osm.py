@@ -140,8 +140,6 @@ def arch():
 
 
 
-# ---------------------------------------------------------------- land-use settings (flags for the export, never a mask)
-
 SETTING_LANDUSE = {"residential", "industrial", "commercial", "retail", "cemetery", "landfill", "military",
                    "construction", "brownfield", "railway", "quarry"}
 

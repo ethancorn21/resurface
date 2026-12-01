@@ -47,7 +47,7 @@ CREDIT = ("LiDAR: Brazilian Forest Service (SFB) forest-concession surveys, proc
           "research and education use only")
 ZMIN, ZMAX = 12, 17
 RADIUS_M = 20.0
-SMOOTH_M, CLIP_M = 1.5, 0.8  # fixed range: ditches of 1-3 m saturate, the +-0.3 m forest-floor speckle stays faint
+SMOOTH_M, CLIP_M = 1.5, 0.8
 HALF = math.pi * aw.R
 
 
@@ -76,7 +76,7 @@ def pick(found, units=None, all_years=True):
     for u, ys in sorted(by_unit.items()):
         ys.sort()
         keep += [(u, y, m) for y, m in (ys if all_years else ys[-1:])]
-    return sorted(keep, key=lambda k: k[1])  # oldest first: newer surveys are drawn over older ones
+    return sorted(keep, key=lambda k: k[1])
 
 
 def relief_rgba(path):
@@ -90,9 +90,6 @@ def relief_rgba(path):
             z[z == src.nodata] = np.nan
     z[(z < -500) | (z > 9000)] = np.nan
     have = np.isfinite(z)
-    # the forest-floor DTM is speckled at 1 m (tree throws, residual low vegetation); a 1.5 m smoothing and a fixed +-0.8 m
-    # range calm it and keep anything a few metres across, which is all an eye review for big geometric works needs
-    # (2026-10-10, JAM02-2020: the automatic range came out at 0.6 m and made the speckle the loudest thing on the map)
     from scipy.ndimage import gaussian_filter
     zf = aw.fill_nan(z)
     px = abs(prof["transform"].a)
@@ -170,7 +167,7 @@ def build(area, units=None, all_years=True):
     tiles_dir = os.path.join(OUT, "tiles")
     path_of = lambda u, y: os.path.join(RAW, area, f"{y}_{u}_dtm.tif")
     need = [(u, y, m) for u, y, (m, _) in todo if not os.path.exists(path_of(u, y))]
-    if need:  # Zenodo serves ~0.7 MB/s per connection: fetch in parallel, then render one by one (tiles are composited)
+    if need:
         from concurrent.futures import ThreadPoolExecutor
         print(f"  fetching {len(need)} DTMs, {sum(found[(u, y)][1] for u, y, _ in need) / 1e6:.0f} MB", flush=True)
         with ThreadPoolExecutor(5) as ex:

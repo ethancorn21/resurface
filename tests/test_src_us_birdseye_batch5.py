@@ -92,8 +92,6 @@ def test_check_staged_three_states(tmp_path, monkeypatch, capsys):
         p.write_text(text, encoding="utf-8")
         return str(p)
 
-    # the canonical files with this module's staged rows removed: the pre-merge state of ITS keys/sites
-    # on any checkout (the other sources' merged rows are untouched, the guards do not care about them)
     files_pre = [json.dumps(r, ensure_ascii=False) for r in src_us_birdseye_batch5._load(src_us_birdseye_batch5.FILES_CANONICAL)
                  if (r.get("site"), r.get("title")) not in skeys]
     extras_pre = [json.dumps(r, ensure_ascii=False) for r in src_us_birdseye_batch5._load(src_us_birdseye_batch5.EXTRAS)
@@ -116,7 +114,6 @@ def test_check_staged_three_states(tmp_path, monkeypatch, capsys):
     staged_site_lines = [json.dumps(s, ensure_ascii=False) for s in staged_sites]
     evidence_line = f"evidence: {len(staged_files)} rows, {len(staged_files)} pass, 0 fail, 0 no-tie"
 
-    # (a) pre-merge: the staged rows are not in the canonical files yet
     point(files_pre, extras_pre)
     code = src_us_birdseye_batch5.check_staged()
     out = capsys.readouterr().out
@@ -124,7 +121,6 @@ def test_check_staged_three_states(tmp_path, monkeypatch, capsys):
     assert "join:" not in out, out
     assert evidence_line in out, out
 
-    # (b) the 236c merge ran: every staged row is in the canonical files with identical content
     point(files_pre + staged_file_lines, extras_pre + staged_site_lines)
     code = src_us_birdseye_batch5.check_staged()
     out = capsys.readouterr().out
@@ -132,8 +128,6 @@ def test_check_staged_three_states(tmp_path, monkeypatch, capsys):
     assert "join:" not in out, out
     assert evidence_line in out, out
 
-    # (c) the same (site, title) key held by a DIFFERENT row: the pre-merge conflict protection
-    # still fires (the batch-4/236b pattern; live from the first city landing on)
     victim = staged_files[0]
     k = (victim["site"], victim["title"])
     other = dict(victim, name="a different row holds this key")
@@ -160,14 +154,12 @@ def test_sites_table_and_staged_rows():
     site's own point (the city's verified P625) with the short caption name. The tables grow one
     entry per city landing (Omaha first - the 1868 E. Ruger sheet; then Indianapolis, Columbus,
     Memphis, then the collection's search order)."""
-    # the hand-verified SITES table (slug rule, P625 points, aerial ground) - grows one entry per
-    # city landing (five at close)
     assert {qid: s["id"] for qid, s in src_us_birdseye_batch5.SITES.items()} == {
         "Q43199": "omaha-q43199", "Q6346": "indianapolis-q6346", "Q16567": "columbus-q16567",
         "Q16563": "memphis-q16563", "Q6106": "portland-q6106"}
     for s in src_us_birdseye_batch5.SITES.values():
         assert s["region"] == "United States" and s["kind"] == "town" and s["named"]
-        assert s["note"]  # the staged view's apparent angle, for 236c/the matcher's fit order
+        assert s["note"]
     extras = src_us_birdseye_batch5._load(src_us_birdseye_batch5.EXTRAS_BIRDS)
     assert {s["id"]: s["qid"] for s in extras} == {
         s["id"]: qid for qid, s in src_us_birdseye_batch5.SITES.items()}
@@ -177,13 +169,12 @@ def test_sites_table_and_staged_rows():
     files = src_us_birdseye_batch5._load(src_us_birdseye_batch5.FILES_BIRDS)
     want = {(r[0], r[1]) for src in src_us_birdseye_batch5.SOURCES.values() for r in src["rows"]}
     assert {(r["title"], r["qid"]) for r in files} == want
-    assert len(files) == len(src_us_birdseye_batch5.SITES)  # one view per city
+    assert len(files) == len(src_us_birdseye_batch5.SITES)
     years = {"File:Bird's eye view of the city of Omaha, Nebraska 1868. LOC 73693495.tif": 1868,
              "File:Bird's-eye view of Indianapolis showing Spink apartments, hotels, office and industrial buildings - DPLA - d442b7431e1f90b2c13fb4f957e8026f (page 1).jpg": 1925,
              "File:1872 Birds Eye View of Columbus Ohio - alternate.png": 1872,
              "File:Bird's eye view of the city of Memphis, Tennessee 1870. LOC 73694530.jpg": 1870,
              "File:Portland, Oregon 1890 Perspective Birds-eye-view Map.jpg": 1890}
-    # the new-cities' P625s (verified here): the stored evidence point must be the site's own point
     points = {"omaha-q43199": (-95.9375, 41.25861111111111),
               "indianapolis-q6346": (-86.158055555556, 39.768611111111),
               "columbus-q16567": (-83.00055555555555, 39.96222222222222),
@@ -199,32 +190,21 @@ def test_sites_table_and_staged_rows():
         assert (r["evidence"]["site_lon"], r["evidence"]["site_lat"]) == points[r["site"]]
         assert (r["evidence"]["place_lon"], r["evidence"]["place_lat"]) == points[r["site"]]
         assert r["evidence"]["dist_m"] == 0.0
-        assert r["license"] == "Public domain"  # the collection is public domain, per-file verified
+        assert r["license"] == "Public domain"
     omaha = next(r for r in files
                  if r["title"] == "File:Bird's eye view of the city of Omaha, Nebraska 1868. LOC 73693495.tif")
-    # the Omaha 1868 pick: the page date is the drawing's year - no Zwolle swap
     assert omaha["date"] == "1868" and "date_commons" not in omaha
     indy = next(r for r in files
                 if r["title"] == "File:Bird's-eye view of Indianapolis showing Spink apartments, hotels, office and industrial buildings - DPLA - d442b7431e1f90b2c13fb4f957e8026f (page 1).jpg")
-    # the Indianapolis 1925 pick: the sheet prints no year and the Commons page date is EMPTY -
-    # the Zwolle-style swap carries the known drawing year on the row (1925 = exactly
-    # commons.MAX_YEAR, keep() passes at the boundary) and keeps the page's empty value as
-    # date_commons (the golden sample normalizes it to "0000-00-00")
     assert indy["date"] == "1925" and indy["date_commons"] == "" and indy["year"] == 1925
     col = next(r for r in files
                if r["title"] == "File:1872 Birds Eye View of Columbus Ohio - alternate.png")
-    # the Columbus 1872 pick: the banner prints "1872." and the page date 1872 matches the
-    # drawing - no Zwolle swap (the Omaha pattern)
     assert col["date"] == "1872" and "date_commons" not in col
     mem = next(r for r in files
                if r["title"] == "File:Bird's eye view of the city of Memphis, Tennessee 1870. LOC 73694530.jpg")
-    # the Memphis 1870 pick: the banner prints "MEMPHIS TENNESSEE. 1870." and the page date 1870
-    # matches the drawing - no Zwolle swap (the Omaha pattern)
     assert mem["date"] == "1870" and "date_commons" not in mem
     pdx = next(r for r in files
                if r["title"] == "File:Portland, Oregon 1890 Perspective Birds-eye-view Map.jpg")
-    # the Portland 1890 pick: the cartouche prints "JAMES MCI. WOOD ... PORTLAND, OREGON. / 1890."
-    # and the page date 1890 matches the banner - no Zwolle swap (the Omaha/Memphis pattern)
     assert pdx["date"] == "1890" and "date_commons" not in pdx
 
 
@@ -243,7 +223,7 @@ def test_evidence_offline_and_negative_control(tmp_path):
 
     omaha = src_us_birdseye_batch5._load(src_us_birdseye_batch5.FILES_BIRDS)[0]
     bad = dict(omaha)
-    bad["evidence"] = dict(omaha["evidence"], place_lon=12.33, place_lat=45.44, dist_m=0.0)  # Venice
+    bad["evidence"] = dict(omaha["evidence"], place_lon=12.33, place_lat=45.44, dist_m=0.0)
     f = tmp_path / "bad_omaha.jsonl"
     f.write_text(json.dumps(bad, ensure_ascii=False) + "\n", encoding="utf-8")
     code, text = evidence.check(str(f), src_us_birdseye_batch5.NO_BOOKS,
@@ -253,7 +233,7 @@ def test_evidence_offline_and_negative_control(tmp_path):
     line = next(l for l in text.splitlines() if l.startswith("FAIL"))
     assert "omaha-q43199" in line and f"does not reproduce ({d:.0f} m)" in line, line
     assert "evidence: 1 rows, 0 pass, 1 fail, 0 no-tie" in text, text
-    assert omaha["evidence"]["place_lon"] == -95.9375  # the staged row is untouched by the control
+    assert omaha["evidence"]["place_lon"] == -95.9375
 
 
 def test_golden_sample_matches_staged_rows():

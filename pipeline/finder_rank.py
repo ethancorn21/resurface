@@ -14,9 +14,9 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from finder_common import AREAS, FD, area_km2  # noqa: E402
 
-RING_SHARE = 0.2      # share of each top-K given to ring candidates (tuned on ross; see docs/finder.md)
-RING_MIN_R = 60.0     # rings smaller than this are not ranked (small natural rings flood the list)
-RERANK_PER100 = 50    # candidates per 100 km2 sent to the re-ranker
+RING_SHARE = 0.2
+RING_MIN_R = 60.0
+RERANK_PER100 = 50
 
 
 def mound_score_raw(m):
@@ -99,7 +99,6 @@ def ranked(area, ranker="detector", ring_share=RING_SHARE, mfun=None, rfun=None)
         for i, c in enumerate(head):
             c["p_reranker"] = probs.get(cand_key(c))
             c["det_rank"] = i
-        # rank blend (chosen on tune, docs/finder.md): mean of detector rank and Clef rank inside the head
         by_p = sorted(range(len(head)), key=lambda i: -(head[i]["p_reranker"] if head[i]["p_reranker"] is not None else -1))
         crank = {i: r for r, i in enumerate(by_p)}
         order = sorted(range(len(head)), key=lambda i: ((head[i]["det_rank"] + crank[i]) / 2.0, head[i]["det_rank"]))

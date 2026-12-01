@@ -63,7 +63,7 @@ def from_osm():
             continue
         kind = "enclosure" if (ENCL_NAME.search(name) and "mound" not in name.lower()) or rmax > 70 else "mound"
         if kind == "mound" and re.search(r"mounds\b", name, re.I) and e["type"] == "node":
-            kind = "mound"  # a node for a mound group: the point is somewhere in the group
+            kind = "mound"
         out.append({"name": name or f"(unnamed {st or 'earthwork'})", "lon": round(lon, 6), "lat": round(lat, 6),
                     "kind": kind, "r_m": round(rmean if kind == "enclosure" else max(rmean, 0), 1),
                     "src": f"osm_{e['type']}", "ref": f"osm:{e['type']}/{e['id']}"})
@@ -172,7 +172,7 @@ def build():
                 break
         if dup:
             dup.setdefault("also", []).append(r["ref"])
-            dup["r_m"] = max(dup.get("r_m") or 0, r.get("r_m") or 0)  # keep the enclosure extent of merged records
+            dup["r_m"] = max(dup.get("r_m") or 0, r.get("r_m") or 0)
             if r.get("coord_prec_deg") and not dup.get("coord_prec_deg"):
                 dup["coord_prec_deg"] = r["coord_prec_deg"]
             continue
@@ -287,8 +287,6 @@ def randoms(area, n=3000, seed=7):
     their terrain class. Weighting to the positives' valley/upland mix happens in finder_eval.py."""
     from finder_scan import AreaScan
     sc = AreaScan(area)
-    # test areas: their box; other scan areas (e.g. a county): the scan box, optionally clipped to a polygon (env
-    # POLY, GeoJSON) and always to tiles that were scanned
     pos = [r for r in load_jsonl(RAW) if r["area"] == area] if area in AREAS else load_jsonl(RAW)
     rng = np.random.default_rng(seed)
     lon0, lat0, lon1, lat1 = AREAS[area][:4] if area in AREAS else sc.box
@@ -299,11 +297,11 @@ def randoms(area, n=3000, seed=7):
     if area not in AREAS:
         cand = [q for q in cand if os.path.exists(os.path.join(det, "%d_%d.json" % sc.tile_of(*q)))]
     cand = [(lon, lat) for lon, lat in cand if not any(hav_m(lon, lat, p["lon"], p["lat"]) < 150 for p in pos)]
-    cand.sort(key=lambda q: sc.tile_of(*q))  # one tile load per tile
+    cand.sort(key=lambda q: sc.tile_of(*q))
     out = []
     for lon, lat in cand:
         t = sc.terrain_at(lon, lat)
-        if t is None:  # no data or water
+        if t is None:
             continue
         out.append({"lon": round(lon, 6), "lat": round(lat, 6), "terrain": t[0], "hand_m": round(t[1], 1)})
     rng.shuffle(out)

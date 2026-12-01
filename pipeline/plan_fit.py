@@ -42,9 +42,9 @@ DB = os.path.join(ROOT, "data", "db", "platefits")
 RAW = os.path.join(ROOT, "data", "raw", "books")
 WEB = os.path.join(ROOT, "web", "data", "sites")
 MAX_PX = 2400
-Image.MAX_IMAGE_PIXELS = 200_000_000  # fold-out plates are big scans, not decompression bombs
+Image.MAX_IMAGE_PIXELS = 200_000_000
 
-PACE_S = 1.0  # commons.get paces Wikimedia calls this way: a burst of bare urllib calls gets 429'd
+PACE_S = 1.0
 _last = 0.0
 
 NO_PROVENANCE = ("no provenance: the doc has no 'by' field (page saves write hand; agent paths write agent)")
@@ -100,7 +100,7 @@ def similarity(pairs):
     wm, zm = w.mean(), z.mean()
     a = np.sum((z - zm) * np.conj(w - wm)) / np.sum(np.abs(w - wm) ** 2)
     b = zm - a * wm
-    k = aw.ground_scale(float(p[:, 3].mean()))  # ground metres per Mercator metre
+    k = aw.ground_scale(float(p[:, 3].mean()))
     return a, b, np.abs(a * w + b - z) * k, k
 
 
@@ -174,7 +174,7 @@ def fabrication_pattern(pairs):
         if gu and gv and gu[0] <= 1.3 and gu[1] >= 0.67 and gv[0] <= 1.3 and gv[1] >= 0.67:
             clauses.append("2D lattice (regular ladders on both page axes)")
     if len(p) >= 3:
-        for shared in (1, 0):  # v-shared and u-shared orientations
+        for shared in (1, 0):
             s = p[np.argsort(p[:, shared])]
             i = 0
             for j in range(s.shape[0]):
@@ -204,7 +204,6 @@ def load_picture(doc, root=None):
     """The full-size picture the pairs refer to, and the factor from the browser's image to it."""
     r = _root(root)
     if doc.get("src") == "commons":
-        # the page fits on a 1280 px thumbnail; the overlay is made from a bigger rendering of the same file
         cache = os.path.join(r, "data", "raw", "commons", "big", doc["plan"] + ".jpg")
         if not os.path.exists(cache):
             q = {"action": "query", "titles": doc["ref"], "prop": "imageinfo", "iiprop": "url|size", "iiurlwidth": "3000",
@@ -231,7 +230,7 @@ def warp_view(pic, crop, H, site_lonlat, max_px=2400, lim_m=3000):
     lim = lim_m / k
     cs = (H @ np.array([[x0, y0, 1], [x1, y0, 1], [x1, y1, 1], [x0, y1, 1]], float).T).T
     pts = [c[:2] / c[2] for c in cs if c[2] > 0]
-    if len(pts) < 4:  # the horizon is inside the picture
+    if len(pts) < 4:
         pts += [np.array([cx - lim, cy - lim]), np.array([cx + lim, cy + lim])]
     pts = np.array(pts)
     X0, X1 = max(pts[:, 0].min(), cx - lim), min(pts[:, 0].max(), cx + lim)
@@ -242,7 +241,7 @@ def warp_view(pic, crop, H, site_lonlat, max_px=2400, lim_m=3000):
     Hi = np.linalg.inv(H)
     q = np.tensordot(Hi, np.stack([X, Y, np.ones_like(X)]), 1)
     u, v = q[0] / q[2], q[1] / q[2]
-    fwd = H[2, 0] * u + H[2, 1] * v + H[2, 2]  # in front of the viewer: same side of the horizon as the ground
+    fwd = H[2, 0] * u + H[2, 1] * v + H[2, 2]
     ok = (fwd > 0) & (u >= x0) & (u < x1) & (v >= y0) & (v < y1)
     a = np.asarray(pic, np.float32)
     out = np.zeros((Hh, W, 4), np.uint8)
@@ -290,7 +289,6 @@ def source_line(doc, n, m, who):
     elif _year4(doc.get("title") or "") is None:
         src = f"{doc.get('title')} ({doc.get('label') or 'undated'}), Wikimedia Commons: {doc.get('cite')}."
     else:
-        # the title already states the year: no repeated parenthesis (the label remains in the entry's scale field)
         src = f"{doc.get('title')}, Wikimedia Commons: {doc.get('cite')}."
     view = doc.get("model") == "homography"
     if who == "hand":
@@ -345,7 +343,6 @@ def build(doc, root=None):
     crop.save(os.path.join(out_dir, name), quality=80, method=6)
     ink = depict.make_ink(crop.convert("RGBA"))
     ink.save(os.path.join(out_dir, ink_name), quality=85, method=6)
-    # sort year: first 4-digit year in the book or label ("1575-1635" -> 1575); a century label sorts at its middle
     words = doc.get("book", "") + " " + str(doc.get("label") or "")
     year = _year4(words)
     if year is None:
@@ -370,7 +367,7 @@ def build(doc, root=None):
     print(f"{sid} {plan}: {len(pairs)} pairs, {doc.get('model', 'similarity')}, residuals m {entry['fit']['resid_m']}",
           flush=True)
     import build_site
-    build_site.set_drawings(sid, r)  # the page's flagship marker follows the count of fitted drawings
+    build_site.set_drawings(sid, r)
 
 
 def prune(root=None, site=None):
@@ -406,17 +403,13 @@ def main(args, root=None):
         name = os.path.basename(p)[:-5]
         who = who_placed(doc)
         if who is None:
-            # an unmarked non-auto doc: the line does not guess what it is (it may be a good hand fit that
-            # lost its mark) - it refuses: no build, no delete; the one-site line sends it to the review item
             print(f"{name}: refused: {NO_PROVENANCE}", flush=True)
             continue
         if doc.get("by") not in ("hand", "agent"):
-            # an unmarked auto doc predates the mark: stamp it back into the file, so the store reads
-            # consistently once documents written before this task land (self-heal for batch documents)
             doc["by"] = "agent"
             aw.save_json(p, doc)
             print(f"{name}: stamped by: agent (batch's own auto mark, no by yet)", flush=True)
-        if not is_done(doc, name, root) or args:  # explicit args always rebuild
+        if not is_done(doc, name, root) or args:
             try:
                 build(doc, root)
             except SystemExit as e:

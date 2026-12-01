@@ -8,15 +8,15 @@ import urllib.request
 
 from conftest import get, get_json, put_json
 
-C = {"id", "name", "lon", "lat", "corners", "size_m", "drawings"}  # every built site has exactly these at least
+C = {"id", "name", "lon", "lat", "corners", "size_m", "drawings"}
 
 
 def test_page_loads(served):
     base, _ = served
     status, body = get(base + "/")
     assert status == 200
-    assert b"<title>Resurface</title>" in body  # the public name (Ethan 2026-10-15); ancient-works stays the codename
-    assert b"maplibre" in body  # the vendored map library the page builds on
+    assert b"<title>Resurface</title>" in body
+    assert b"maplibre" in body
 
 
 def test_sites_data(served):
@@ -24,13 +24,11 @@ def test_sites_data(served):
     status, data = get_json(base + "/data/sites.json")
     assert status == 200
     sites = data["sites"]
-    # 384 built sites as of the plan (2026-10-10); the map only grows
     assert len(sites) >= 384
     for s in sites:
         assert C <= set(s), s["id"]
         assert isinstance(s["drawings"], int) and s["drawings"] >= 0
         assert len(s["corners"]) == 4
-    # the 25 fitted drawings are the human's: they never disappear
     assert sum(s["drawings"] for s in sites) >= 25
 
 
@@ -44,7 +42,7 @@ def test_hand_fits_are_the_reference(served, golden_sites):
     for sid in golden_sites:
         assert by_id[sid]["drawings"] >= 1, sid
         dep_path = os.path.join(tree, "web", "data", "sites", sid, "depictions.json")
-        if os.path.exists(dep_path):  # per-site images are rebuilt by the pipeline; not every checkout has all
+        if os.path.exists(dep_path):
             deps = json.load(open(dep_path))["depictions"]
             assert any(d.get("kind") in ("plan", "view") and (d.get("fit") or {}).get("doc", "").startswith(sid + ".")
                        for d in deps), sid

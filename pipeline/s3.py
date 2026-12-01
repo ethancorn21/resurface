@@ -70,7 +70,7 @@ def get(u, path=None, tries=5):
             if have:
                 hdr["Range"] = f"bytes={have}-"
             with urllib.request.urlopen(urllib.request.Request(u, headers=hdr), timeout=300) as r:
-                if have and r.status != 206:  # server ignored the range: start over
+                if have and r.status != 206:
                     have = 0
                     chunks.clear()
                     if part:

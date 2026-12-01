@@ -31,13 +31,13 @@ import dem_sources  # noqa: E402
 ZMIN, ZMAX = 12, 17
 TILE, CHUNK = 256, 6
 RADIUS_M, CLIP_M = 22.0, 1.2
-STYLE = f"v2-r{RADIUS_M:g}-c{CLIP_M:g}"  # v2: WebP (v1 was PNG, ~5x bigger)
+STYLE = f"v2-r{RADIUS_M:g}-c{CLIP_M:g}"
 CACHE = os.path.join(ROOT, "data", "tilecache")
 DEM_DIR = os.path.join(CACHE, "dem")
 PNG_DIR = os.path.join(CACHE, "relief", STYLE)
 WORLD = 2 * math.pi * aw.R
-RETRY_AFTER_S = 60  # a chunk whose fetch failed is not retried upstream for this long
-KEEP_CHUNKS = 8     # rendered chunks kept in memory (about 12 MB each)
+RETRY_AFTER_S = 60
+KEEP_CHUNKS = 8
 
 
 class Unavailable(Exception):
@@ -86,9 +86,9 @@ def _blank():
 BLANK = _blank()
 _lock = threading.Lock()
 _chunk_locks = {}
-_rendered = OrderedDict()   # (z, cx, cy) -> RGBA array, or None for "no data"
-_failed = {}                # (z, cx, cy) -> (time, message)
-_upstream = _Newest(2)  # polite: at most two DEM fetches at once
+_rendered = OrderedDict()
+_failed = {}
+_upstream = _Newest(2)
 
 
 def _tile_bbox(z, x, y, n=1):
@@ -119,7 +119,7 @@ def _load_dem(z, cx, cy):
         return "empty"
     if os.path.exists(p + ".npz"):
         with np.load(p + ".npz") as f:
-            if "cm" in f:  # centimetres above the chunk minimum (lossless to 1 cm, half the size of float32)
+            if "cm" in f:
                 cm = f["cm"].astype(np.float32)
                 return np.where(cm == 65535, np.nan, cm / 100 + float(f["base"])).astype(np.float32)
             return f["z"]
@@ -147,7 +147,7 @@ def _fetch(z, cx, cy, sources, alive):
     bbox = (core[0] - m * mpx, core[1] - m * mpx, core[2] + m * mpx, core[3] + m * mpx)
     n = CHUNK * TILE + 2 * m
     dem = None
-    for src in sources:  # a chunk on a border is filled from each source in turn
+    for src in sources:
         _upstream.acquire(alive)
         t = time.time()
         try:
@@ -168,7 +168,7 @@ def _render(z, cx, cy, dem):
     nan = np.isnan(dem)
     if nan.all():
         return None
-    if nan.any():  # nearest-value fill keeps the gaussian honest near the edge of coverage; masked after
+    if nan.any():
         idx = distance_transform_edt(nan, return_distances=False, return_indices=True)
         dem = dem[tuple(idx)]
     gray, _ = aw.render_relief(dem, gpx, clip_m=clip, radius_m=radius)
@@ -185,7 +185,7 @@ def _chunk(z, cx, cy, alive):
             _rendered.move_to_end(key)
             return _rendered[key]
         ck = _chunk_locks.setdefault(key, threading.Lock())
-    while not ck.acquire(timeout=0.25):  # the first request for this chunk fetches; the others wait here
+    while not ck.acquire(timeout=0.25):
         if not alive():
             raise Cancelled()
     try:

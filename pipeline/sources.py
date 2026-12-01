@@ -28,10 +28,6 @@ CAT = os.path.join(ROOT, "data", "catalog")
 WD = "https://www.wikidata.org/w/api.php"
 
 _BL = "File:{} of 'The Castles of England- their story and structure ... With ... illustrations and ... plans' ({}).jpg"
-# Mackenzie, J. D. (1897) The Castles of England: their story and structure. Plans from the British Library's Flickr scans
-# (page, Flickr id) and from separately uploaded crops. Already harvested for their sites before (not repeated here):
-# Dudley, Barnard, Eaton Socon, Clun, Berkhamsted, Fotheringhay. Left out: the photographs (Allington, Corfe, Caister,
-# Tattershall), page 121 (Herstmonceux's upper floor), page 212 (a five-towered castle with no caption).
 MACKENZIE = [
     ("File:Plan of Caister Castle (1897).jpg", "Q5017844", "england", "Caister Castle"),
     ("File:Plan of Leeds Castle (1897).jpg", "Q746876", "england", "Leeds Castle"),
@@ -39,16 +35,16 @@ MACKENZIE = [
     ("File:Plan of Raby Castle (1897).jpg", "Q4583646", "england", "Raby Castle"),
     ("File:Plan of Taunton Castle (1897).jpg", "Q7688781", "england", "Taunton Castle"),
     (_BL.format(42, 11147323666), "Q5167493", "england", "Cooling Castle"),
-    (_BL.format(87, 11242001186), "Q5435410", "england", "Farleigh Hungerford Castle"),  # no caption: "Danes Dyke", "Wilts"
+    (_BL.format(87, 11242001186), "Q5435410", "england", "Farleigh Hungerford Castle"),
     (_BL.format(106, 11240715314), "Q2968744", "wales", "Caldicot Castle"),
     (_BL.format(120, 11297436674), "Q2652207", "england", "Herstmonceux Castle"),
-    (_BL.format(132, 11295498795), "Q17530343", "england", "Scotney Castle"),  # Old Scotney Castle, not the 1830s house
+    (_BL.format(132, 11295498795), "Q17530343", "england", "Scotney Castle"),
     (_BL.format(134, 11145759593), "Q17645407", "england", "Sedgwick Castle"),
     (_BL.format(135, 11146434133), "Q5583571", "england", "Goodrich Castle"),
     (_BL.format(145, 11296694235), "Q17650937", "england", "Richard's Castle"),
     (_BL.format(175, 11241133755), "Q576369", "england", "Ludlow Castle"),
     (_BL.format(188, 11244246185), "Q7618555", "england", "Stokesay Castle"),
-    (_BL.format(207, 11148583904), "Q2600886", "england", "Oxford Castle"),  # "The fortress of Oxford"
+    (_BL.format(207, 11148583904), "Q2600886", "england", "Oxford Castle"),
     (_BL.format(231, 11242140515), "Q2969640", "england", "Lancaster Castle"),
     (_BL.format(252, 11147295504), "Q328595", "england", "Carisbrooke Castle"),
     (_BL.format(337, 11240694796), "Q2524183", "england", "Framlingham Castle"),
@@ -56,14 +52,10 @@ MACKENZIE = [
     (_BL.format(356, 11147078984), "Q1049485", "england", "Castle Rising Castle"),
     (_BL.format(378, 11296515666), "Q1188983", "england", "Barnwell Castle"),
     (_BL.format(393, 11241707044), "Q3939808", "england", "Rockingham Castle"),
-    (_BL.format(480, 11241748276), "Q6519156", "england", "Leicester Castle"),  # "Leicester in the seventeenth century"
+    (_BL.format(480, 11241748276), "Q6519156", "england", "Leicester Castle"),
     (_BL.format(528, 11146272565), "Q2968590", "england", "Bolsover Castle"),
-    (_BL.format(533, 11147871174), "Q2073299", "england", "Duffield Castle"),  # Derbyshire
+    (_BL.format(533, 11147871174), "Q2073299", "england", "Duffield Castle"),
 ]
-# Jacob van Deventer's town plans, drawn c. 1545-1565 for Charles V and Philip II (Commons "Maps by Jacob van Deventer",
-# 70 town categories). A first six with full-size plans: three Dutch (AHN LiDAR), two Belgian, one French. The QID is the
-# municipality (it carries the Wikipedia link); lon/lat put the box on the old town, which the municipality's point misses
-# by up to 800 m (Gouda). "date" where Commons has only an upload or reproduction date (Gouda 2013, Zwolle's 1980 photo).
 DEVENTER = [
     ("File:Map of Gouda by Jacob van Deventer.jpg", "Q84125", "netherlands", "Gouda",
      dict(lon=4.7105, lat=52.0117, date="circa 1560")),
@@ -74,14 +66,8 @@ DEVENTER = [
     ("File:Binche - Deventer.jpg", "Q95121", "belgium", "Binche", dict(lon=4.1652, lat=50.4103)),
     ("File:Bergues - Deventer.jpg", "Q244934", "france", "Bergues", dict(lon=2.4342, lat=50.9686)),
 ]
-# Kip & Knyff's bird's-eye views of country houses and their formal gardens (Britannia Illustrata 1707-09, Nouveau
-# Theatre de la Grande Bretagne; Kip's later plates), the large scans only: most Britannia Illustrata files on Commons are
-# 300-800 px, too small to lay over the ground. Picked where something fixed survives to fit by: the house (Hampton
-# Court in Herefordshire, Chevening, Fairlawne, Burlington House), the garden's axes (Chiswick), or the park (Cassiobury, house gone 1927).
 _YALE = "File:Jan Kip - {} - Yale Center for British Art.jpg"
 KIP = [
-    # the Rijksmuseum calls it "Gezicht op Hampton Court"; the caption says Hampton Court in Herefordshire, Lord Coningsby's
-    # seat (Q1443802), not the palace on the Thames (built there by mistake first, 2026-10-10)
     ("File:Gezicht op Hampton Court, RP-P-1905-194.jpg", "Q1443802", "england", "Hampton Court, Herefordshire"),
     ("File:An engraving of Chevening by Johannes Kip (d.1722) after Thomas Badeslade (d.1742), published (in History of Kent) "
      "1719 by John Harris.jpg", "Q1070927", "england", "Chevening"),
@@ -90,7 +76,7 @@ KIP = [
      "Q1074877", "england", "Chiswick House"),
     (_YALE.format("Fair Lawn in ye County of Kent - B2017.35.2"), "Q17530246", "england", "Fairlawne"),
     (_YALE.format("Burlington House in Piccadilly - B1977.14.17783"), "Q225471", "england", "Burlington House",
-     dict(date="circa 1707")),  # Britannia Illustrata plate; Yale gives no date
+     dict(date="circa 1707")),
 ]
 SOURCES = {
     "mackenzie": dict(rows=MACKENZIE, kind="castle", p="plan", year=1897,
@@ -164,7 +150,7 @@ def run(name, dry=False):
         x = extra[0] if extra else {}
         sid = known.get(qid)
         if sid is not None and sid not in built and sid not in to_build:
-            to_build.append(sid)  # in the catalog, never built (Richard's Castle)
+            to_build.append(sid)
         if sid is None:
             w = wdi[qid]
             sid = re.sub(r"[^a-z0-9]+", "-", label.lower()).strip("-") + "-" + qid.lower()
@@ -184,7 +170,6 @@ def run(name, dry=False):
         m = meta[title]
         want = x.get("date") or (str(src["year"]) if src["year"] else None)
         if want and commons.year_of(title, m) != commons.year_of(title, {"date": want}):
-            # a scan whose page lost the book's details (Caldicot: upload date only), a reproduction's photo date (Zwolle)
             m = dict(m, date=want, date_commons=m.get("date"))
         f = {"site": sid, "qid": qid, "title": title, "year": commons.year_of(title, m), "wd_plan": False, "cat": None,
              "name": src["label"].format(name=label), "by": f"pipeline/sources.py {name}", **m}

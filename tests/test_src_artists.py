@@ -71,8 +71,6 @@ def test_check_staged_three_states(tmp_path, monkeypatch, capsys):
         p.write_text(text, encoding="utf-8")
         return str(p)
 
-    # the canonical files with this module's staged rows removed: the pre-merge state of ITS keys/sites on
-    # any checkout (the other sources' merged rows are untouched, the guards do not care about them)
     files_pre = [json.dumps(r, ensure_ascii=False) for r in src_artists._load(src_artists.FILES_CANONICAL)
                  if (r.get("site"), r.get("title")) not in skeys]
     extras_pre = [json.dumps(r, ensure_ascii=False) for r in src_artists._load(src_artists.EXTRAS)
@@ -95,7 +93,6 @@ def test_check_staged_three_states(tmp_path, monkeypatch, capsys):
     staged_site_lines = [json.dumps(s, ensure_ascii=False) for s in staged_sites]
     evidence_line = f"evidence: {len(staged_files)} rows, {len(staged_files)} pass, 0 fail, 0 no-tie"
 
-    # (a) pre-merge: the staged rows are not in the canonical files yet
     point(files_pre, extras_pre)
     code = src_artists.check_staged()
     out = capsys.readouterr().out
@@ -103,7 +100,6 @@ def test_check_staged_three_states(tmp_path, monkeypatch, capsys):
     assert "join:" not in out, out
     assert evidence_line in out, out
 
-    # (b) the 211 merge ran: every staged row is in the canonical files with identical content
     point(files_pre + staged_file_lines, extras_pre + staged_site_lines)
     code = src_artists.check_staged()
     out = capsys.readouterr().out
@@ -111,7 +107,6 @@ def test_check_staged_three_states(tmp_path, monkeypatch, capsys):
     assert "join:" not in out, out
     assert evidence_line in out, out
 
-    # (c1) the same (site, title) key held by a DIFFERENT row: the pre-merge conflict protection still fires
     victim = staged_files[0]
     k = (victim["site"], victim["title"])
     other = dict(victim, name="a different row holds this key")
@@ -125,9 +120,8 @@ def test_check_staged_three_states(tmp_path, monkeypatch, capsys):
     assert join == [f"join: staged title already in the canonical files.jsonl: {k}"], join
     assert evidence_line in out, out
 
-    # (c2) a staged site's QID held by a DIFFERENT site: the pre-merge QID protection still fires
     venice = next(s for s in staged_sites if s["qid"] == "Q641")
-    other_site = dict(venice, id="venice-lagoon-q641")  # same QID, a different site
+    other_site = dict(venice, id="venice-lagoon-q641")
     point(files_pre, extras_pre + [json.dumps(other_site, ensure_ascii=False)])
     code = src_artists.check_staged()
     out = capsys.readouterr().out
@@ -137,10 +131,8 @@ def test_check_staged_three_states(tmp_path, monkeypatch, capsys):
                     f"(venice-lagoon-q641)"], join
     assert evidence_line in out, out
 
-    # (c3) a staged site's id held by a DIFFERENT site (a different QID): the pre-merge id protection
-    # still fires
     imola = next(s for s in staged_sites if s["qid"] == "Q50195")
-    other_site = dict(imola, qid="Q773853")  # same id, a different QID
+    other_site = dict(imola, qid="Q773853")
     point(files_pre, extras_pre + [json.dumps(other_site, ensure_ascii=False)])
     code = src_artists.check_staged()
     out = capsys.readouterr().out
@@ -157,9 +149,9 @@ def test_qid_table_and_staged_rows():
     the staged file rows are exactly the module's source rows with the known drawing dates (1502/1500)."""
     table = src_artists.table_sites()
     assert set(table) == {"Q239", "Q490", "Q641", "Q12892", "Q1741", "Q2044", "Q220", "Q50195"}
-    assert set(src_artists.SITES) == {"Q50195", "Q641"}  # the two image-level sources
+    assert set(src_artists.SITES) == {"Q50195", "Q641"}
     assert list(src_artists.BOOKS["civitates"]["sites"]) == ["Q239", "Q12892", "Q1741", "Q490", "Q641",
-                                                             "Q2044", "Q220"]  # the book's plate order
+                                                             "Q2044", "Q220"]
     for qid, s in table.items():
         for k in ("name", "lon", "lat", "place", "wikipedia", "cat"):
             assert s.get(k), f"{qid} missing {k}"
@@ -171,13 +163,13 @@ def test_qid_table_and_staged_rows():
         for k in ("name", "lon", "lat", "place", "wikipedia"):
             assert s[k] == t[k], f"{s['id']}: field {k} differs from the SITES table"
         assert s["region"] == "Italy" and s["kind"] == "town" and s["aerial_ok"] is True
-        assert s.get("note")  # the no-open-LiDAR / fit-scale notes 212 reads
+        assert s.get("note")
 
     files = src_artists._load(src_artists.FILES_ARTISTS)
     want = {(r[0], r[1]) for src in src_artists.SOURCES.values() for r in src["rows"]}
     assert {(r["title"], r["qid"]) for r in files} == want
-    years = {"File:Leonardo da Vinci - RCIN 912284, A map of Imola 1502.jpg": 1502,  # known drawing date, the file page has none
-             "File:(Venice) View of Venice by Jacopo de' Barbari - Museo Correr.jpg": 1500}  # DateTimeOriginal
+    years = {"File:Leonardo da Vinci - RCIN 912284, A map of Imola 1502.jpg": 1502,
+             "File:(Venice) View of Venice by Jacopo de' Barbari - Museo Correr.jpg": 1500}
     for r in files:
         assert r["year"] == years[r["title"]]
         assert r.get("evidence") and r["evidence"]["kind"] == "caption_coords"
@@ -194,7 +186,7 @@ def test_evidence_offline_and_negative_control(tmp_path):
 
     imola = next(r for r in src_artists._load(src_artists.FILES_ARTISTS) if r["site"] == "imola-q50195")
     bad = dict(imola)
-    bad["evidence"] = dict(imola["evidence"], place_lon=12.367, place_lat=44.245, dist_m=0.0)  # Cervia, 44.245 N 12.367 E
+    bad["evidence"] = dict(imola["evidence"], place_lon=12.367, place_lat=44.245, dist_m=0.0)
     f = tmp_path / "bad_imola.jsonl"
     f.write_text(json.dumps(bad, ensure_ascii=False) + "\n", encoding="utf-8")
     code, text = evidence.check(str(f), src_artists.NO_BOOKS, catalog=src_artists.EXTRAS_ARTISTS)
@@ -202,7 +194,7 @@ def test_evidence_offline_and_negative_control(tmp_path):
     line = next(l for l in text.splitlines() if l.startswith("FAIL"))
     assert "imola-q50195" in line and "does not reproduce (53566 m)" in line, line
     assert "evidence: 1 rows, 0 pass, 1 fail, 0 no-tie" in text, text
-    assert imola["evidence"]["place_lon"] == 11.7112  # the staged row is untouched by the control
+    assert imola["evidence"]["place_lon"] == 11.7112
 
 
 def test_golden_sample_matches_staged_rows():

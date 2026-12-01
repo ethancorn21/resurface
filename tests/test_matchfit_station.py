@@ -49,11 +49,9 @@ def _load(path, name):
     return mod
 
 
-# The recorder (working-phase tool, import-safe: no live work at import): the tree builder the
-# tmp roots share with it, its hash/surface helpers, and its constants.
 rec = _load(FIX / "record.py", "matchfit_station_recorder")
 SID, PLAN, DOCID = rec.SID, rec.PLAN, rec.DOCID
-REVIEW = _load(ROOT / "fit" / "review.py", "review_under_test")  # stdlib-only; export is root-scoped
+REVIEW = _load(ROOT / "fit" / "review.py", "review_under_test")
 
 
 def _dead_port():
@@ -64,11 +62,6 @@ def _dead_port():
     return port
 
 
-# The subprocess guard (a pass-through variant of test_site_done's): every socket attempt dies
-# loudly UNLESS it reaches the stub's loopback port (env GUARD_ALLOW). socket.socket.connect and
-# connect_ex are patched (NOT create_connection - it must flow to the patched instance method,
-# which http.client uses). A refused dead RoMa port raises here and reachable()'s except
-# Exception turns it into False, deterministically.
 GUARD = r"""
 import os
 import runpy
@@ -207,7 +200,7 @@ def test_confident_matcher_station(tmp_path):
     _preconditions(fixture)
 
     before = rec._hash_surface(rec._checkout_surface())
-    tree = rec.build_tree(tmp_path / "tree", delete_hand_doc=True)  # the single candidate is uncovered
+    tree = rec.build_tree(tmp_path / "tree", delete_hand_doc=True)
     server, served, port = _start_stub(fixture)
     try:
         proc = _run(tree, port, _dead_port())
@@ -217,16 +210,14 @@ def test_confident_matcher_station(tmp_path):
     out, err = proc.stdout.decode("utf-8"), proc.stderr.decode("utf-8")
     assert proc.returncode == 0, out + err
     assert err == ""
-    assert out.splitlines() == hdr["expected_stdout"]  # line 3 is the "FIT (eloftr) 22/61 ..." line
+    assert out.splitlines() == hdr["expected_stdout"]
 
-    # the matcher document the line wrote (the fixture's recorded fields, plus a fresh "at")
     doc = json.loads((tree / "data" / "db" / "platefits" / (DOCID + ".json")).read_text())
     assert "at" in doc
     assert {k: v for k, v in doc.items() if k != "at"} == hdr["doc"]
     assert (doc["by"], doc["auto"], doc["fitter"]) == ("agent", True, "matcher")
     assert set(doc["matcher"]) == {"model", "inliers", "matches", "ground", "window", "rot_deg", "resid_m", "spread"}
 
-    # the build replaced the same-file plan depiction (the matcher's fit) and rebuilt the webps
     dep = next(d for d in json.loads(
         (tree / "web" / "data" / "sites" / SID / "depictions.json").read_text())["depictions"]
         if d.get("kind") == "plan")
@@ -235,24 +226,21 @@ def test_confident_matcher_station(tmp_path):
     assert dep["fit"]["at"] == doc["at"]
     site, repo_site = tree / "web" / "data" / "sites" / SID, Path(rec.SITE_DIR)
     main_webp = "plan_" + PLAN + ".webp"
-    assert (site / main_webp).read_bytes() != (repo_site / main_webp).read_bytes()  # rebuilt, not copied
+    assert (site / main_webp).read_bytes() != (repo_site / main_webp).read_bytes()
     assert (site / ("plan_" + PLAN + "_ink.webp")).is_file()
 
-    # the site entry stays as in the repo (the matcher fit's markers round to the hand fit's)
     if hdr["site_entry_equal"]:
         assert _site_entry(tree) == _site_entry(ROOT)
-    else:  # the narrow-margin fallback the recorder records: field-level, not whole-entry
+    else:
         assert {k: _site_entry(tree)[k] for k in ("drawings", "score", "oldest", "overlays")} == \
             hdr["site_entry_after"]
 
-    # the confident branch never opens a queue item: the page is byte-identical, no item file moves
     assert (tree / "web" / "data" / "review.json").read_bytes() == \
         (ROOT / "web" / "data" / "review.json").read_bytes()
     assert sorted(os.listdir(tree / "data" / "review")) == sorted(os.listdir(ROOT / "data" / "review"))
     for name in os.listdir(tree / "data" / "review"):
         assert (tree / "data" / "review" / name).read_bytes() == \
             (ROOT / "data" / "review" / name).read_bytes(), name
-    # the document store: the matcher doc replaced the deleted hand doc, every other file untouched
     assert sorted(os.listdir(tree / "data" / "db" / "platefits")) == \
         sorted(os.listdir(ROOT / "data" / "db" / "platefits"))
     for name in os.listdir(tree / "data" / "db" / "platefits"):
@@ -262,12 +250,11 @@ def test_confident_matcher_station(tmp_path):
     assert (tree / "data" / "sites" / SID / "site.json").read_bytes() == \
         (ROOT / "data" / "sites" / SID / "site.json").read_bytes()
 
-    # the only network: one health check and the 15 recorded /match responses, all of them, no 500s
     health, matches, other = _stub_traffic(served)
     assert other == [] and health == 1
     assert sorted(k for k, _ in matches) == sorted(fixture["responses"])
     assert all(c == 200 for _, c in matches) and len(matches) == 15
-    assert rec._hash_surface(rec._checkout_surface()) == before  # and the checkout is untouched
+    assert rec._hash_surface(rec._checkout_surface()) == before
 
 
 def test_unsure_matcher_station(tmp_path):
@@ -277,19 +264,17 @@ def test_unsure_matcher_station(tmp_path):
     hdr = fixture["header"]["unsure"]
     _preconditions(fixture)
 
-    # baseline: the queue as it stands (no badbury item), exported in-process on its own copy -
-    # the published page the run must grow by exactly the new badbury item
     baseline = rec.build_tree(tmp_path / "baseline", delete_hand_doc=False)
     n_open, n_total = REVIEW.export(str(baseline))
     assert (n_open, n_total) == (hdr["review_counts"]["n_open"] - 1, hdr["review_counts"]["n_total"] - 1), \
         f"the queue drifted since the fixture (rerun record.py): the baseline export gives " \
         f"{n_open}/{n_total}, the fixture recorded {hdr['review_counts']}"
-    for f in sorted((baseline / "data" / "review").iterdir()):  # the repo queue is consistent:
+    for f in sorted((baseline / "data" / "review").iterdir()):
         assert f.read_bytes() == (ROOT / "data" / "review" / f.name).read_bytes(), f.name
     baseline_items = json.loads((baseline / "web" / "data" / "review.json").read_text())["items"]
     assert not any(i.get("site") == SID for i in baseline_items)
     name = _site_entry(ROOT)["name"]
-    assert sum(1 for i in baseline_items if i.get("name") == name) <= 1  # the new entry's name is unique
+    assert sum(1 for i in baseline_items if i.get("name") == name) <= 1
 
     before = rec._hash_surface(rec._checkout_surface())
     tree = rec.build_tree(tmp_path / "tree", delete_hand_doc=True)
@@ -302,39 +287,34 @@ def test_unsure_matcher_station(tmp_path):
     out, err = proc.stdout.decode("utf-8"), proc.stderr.decode("utf-8")
     assert proc.returncode == 0, out + err
     assert err == ""
-    assert out.splitlines() == hdr["expected_stdout"]  # line 3 is the "not sure: N consistent points" line
+    assert out.splitlines() == hdr["expected_stdout"]
     assert "not sure:" in out and "(need 10)" in out
 
-    # no document for the plan; the new review item, exactly what the fixture recorded
     assert not (tree / "data" / "db" / "platefits" / (DOCID + ".json")).is_file()
     item = json.loads((tree / "data" / "review" / (DOCID + ".json")).read_text())
     assert item == hdr["item"]
     cand = item["candidates"][0]
     assert cand["plan"] == PLAN and cand["why"] == "not sure: 8 consistent points (need 10)" and cand["pairs"] == []
 
-    # data/review: every repo file byte-identical, exactly one new file
     tr, rr = sorted(os.listdir(tree / "data" / "review")), sorted(os.listdir(ROOT / "data" / "review"))
     assert tr == sorted(rr + [DOCID + ".json"])
     for name_ in rr:
         assert (tree / "data" / "review" / name_).read_bytes() == \
             (ROOT / "data" / "review" / name_).read_bytes(), name_
 
-    # nothing built: the site dir is byte-identical (depictions and both plan webps)
     site, repo_site = tree / "web" / "data" / "sites" / SID, Path(rec.SITE_DIR)
     assert {f.name: (site / f.name).read_bytes() for f in site.iterdir() if f.is_file()} == \
         {f.name: (repo_site / f.name).read_bytes() for f in repo_site.iterdir() if f.is_file()}
-    assert _site_entry(tree) == _site_entry(ROOT)  # the entry's markers come from the unchanged depictions
+    assert _site_entry(tree) == _site_entry(ROOT)
 
-    # the published page: the baseline's items plus exactly the new badbury item, name-sorted
     new_entry = {"site": SID, "name": name, "lead": PLAN,
                  "candidates": item["candidates"], "no_picture_found": item.get("no_picture_found")}
     pub = json.loads((tree / "web" / "data" / "review.json").read_text())["items"]
     assert pub == sorted(baseline_items + [new_entry], key=lambda e: (e["name"] or "").lower())
     assert len(pub) == len(baseline_items) + 1
 
-    # the only network: one health check and the 15 recorded (perturbed) /match responses
     health, matches, other = _stub_traffic(served)
     assert other == [] and health == 1
     assert sorted(k for k, _ in matches) == sorted(fixture["responses"])
     assert all(c == 200 for _, c in matches) and len(matches) == 15
-    assert rec._hash_surface(rec._checkout_surface()) == before  # and the checkout is untouched
+    assert rec._hash_surface(rec._checkout_surface()) == before

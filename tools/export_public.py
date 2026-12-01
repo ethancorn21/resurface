@@ -67,7 +67,6 @@ def main(argv=None):
         shutil.rmtree(out)
     os.makedirs(out)
 
-    # the page without the dev canvas's tag (and its comment); the file itself is not copied below
     with open(os.path.join(WEB, "index.html")) as f:
         page = f.read()
     page, n = re.subn(r'(?:<!--[^>]*-->\n)?<script src="devkit\.js"></script>\n?', "", page)
@@ -75,18 +74,15 @@ def main(argv=None):
         sys.exit("the page no longer includes devkit.js exactly once: update the dev canvas strip in export_public.py")
     with open(os.path.join(out, "index.html"), "w") as f:
         f.write(page)
-    # every local script the page includes (arrive.js, ...): read from the page itself, so a new one ships without
-    # editing this list; config.js is written below, vendor/ copied whole. The owner tools are not <script src>
-    # includes (the page injects them only when not public), so they never match.
     for src in sorted(set(re.findall(r'<script src="([^":/]+\.js)"', page)) - {"config.js"}):
         copy(os.path.join(WEB, src), os.path.join(out, src))
-    copy(os.path.join(WEB, "arrive.js"), os.path.join(out, "arrive.js"))  # hand-off from the ethanlawcorn.com hub
+    copy(os.path.join(WEB, "arrive.js"), os.path.join(out, "arrive.js"))
     shutil.copytree(os.path.join(WEB, "vendor"), os.path.join(out, "vendor"))
     with open(cfg_src) as f:
         cfg = f.read()
     with open(os.path.join(out, "config.js"), "w") as f:
         f.write(cfg.rstrip("\n") + "\nwindow.RESURFACE.public = true;\n")
-        if a.relief:  # the pre-rendered relief index (tools/prerender_relief.py pack), archives on R2
+        if a.relief:
             f.write(f"window.RESURFACE.reliefTiles = {json.dumps(a.relief)};\n")
     for name in WEB_DATA:
         p = os.path.join(WEB, "data", name)
@@ -125,8 +121,6 @@ def main(argv=None):
         os.makedirs(dst_dir, exist_ok=True)
         with open(os.path.join(dst_dir, "depictions.json"), "w") as f:
             json.dump(doc, f, separators=(",", ":"))
-    # the saved nudges (plate and drawing positions moved by hand in the owner's copy) live in the server's db and the
-    # page applies them on load; the public copy has no server, so it gets a read-only snapshot of exactly those two
     align = {}
     for coll in ("plates", "depalign"):
         d = os.path.join(ROOT, "data", "db", coll)
@@ -134,8 +128,6 @@ def main(argv=None):
                        for f in sorted(os.listdir(d)) if f.endswith(".json")} if os.path.isdir(d) else {}
     with open(os.path.join(out, "data", "align.json"), "w") as f:
         json.dump(align, f, separators=(",", ":"))
-    # the markers (red square, size, colour, oldest, overlay count) count what the public copy shows: a site whose
-    # only old map was left out loses it. build_site reads <root>/web/data/sites, so point a temp root at the copy.
     with tempfile.TemporaryDirectory() as tmp:
         os.makedirs(os.path.join(tmp, "web", "data"))
         os.symlink(os.path.join(out, "data", "sites"), os.path.join(tmp, "web", "data", "sites"))

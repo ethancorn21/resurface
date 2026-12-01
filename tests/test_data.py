@@ -15,8 +15,7 @@ def _rows(base):
     assert status == 200
     assert data["cols"] == COLS
     rows = [dict(zip(COLS, r)) for r in data["rows"]]
-    assert len(rows) >= 1100  # 1166 as of the plan; the list only grows
-    # one row per (picture, site): the same picture may depict two sites, but never twice for one
+    assert len(rows) >= 1100
     keys = [(r["id"], r["sites"][0] if r["sites"] else None) for r in rows]
     assert len(set(keys)) == len(rows), "duplicate (plan, site) rows"
     assert all(len(r) == len(COLS) for r in rows)
@@ -53,7 +52,7 @@ def test_catalog_data(served):
     status, data = get_json(base + "/data/catalog.json")
     assert status == 200
     cols, rows = data["cols"], data["rows"]
-    assert len(rows) >= 384  # 12600 as of the plan
+    assert len(rows) >= 384
     id_i, lon_i, lat_i = cols.index("id"), cols.index("lon"), cols.index("lat")
     for r in rows:
         assert r[id_i] and r[lon_i] is not None and r[lat_i] is not None, r

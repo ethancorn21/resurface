@@ -52,12 +52,6 @@ SITES_JSONL = os.path.join(ROOT, "data", "catalog", "sites.jsonl")
 WEB_SITES = os.path.join(ROOT, "web", "data", "sites.json")
 GOLDEN = os.path.join(ROOT, "tests", "golden", "src_wiltshire_petrie_sample.json")
 
-# (title, site, plate, w, h) - the two canonical rows, visually identified as Petrie 1880 by 209b
-# (2026-10-12, docs/lead_wiltshire.md): Pl. I the stone-by-stone plan (scale 1:350, the sarsen/bluestone
-# key Standing 1880 / Standing 1747 / Overthrown, the outlying-stone forms 91/93/95/96), Pl. II
-# Stonehenge with the Avenue and the Cursus inset (scale 1:1500, "Petrie levels in inches by numbering
-# of stones"). Both signed W.M.F.P. A title that drifts off the canonical file, or a (site, year, size)
-# that moves, fails loud in check_staged().
 PETRIE_ROWS = [
     ("File:47 of 'Stonehenge- plans, descriptions and theories' (11135894643).jpg",
      "stonehenge-q39671", "I", 2245, 2852),
@@ -65,8 +59,6 @@ PETRIE_ROWS = [
      "stonehenge-q39671", "II", 4641, 2874),
 ]
 
-# The one site both plates show (the canonical rows tie to it). Cross-checked against the catalog at
-# check time: a missing site, or a moved qid/lon/lat, fails loud.
 SITES = {
     "stonehenge-q39671": dict(qid="Q39671", name="Stonehenge", lon=-1.826111, lat=51.178889),
 }
@@ -107,7 +99,7 @@ def check_staged():
     never re-staged); when a staging file exists it joins (every row names a catalog or web-built
     site, (site, title) unique, classified rows 1:1). Returns the exit code (0 iff no problem and
     no FAIL)."""
-    import evidence  # lazy: evidence -> commons -> aw needs numpy (absent from the system python3)
+    import evidence
     cats = evidence.catalog_map()
     known = _catalog()
     canonical = {r.get("title"): r for r in _load(FILES_CANONICAL) if r.get("title")}
@@ -148,7 +140,6 @@ def check_staged():
         else:
             nfail += 1
             problems.append(f"{title!r}: {v} ({reason})")
-    # the never-re-staged guard + the join over the (possibly absent) *_wiltshire_c staging files
     for p in staged_files + staged_cls:
         if p.get("title") in petrie:
             problems.append(f"a *_wiltshire_c staging file re-stages the canonical Petrie title "

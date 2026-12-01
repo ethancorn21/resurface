@@ -2,44 +2,34 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<!-- arrive.js: when the ethanlawcorn.com hub sends a visitor here (?via=hub), it redraws the hub's last frame and fades into the map; inert otherwise. Must load before the stylesheets -->
 <script src="arrive.js"></script>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Resurface</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23F3EDDC'/%3E%3Cg fill='none' stroke='%23CE2E4E' stroke-linejoin='round'%3E%3Cpath d='M16.95 16.19L16.98 16.27L16.99 16.37L16.96 16.46L16.91 16.54L16.84 16.62L16.76 16.7L16.67 16.76L16.57 16.83L16.46 16.88L16.35 16.93L16.22 16.96L16.09 16.98L15.95 16.99L15.82 16.98L15.69 16.95L15.57 16.92L15.46 16.89L15.36 16.87L15.26 16.84L15.16 16.83L15.05 16.81L14.93 16.8L14.81 16.78L14.69 16.75L14.57 16.71L14.48 16.65L14.4 16.59L14.35 16.51L14.32 16.43L14.3 16.35L14.3 16.27L14.29 16.19L14.29 16.11L14.3 16.02L14.31 15.94L14.33 15.86L14.37 15.77L14.42 15.69L14.5 15.62L14.6 15.56L14.71 15.51L14.82 15.47L14.95 15.44L15.07 15.41L15.19 15.39L15.32 15.37L15.44 15.36L15.57 15.35L15.7 15.35L15.82 15.37L15.94 15.41L16.05 15.45L16.13 15.51L16.21 15.58L16.27 15.64L16.33 15.7L16.39 15.76L16.46 15.81L16.54 15.86L16.63 15.91L16.72 15.96L16.81 16.03L16.89 16.1Z' stroke-width='1.4'/%3E%3Cpath d='M20.95 16.19L21.09 16.55L21.09 16.91L20.99 17.27L20.77 17.61L20.49 17.93L20.15 18.22L19.77 18.49L19.36 18.73L18.92 18.94L18.45 19.12L17.95 19.25L17.43 19.34L16.89 19.36L16.37 19.34L15.86 19.26L15.39 19.15L14.95 19.04L14.54 18.93L14.13 18.84L13.71 18.77L13.27 18.72L12.8 18.66L12.32 18.58L11.84 18.46L11.39 18.29L11.01 18.06L10.71 17.79L10.5 17.48L10.39 17.16L10.33 16.83L10.32 16.51L10.32 16.19L10.33 15.87L10.34 15.54L10.37 15.21L10.44 14.87L10.57 14.54L10.78 14.22L11.08 13.92L11.45 13.67L11.89 13.46L12.36 13.29L12.86 13.16L13.36 13.06L13.87 12.98L14.37 12.91L14.88 12.87L15.39 12.86L15.9 12.88L16.39 12.96L16.85 13.09L17.27 13.28L17.62 13.51L17.92 13.76L18.17 14.01L18.41 14.25L18.65 14.47L18.92 14.68L19.24 14.87L19.61 15.07L20 15.29L20.38 15.55L20.71 15.85Z' stroke-width='1.4'/%3E%3Cpath d='M25.02 16.19L25.26 16.82L25.27 17.47L25.07 18.1L24.68 18.7L24.14 19.24L23.51 19.74L22.82 20.19L22.09 20.59L21.31 20.95L20.5 21.26L19.64 21.5L18.74 21.65L17.83 21.72L16.91 21.69L16.03 21.58L15.2 21.41L14.43 21.22L13.7 21.04L12.98 20.88L12.25 20.75L11.48 20.65L10.66 20.54L9.81 20.39L8.98 20.17L8.2 19.86L7.54 19.46L7.02 18.98L6.67 18.45L6.48 17.88L6.4 17.31L6.39 16.74L6.41 16.19L6.43 15.63L6.45 15.07L6.49 14.5L6.59 13.9L6.79 13.31L7.13 12.73L7.62 12.2L8.25 11.74L9.01 11.35L9.85 11.06L10.73 10.83L11.63 10.66L12.53 10.54L13.42 10.45L14.31 10.4L15.2 10.39L16.09 10.45L16.94 10.59L17.74 10.83L18.47 11.14L19.09 11.53L19.62 11.96L20.06 12.39L20.48 12.81L20.9 13.19L21.38 13.54L21.95 13.88L22.6 14.23L23.29 14.62L23.98 15.07L24.57 15.6Z' stroke-width='2.4'/%3E%3Cpath d='M29.13 16.19L29.48 17.1L29.5 18.03L29.19 18.94L28.6 19.79L27.8 20.56L26.86 21.25L25.83 21.87L24.76 22.42L23.65 22.91L22.49 23.34L21.28 23.69L20.03 23.93L18.75 24.05L17.46 24.04L16.21 23.92L15.02 23.71L13.9 23.46L12.84 23.2L11.8 22.97L10.75 22.77L9.66 22.61L8.5 22.43L7.31 22.2L6.12 21.88L5.03 21.43L4.09 20.86L3.36 20.17L2.87 19.41L2.6 18.6L2.5 17.78L2.51 16.97L2.55 16.19L2.59 15.4L2.62 14.61L2.66 13.79L2.77 12.94L3.01 12.08L3.45 11.24L4.11 10.46L5 9.77L6.07 9.21L7.28 8.77L8.56 8.45L9.87 8.23L11.18 8.08L12.47 7.99L13.75 7.95L15.02 7.97L16.27 8.07L17.48 8.28L18.61 8.61L19.64 9.05L20.53 9.58L21.29 10.17L21.95 10.78L22.55 11.37L23.17 11.9L23.87 12.4L24.69 12.88L25.62 13.38L26.63 13.93L27.62 14.58L28.49 15.34Z' stroke-width='1.4'/%3E%3C/g%3E%3C/svg%3E">
-<!-- the body face, asked for before the stylesheets that name it are parsed (the other faces are small or rare) -->
 <link rel="preload" href="vendor/fonts/Inter-var-latin.woff2" as="font" type="font/woff2" crossorigin>
-<!-- the site index, asked for and parsed here rather than in the page script: that runs only once MapLibre (240 KB) is
-     in, and by then the parse queued behind the globe's first frames (a slow phone listed the sites ~0.9 s later) -->
 <script>var SITES_ASKED = fetch('data/sites.json').then(r => r.json());</script>
 <link rel="preconnect" href="https://gibs.earthdata.nasa.gov" crossorigin>
 <link rel="stylesheet" href="vendor/fonts.css">
 <link rel="stylesheet" href="vendor/maplibre-gl-5.6.0.css">
 <style>
-/* Layout (Ethan 2026-10-16, design/one-living-thing applied to the plate palette): the map is the ground, one paper surface
-   holds the words, one ink draws everything, survey red marks only the state (the year showing, the overlay), and the year
-   scrubber is the page's one living thing. Two desktop layouts, picked on <body>: .lay-card (the panel is one card on the map)
-   and .lay-column (a full-height column at the left). Every colour and size is a token, so the dev canvas (?dev=1) reaches it. */
 body { margin: 0; } img { max-width: 100%; } [hidden] { display: none !important; }
 :root {
-  /* 2026-10-17 (Ethan: "the tan cream is not that good of a color palette", "more tastefully modern"): cool neutral surfaces,
-     one sans face, the survey red kept for the ink and the state. The old plate paper is the dev canvas preset "Plate". */
   --paper: #F2F3F5; --paper-2: #E7E9ED; --sheet: #FFFFFF; --ink: #16181C; --ink-2: #5C616B; --rule: #9AA0AA;
-  --hair: #E3E5E9;              /* hairline rules, resting ticks on paper */
-  --survey: #CE2E4E;            /* 1848 plate ink, as on the ore bodies of USGS plates: the state colour */
-  --space: #0B0D11;             /* round the globe */
-  --on-map: #FFFFFF;            /* type and ticks lettered straight on the map */
-  --edge: rgba(16, 18, 22, .16);  /* the 1px edge round every surface on the map (a review: "the sidebar has no edge") */
+  --hair: #E3E5E9;
+  --survey: #CE2E4E;
+  --space: #0B0D11;
+  --on-map: #FFFFFF;
+  --edge: rgba(16, 18, 22, .16);
   --lift: 0 12px 32px rgba(6, 8, 12, .3), 0 1px 3px rgba(6, 8, 12, .18);
-  --r: 14px; --r-s: 9px;        /* corner radius: surfaces, controls */
-  --pin-open: #FFFFFF;          /* the newer, rougher pins are open (white), the older, truer ones solid survey red */
-  --halo-a: .6;                 /* how dark the halo round lettering on the map is: a cartographer's halo, not a band or a box */
+  --r: 14px; --r-s: 9px;
+  --pin-open: #FFFFFF;
+  --halo-a: .6;
   --halo: 0 1px 1px rgba(8, 7, 6, calc(var(--halo-a) * 1.1)), 0 0 8px rgba(8, 7, 6, calc(var(--halo-a) * .9)), 0 0 26px rgba(8, 7, 6, calc(var(--halo-a) * .55));
   --halo-f: drop-shadow(0 1px 1px rgba(8, 7, 6, calc(var(--halo-a) * 1.1))) drop-shadow(0 0 7px rgba(8, 7, 6, calc(var(--halo-a) * .8)));
-  --scrim-a: .62;               /* the soft shade under the lettering (Ethan 2026-10-16: "add a gradiant behind the text"): eased, no edge */
+  --scrim-a: .62;
   --scrim-rgb: 10, 12, 16;
-  --on-map-red: color-mix(in srgb, var(--survey) 72%, #fff);  /* the plate red, lifted to read on the shade */
-  --mauve: #D8BCD5; --mauve-2: #B996B6; --pink: #F2B5C4; --aqua: #9ED8D8; --sage: #C4D9A6; --lav: #CFC6E0; --ochre: #F2C48D;  /* swatches only */
+  --on-map-red: color-mix(in srgb, var(--survey) 72%, #fff);
+  --mauve: #D8BCD5; --mauve-2: #B996B6; --pink: #F2B5C4; --aqua: #9ED8D8; --sage: #C4D9A6; --lav: #CFC6E0; --ochre: #F2C48D;
   --title: "Inter", -apple-system, "Helvetica Neue", Arial, sans-serif;
   --label: "Inter", -apple-system, "Helvetica Neue", Arial, sans-serif;
   --title-size: 28px; --card-w: 360px; --col-w: 360px; --float-w: 360px; --gap: 16px;
@@ -51,15 +41,11 @@ body { background: var(--paper); color: var(--ink); font: 15px/1.5 var(--title);
 #map { position: fixed; inset: 0; background: var(--space); }
 .caps { font-family: var(--label); text-transform: uppercase; letter-spacing: .09em; font-size: 11px; }
 
-/* ---------- the panel: one paper surface, no frame ---------- */
 .panel { position: fixed; z-index: 2; display: flex; flex-direction: column; background: var(--sheet); color: var(--ink); }
 body.lay-card { --map-left: calc(var(--card-w) + 2 * var(--gap)); }
 body.lay-card .panel { top: calc(var(--gap) + env(safe-area-inset-top, 0px)); left: var(--gap); width: var(--card-w); max-height: calc(100% - 2 * var(--gap)); }
 body.lay-column { --map-left: var(--col-w); }
 body.lay-column .panel { top: 0; left: 0; bottom: 0; width: var(--col-w); border-right: 1px solid var(--hair); }
-/* .lay-float (Ethan 2026-10-16: "the year was floating and not carded in ... be radical"): no panel at all. The words are
-   lettered straight on the map like a map's own title block, in paper white with a cartographer's halo round each glyph;
-   rules and toggles in the same white. The long text folds behind "About this site", and the column fades out at its foot. */
 body.lay-float { --map-left: calc(var(--float-w) + 2 * var(--gap)); }
 body.lay-float .panel { --ink: var(--on-map); --ink-2: color-mix(in srgb, var(--on-map) 76%, transparent);
   --hair: color-mix(in srgb, var(--on-map) 26%, transparent); --rule: color-mix(in srgb, var(--on-map) 55%, transparent);
@@ -77,15 +63,12 @@ body.lay-float .tools button.primary { background: var(--on-map); color: #2B2724
 body.lay-float .search input[type=search] { color: var(--on-map); }
 body.lay-float .kinds i, body.lay-float .tiers { filter: drop-shadow(0 0 2px rgba(8, 7, 6, .8)); }
 body.lay-float .pad button { color: var(--on-map); border-color: var(--rule); }
-/* the shade behind the words: a wash off the left edge, eased so it has no edge of its own, over the map and under the panel.
-   Desktop only, like the red hints below: on a phone the words sit on the paper sheet. */
 @media (min-width: 761px) {
 body.lay-float::before { content: ""; position: fixed; z-index: 1; top: 0; bottom: 0; left: 0; width: calc(var(--float-w) + 2 * var(--gap) + 280px); pointer-events: none;
   background: linear-gradient(to right, rgba(var(--scrim-rgb), var(--scrim-a)) 0%, rgba(var(--scrim-rgb), calc(var(--scrim-a) * .94)) 30%,
     rgba(var(--scrim-rgb), calc(var(--scrim-a) * .78)) 46%, rgba(var(--scrim-rgb), calc(var(--scrim-a) * .52)) 60%, rgba(var(--scrim-rgb), calc(var(--scrim-a) * .27)) 74%,
     rgba(var(--scrim-rgb), calc(var(--scrim-a) * .1)) 87%, rgba(var(--scrim-rgb), 0) 100%); }
 body.lay-float.blk::before { display: none; }
-/* hints of the plate red: the wordmark, the chosen toggle's rule, the fold's label */
 body.lay-float .wordmark { color: var(--on-map-red); }
 body.lay-float .seg button[aria-pressed="true"], body.lay-float .tabs button[aria-pressed="true"], body.lay-float .kinds button[aria-pressed="true"] { border-bottom-color: var(--on-map-red); }
 body.lay-float details.more > summary { color: var(--on-map-red); }
@@ -99,14 +82,13 @@ details.more > :not(summary) + :not(summary) { margin-top: 14px; }
 .panel-head { padding: 18px 22px 0; }
 .wordmark { margin: 0; font: 700 12px/1.2 var(--label); letter-spacing: .24em; text-transform: uppercase; }
 .wordmark { display: flex; align-items: center; gap: 10px; }
-.wordmark .mark { flex: none; width: 36px; height: 24px; color: var(--survey); }  /* the logo: contour rings, brand/logo.js */
+.wordmark .mark { flex: none; width: 36px; height: 24px; color: var(--survey); }
 body.lay-float .wordmark .mark { color: inherit; filter: var(--halo-f); }
 .tagline { margin: 2px 0 0; font: italic 12.5px/1.35 var(--title); color: var(--ink-2); }
 .grab { display: none; }
 .panel-body { overflow-y: auto; padding: 16px 22px 22px; display: flex; flex-direction: column; gap: 16px; min-height: 0; }
 .section-title { margin: 0; font: 600 10.5px var(--label); letter-spacing: .16em; text-transform: uppercase; color: var(--ink-2); }
 
-/* lists: hairline rows */
 .legend-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
 .entry { display: grid; grid-template-columns: 34px 1fr; gap: 10px; align-items: start; width: 100%; text-align: left;
   padding: 9px 0; background: none; border: 0; border-bottom: 1px solid var(--hair); color: inherit; font: inherit; cursor: pointer; }
@@ -120,7 +102,6 @@ body.lay-float .wordmark .mark { color: inherit; filter: var(--halo-f); }
 .entry .desc { display: block; font-style: italic; color: var(--ink-2); font-size: 12.5px; line-height: 1.35; }
 .entry .yr { font: 600 11px var(--label); letter-spacing: .08em; font-variant-numeric: tabular-nums; color: var(--ink-2); white-space: nowrap; }
 
-/* a site: back, title, place, a label/value grid, the paragraph, the credit */
 .back { align-self: flex-start; background: none; border: 0; color: var(--ink-2); font: 600 10.5px var(--label); letter-spacing: .16em; text-transform: uppercase; padding: 0; cursor: pointer; }
 .back:hover { color: var(--ink); }
 .site-head { display: grid; gap: 3px; }
@@ -130,7 +111,6 @@ body.lay-float .wordmark .mark { color: inherit; filter: var(--halo-f); }
 .facts dt { font: 600 10px/1.6 var(--label); letter-spacing: .16em; text-transform: uppercase; color: var(--ink-2); }
 .facts dd { margin: 0; font-size: 14.5px; line-height: 1.35; min-width: 0; }
 .facts dd.num { font-variant-numeric: tabular-nums; }
-/* toggles are words: the chosen one is ink and underlined, the others mid grey */
 .tabs, .seg { display: flex; flex-wrap: wrap; gap: 4px 16px; border: 0; }
 .tabs button, .seg button { background: none; border: 0; border-bottom: 1px solid transparent; padding: 1px 0 2px; color: var(--ink-2);
   font: 600 11px/1.3 var(--label); letter-spacing: .14em; text-transform: uppercase; cursor: pointer; }
@@ -141,7 +121,6 @@ body.lay-float .wordmark .mark { color: inherit; filter: var(--halo-f); }
 .group { display: flex; flex-direction: column; gap: 9px; padding-top: 14px; border-top: 1px solid var(--hair); }
 .row { display: flex; align-items: center; gap: 12px; }
 .row label { flex: 0 0 auto; color: var(--ink-2); font: 600 10px var(--label); letter-spacing: .14em; text-transform: uppercase; }
-/* sliders: a hairline and a small ink bead */
 input[type=range] { flex: 1; min-width: 0; height: 18px; margin: 0; background: transparent; -webkit-appearance: none; appearance: none; cursor: pointer; }
 input[type=range]::-webkit-slider-runnable-track { height: 1px; background: var(--ink); }
 input[type=range]::-moz-range-track { height: 1px; background: var(--ink); }
@@ -171,7 +150,6 @@ details.align summary { cursor: pointer; color: var(--ink-2); font: 600 10.5px v
 .group-title { margin: 14px 0 0; padding-bottom: 5px; font: 600 10px var(--label); letter-spacing: .16em; text-transform: uppercase; color: var(--ink-2); border-bottom: 1px solid var(--ink); display: flex; justify-content: space-between; }
 .group-title span { font-weight: 400; font-variant-numeric: tabular-nums; }
 .lede { margin: 0; font-style: italic; font-size: 14px; line-height: 1.45; color: var(--ink-2); }
-/* kind filter: words with a flat swatch (the only colour on the panel, and it names a category) */
 .kinds { display: flex; flex-wrap: wrap; gap: 6px 14px; }
 .kinds button { display: flex; gap: 6px; align-items: center; background: none; border: 0; border-bottom: 1px solid transparent; padding: 1px 0 2px; font: 600 10.5px var(--label); letter-spacing: .1em; text-transform: uppercase; color: var(--ink-2); cursor: pointer; }
 .kinds button:hover { color: var(--ink); }
@@ -183,7 +161,6 @@ details.align summary { cursor: pointer; color: var(--ink-2); font: 600 10.5px v
 details.about { font-size: 13px; line-height: 1.5; color: var(--ink-2); }
 details.about summary { cursor: pointer; font: 600 10.5px var(--label); letter-spacing: .16em; text-transform: uppercase; }
 details.about p { margin: 8px 0 0; }
-/* plate-fitting tool: an old book page beside the map, matching points clicked on both */
 .fitpane { position: absolute; z-index: 6; top: 12px; bottom: 12px; left: calc(var(--map-left) + 4px); width: min(46vw, 780px); background: var(--sheet); border: 1px solid var(--ink); display: flex; flex-direction: column; box-shadow: 0 2px 12px rgba(43,39,36,.25); }
 .fitpane canvas { flex: 1; width: 100%; min-height: 0; cursor: crosshair; touch-action: none; background: var(--paper); display: block; }
 .fit-top, .fit-tools { display: flex; gap: 6px; align-items: center; padding: 6px 8px; font: 600 11.5px var(--label); letter-spacing: .06em; text-transform: uppercase; color: var(--ink); }
@@ -204,7 +181,6 @@ details.about p { margin: 8px 0 0; }
 .about { display: grid; gap: 7px; font-size: 13.5px; color: var(--ink-2); }
 .about p { margin: 0; }
 
-/* ---------- finder ---------- */
 .known { list-style: none; margin: 0; padding: 0; display: grid; gap: 5px; font-size: 13.5px; }
 .known li { display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: baseline; }
 .known i { color: var(--ink-2); font-size: 12.5px; grid-column: 1 / -1; margin-top: -3px; }
@@ -238,45 +214,21 @@ details.about p { margin: 8px 0 0; }
 .verdicts button:disabled { color: var(--rule); cursor: not-allowed; }
 .marker.scan .sq { background: var(--sheet); border-style: dashed; }
 
-/* ---------- markers: map pins, tip on the site's point, each with a pointed street-sign label (Ethan 2026-10-13: the
-   notched arrowhead of 2026-10-11 read as a heart; wants a pointer icon and an EU direction-sign label). The .sq span
-   holds the pin silhouette (PIN in the script) at the tier's size and colour; Finder search areas (.scan) keep the
-   dashed square at the area's corner. */
 .marker { display: flex; align-items: center; cursor: pointer; background: none; border: 0; padding: 0; position: absolute; top: 0; left: 0; }
-/* only the pin and a showing label take clicks: a hidden label once widened its button, so clicking Old Sarum's
-   square from z6 opened Taunton Castle, 90 km west (Ethan 2026-10-10). The flex keeps the button box to its one
-   in-flow child (.sq) - the tip-anchored marker below relies on the box being exactly the pin.
-   MapLibre parks marker elements at the canvas origin and places them with their inline transform (the vendor css
-   does the same: .maplibregl-marker { position: absolute; top: 0; left: 0 }); this restates it explicitly, because a
-   flowing position (relative/static) stacks the markers in DOM order and the transform then lands them hundreds to
-   thousands of px from their sites (found while doing 308). */
 .marker { pointer-events: none; } .marker .sq, .marker .tag { pointer-events: auto; }
 .marker.t4 { z-index: 4; } .marker.t3 { z-index: 3; } .marker.t2 { z-index: 2; } .marker.t1 { z-index: 1; }
-/* --mks is the tier colour the pin silhouette is painted with (.pin below); the plain background stays for .scan */
 .marker .sq { width: 11px; height: 11px; border: 1.5px solid var(--ink); background: var(--survey); --mks: var(--survey); }
-/* tiers by score (TIERS in the script): bigger = older overlays that line up with the ground. 2026-10-17 (a review: "age is
-   shown as shades of red on tiny pins... you can't tell the shades apart"): size and fill instead of tint. t4/t3 solid
-   survey red, t2/t1 open (white), each tier a clear step in size; PIN_W/PIN_H in the script hold the same sizes.
-   plain = no overlay 150+ years old (LiDAR or the photograph only), shown only with More sites: small and grey */
 .marker.t4 .sq { width: 20px; height: 27px; background: var(--survey); --mks: var(--survey); }
 .marker.t3 .sq { width: 15px; height: 21px; background: var(--survey); --mks: var(--survey); }
 .marker.t2 .sq { width: 12px; height: 17px; background: var(--pin-open); --mks: var(--pin-open); }
 .marker.t1 .sq { width: 10px; height: 14px; background: var(--pin-open); --mks: var(--pin-open); }
 .marker.plain .sq { width: 8px; height: 11px; border-width: 1.5px; background: var(--rule); --mks: var(--rule); }
-/* the plumb bob: the 72x100 svg scaled to the tier box, filled with the tier colour, one non-scaling ink outline at every
-   size (crisp on retina). Must stay after the tier rules above: equal specificity,
-   the .pin declarations win by order. */
 .marker .sq.pin, .tiers .sq.pin { border: 0; background: none; }
-/* a pin the zoom gate or the declutter holds back (syncMarkers sets data-off) goes at once and leaves the hit-test (one living
-   thing per page: the scrubber; state changes are instant) */
 .marker[data-off] { visibility: hidden; }
 .marker[data-off] .sq, .marker[data-off] .tag { opacity: 0; }
 .marker .sq.pin svg, .tiers .sq.pin svg { display: block; width: 100%; height: 100%; overflow: visible; }
 .marker .sq.pin path, .tiers .sq.pin path { fill: var(--mks, var(--survey)); stroke: #0B0C0E; stroke-width: 1.5px; vector-effect: non-scaling-stroke; stroke-linejoin: round; }
 .marker.t4 .tag { font-weight: 700; }
-/* the pins read as things to open (Ethan 2026-10-17: "not clear if the markers are clickable"): an invisible hit area round
-   each 10-27 px pin (40 px under a finger), and on a mouse the pin lifts and shows its sign. The declutter hides a sign by
-   data-tag (syncMarkers), not an inline style, so hovering the pin can bring it back. */
 .marker .sq { position: relative; transform-origin: 50% 100%; transition: transform .12s; }
 .marker .sq::after { content: ""; position: absolute; left: 50%; top: 50%; width: 28px; height: 28px; transform: translate(-50%, -50%); }
 @media (pointer: coarse) { .marker .sq::after { width: 40px; height: 40px; } }
@@ -292,10 +244,6 @@ details.about p { margin: 8px 0 0; }
 .tiers .t2 { width: 12px; height: 17px; --mks: var(--pin-open); } .tiers .t1 { width: 10px; height: 14px; --mks: var(--pin-open); }
 .tiers .plain { width: 8px; height: 11px; --mks: var(--rule); }
 .tiers { align-items: flex-end; } .tiers > span:not(.sq) { align-self: center; margin-left: 4px; }
-/* the label is a street sign in the EU direction-sign style (Wegweiser): a box whose left end comes to a point, aimed at
-   the pin, centred on the pin's head (36% down its box); the .scan marker has no pin, so its sign is centred on the
-   square instead. The ink outline is the sign itself clipped to the pointed shape with the paper face (::before) clipped
-   1px inside it, so the point is outlined as evenly as the straight edges; the sign is 20px tall so the point is 45deg. */
 .marker .tag { position: absolute; left: 100%; top: 36%; transform: translateY(-50%); margin-left: 3px; box-sizing: border-box; height: 20px; padding: 0 8px 0 15px; line-height: 20px;
   background: var(--ink); clip-path: polygon(0 50%, 10px 0, 100% 0, 100% 100%, 10px 100%);
   font: 600 11px/20px var(--label); letter-spacing: .08em; text-transform: uppercase; color: var(--ink); white-space: nowrap; }
@@ -308,7 +256,6 @@ details.about p { margin: 8px 0 0; }
 .maplibregl-ctrl-group { background: var(--sheet) !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; }
 .maplibregl-ctrl-group button + button { border-top: 1px solid var(--hair) !important; }
 
-/* ---------- the plate sheet (block diagram) ---------- */
 .sheet {
   position: fixed; z-index: 3; top: 0; right: 0; bottom: 0; left: var(--map-left);
   display: grid; grid-template-rows: auto 1fr auto; background: var(--sheet); border-left: 1px solid var(--hair);
@@ -337,32 +284,21 @@ body.lay-card .sheet { top: var(--gap); right: var(--gap); bottom: var(--gap); l
 .caption h2 { margin: 0; font: 400 15px/1.3 var(--title); letter-spacing: .14em; text-transform: uppercase; text-wrap: balance; }
 .caption p { margin: 3px 0 0; font: italic 12.5px var(--title); color: var(--ink-2); }
 
-/* ---------- phones: map first (Ethan 2026-10-15: "the map should take up way more of the screen"; past and present lenses).
-   The panel is a bottom sheet that rests at its peek (--peek, set by the script from the view's [data-peek] part) and pulls up
-   to 84%; the desktop header goes, a floating bar carries back and the site name. In a site the peek is the lens bar: one
-   slider from the oldest overlay to today (crossfading in date order), Aerial / LiDAR / 3D block / Nearby, and the past button
-   above the sheet: tap for ink lines or the original drawing, hold and slide for its opacity. */
 .mtop, .mera, .mpop { display: none; }
 .lensbar { display: none; }
-/* ---------- the year scrubber: the page's one living thing (design/one-living-thing, "The Life of a Cursor"): a ruler of 1px
-   ticks, one even slot per old map, swelling round the current point; the big year counts between maps as it slides; the
-   name below it; the oldest year at the left end, Today at the right. Desktop: lettered straight on the map, big, with the
-   cartographer's halo round the numerals, the name and every tick (no band, no card; Ethan 2026-10-16). Phones: the same
-   parts in the sheet's peek. */
 .yscrub { position: fixed; z-index: 2; left: var(--map-left); right: 0; bottom: 44px; display: flex; justify-content: center; padding: 0 40px; pointer-events: none; }
 .yscrub[hidden] { display: none; }
-body.blk .yscrub { display: none; }  /* the block's caption sits where the year would; scrub on the map */
+body.blk .yscrub { display: none; }
 .yscrub .ys { pointer-events: auto; width: min(640px, 100%);
   --ys-text: var(--on-map); --ys-text-2: var(--on-map); --tk: color-mix(in srgb, var(--on-map) 62%, transparent); --tk-stop: var(--on-map); --tk-on: var(--survey); }
 .yscrub .ys { position: relative; isolation: isolate; }
-/* the same shade under the year: an ellipse that dies out before it reaches anything, never a band */
 .yscrub .ys::before { content: ""; position: absolute; z-index: -1; inset: -90px -150px -60px; pointer-events: none;
   background: radial-gradient(closest-side, rgba(var(--scrim-rgb), var(--scrim-a)) 0%, rgba(var(--scrim-rgb), calc(var(--scrim-a) * .9)) 35%,
     rgba(var(--scrim-rgb), calc(var(--scrim-a) * .6)) 58%, rgba(var(--scrim-rgb), calc(var(--scrim-a) * .28)) 78%, rgba(var(--scrim-rgb), 0) 100%); }
 .yscrub .ys-head { text-shadow: var(--halo); }
 .yscrub .ys-row { filter: var(--halo-f); }
 .ys { --ys-text: var(--ink); --ys-text-2: var(--ink-2); --tk: var(--hair); --tk-stop: var(--ink-2); --tk-on: var(--survey);
-  display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; touch-action: none; user-select: none; -webkit-user-select: none; }  /* minmax: a long map name ellipsizes instead of widening the ruler past the screen */
+  display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; touch-action: none; user-select: none; -webkit-user-select: none; }
 .ys-head { display: grid; justify-items: center; gap: 2px; text-align: center; color: var(--ys-text); }
 .ys-year { font: 400 var(--year-size)/.95 var(--title); font-variant-numeric: tabular-nums; letter-spacing: -.015em; }
 .ys-name { max-width: 100%; font: italic 17px/1.3 var(--title); color: var(--ys-text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -375,11 +311,6 @@ body.blk .yscrub { display: none; }  /* the block's caption sits where the year 
 .ys-ticks.present .ys-tk.on { background: var(--tk-stop); }
 .ys-end { background: none; border: 0; padding: 4px 0; font: 600 11px/1 var(--label); letter-spacing: .16em; text-transform: uppercase; font-variant-numeric: tabular-nums; color: var(--ys-text-2); cursor: pointer; white-space: nowrap; }
 .ys .ys-end:hover { text-decoration: underline; text-underline-offset: 3px; }
-/* ---------- 2026-10-17 modern pass (Ethan: "change the aesthetics... more tastefully modern"; a review he sent: "the sidebar
-   has no edge. The navy panel sits on a navy ocean... give it a clearly different value and a 1px border"). One sans face, no
-   italics, controls in sentence case as pills (filters) and segmented switches (views); every surface on the map (the panel,
-   the zoom buttons, the block sheet, the credits) is white with a 1px edge and a soft lift, so it reads off ocean and aerial
-   alike. The big year still floats on the map. */
 body { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; }
 .tagline, .entry .desc, .site-aka, .fit, .source, .lede, .ys-name, .search input[type=search]::placeholder, .mt-name i,
 .mpop .mp-t span, .track-none, .loading, .caption p, .key i, .status { font-style: normal; }
@@ -391,20 +322,17 @@ body.lay-card .sheet { border: 1px solid var(--edge); border-radius: var(--r); b
 .wordmark { font: 700 13px/1.2 var(--label); letter-spacing: .14em; color: var(--ink); }
 .tagline { margin-top: 3px; font: 400 13px/1.4 var(--title); }
 .lede { font-size: 14px; line-height: 1.5; }
-/* eyebrow labels: small caps-height, semibold, a little tracking */
 .section-title, .facts dt, .group-title { font: 600 11px/1.4 var(--label); letter-spacing: .06em; }
 .group-title { margin-top: 18px; padding-bottom: 4px; border-bottom: 1px solid var(--hair); }
 .back, details.more > summary, details.about summary, details.align summary, .check, .row label { font: 500 13px var(--label); letter-spacing: 0; text-transform: none; }
 .back { padding: 2px 0; }
 .check input { width: 15px; height: 15px; }
-/* lists: rows that light up, no rules between them */
 .entry { border-bottom: 0; border-radius: var(--r-s); padding: 9px 10px; margin: 0 -10px; width: calc(100% + 20px); }
 .entry:hover { background: var(--paper); }
 .entry:hover .name { text-decoration: none; }
 .entry .name { font-size: 15px; font-weight: 600; letter-spacing: -.005em; }
 .entry .desc { font-size: 12.5px; margin-top: 1px; }
 .entry .yr { font: 500 12.5px var(--label); letter-spacing: 0; }
-/* the kind filter: pills, the chosen one filled */
 .kinds { gap: 6px; }
 .kinds button { padding: 7px 11px; border: 1px solid var(--hair); border-radius: 999px; background: var(--sheet); color: var(--ink);
   font: 500 12.5px/1 var(--label); letter-spacing: 0; text-transform: none; white-space: nowrap; }
@@ -413,18 +341,15 @@ body.lay-card .sheet { border: 1px solid var(--edge); border-radius: var(--r); b
 .tiers { font: 400 12.5px var(--label); letter-spacing: 0; }
 .search input[type=search] { padding: 9px 12px; border: 1px solid transparent; border-radius: var(--r-s); background: var(--paper); font: 400 14.5px var(--title); }
 .search input[type=search]:focus-visible { border: 1px solid var(--rule); background: var(--sheet); }
-/* a site */
 .site-title { font: 650 var(--title-size)/1.1 var(--title); letter-spacing: -.02em; }
 .site-aka { font-size: 13.5px; }
 .facts { grid-template-columns: 70px minmax(0, 1fr); gap: 12px 14px; align-items: center; }
 .facts dd { font-size: 14px; }
 .facts dd.num { font-weight: 600; }
-/* views: segmented switches */
 .tabs, .seg { display: inline-flex; flex-wrap: nowrap; gap: 2px; padding: 2px; background: var(--paper-2); border-radius: var(--r-s); max-width: 100%; vertical-align: middle; }
 .tabs button, .seg button { padding: 6px 12px; border: 0; border-radius: 7px; color: var(--ink-2); font: 500 12.5px/1 var(--label); letter-spacing: 0; text-transform: none; }
 .tabs button[aria-pressed="true"], .seg button[aria-pressed="true"] { background: var(--sheet); color: var(--ink); box-shadow: 0 1px 2px rgba(16, 18, 22, .16), 0 0 0 .5px rgba(16, 18, 22, .08); }
 .tabs button:disabled, .seg button:disabled { color: var(--rule); }
-/* sliders: a rounded track and a white knob */
 input[type=range]::-webkit-slider-runnable-track { height: 4px; border-radius: 2px; background: var(--hair); }
 input[type=range]::-moz-range-track { height: 4px; border-radius: 2px; background: var(--hair); }
 input[type=range]::-webkit-slider-thumb { width: 18px; height: 18px; margin-top: -7px; background: var(--sheet); border: 1px solid var(--rule); box-shadow: 0 1px 3px rgba(16, 18, 22, .25); }
@@ -433,7 +358,6 @@ input[type=range] { height: 22px; }
 .val { font: 500 12.5px var(--label); letter-spacing: 0; color: var(--ink); }
 .pad button, .tools button { border-radius: 8px; }
 .tools button { font: 500 12.5px var(--label); letter-spacing: 0; text-transform: none; }
-/* on the map */
 .marker .tag { font-weight: 600; letter-spacing: .04em; }
 .maplibregl-ctrl-group { border: 1px solid var(--edge) !important; border-radius: var(--r-s) !important; box-shadow: var(--lift) !important; overflow: hidden; }
 .maplibregl-ctrl-attrib { border-radius: 6px; }
@@ -443,10 +367,9 @@ input[type=range] { height: 22px; }
 .sheet-close { border: 1px solid var(--hair); border-radius: 999px; padding: 6px 12px; text-transform: none; letter-spacing: 0; font: 500 12.5px var(--label); }
 @media (max-width: 760px) {
   :root { --peek: 40vh; }
-  /* the layouts' desktop placement goes; the sheet's own transform stays on .panel so .panel.open still wins */
   body.lay-card .panel, body.lay-column .panel, body.lay-float .panel { top: auto; left: 0; right: 0; bottom: 0; width: auto; max-height: none; border: 0;
     background: var(--sheet); color: var(--ink); text-shadow: none; -webkit-mask-image: none; mask-image: none; }
-  body.lay-float .panel { --ink: #16181C; --ink-2: #5C616B; --hair: #E3E5E9; --rule: #9AA0AA; }  /* :root's values (the float panel re-inks for the map) */
+  body.lay-float .panel { --ink: #16181C; --ink-2: #5C616B; --hair: #E3E5E9; --rule: #9AA0AA; }
   body.lay-float .site-title { font-size: var(--title-size); }
   body.lay-float .panel-body { padding: 2px 22px 22px; }
   .panel { height: 84%; padding-bottom: env(safe-area-inset-bottom, 0px); overflow: hidden;
@@ -459,22 +382,16 @@ input[type=range] { height: 22px; }
   .grab { display: block; flex: none; width: 100%; height: 24px; background: none; border: 0; padding: 0; cursor: pointer; touch-action: none; }
   .grab::before { content: ""; display: block; margin: 8px auto 0; width: 44px; height: 5px; background: var(--rule); }
   .panel-body { padding: 2px 18px 18px; }
-  /* in a site the lens bar carries view, ground and the old map's look, so the card's rows for them go */
   #body > .back, .lensbar ~ .facts .f-view, .lensbar ~ .facts .f-ground, .lensbar ~ .facts .f-look { display: none; }
   #body > .search { order: -2; touch-action: none; } #body > .tabs { order: -1; }
-  /* pulled up in a site: what it is and where to go next first, the map pickers and the owner's tools under them */
   #body > .lensbar ~ .facts, #body > .lensbar ~ .summary, #body > .lensbar ~ p.source, #body > .lensbar ~ div:has(> .notes), #near { order: 1; }
   #body > .lensbar ~ .group, #body > .lensbar ~ details.align { order: 2; }
-  .search input[type=search] { font-size: 16px; padding: 9px 0; }  /* 16px: iOS zooms the page into smaller inputs */
+  .search input[type=search] { font-size: 16px; padding: 9px 0; }
   .maplibregl-ctrl-top-right { display: none; }
   .maplibregl-ctrl-bottom-right, .maplibregl-ctrl-bottom-left { bottom: var(--peek); transition: bottom .34s; }
 
-  /* the top bar is one plate label: back on its left behind a rule, the site's name centred in the rest, the year hung
-     under the name's centre (Ethan 2026-10-15: the year sat off-centre, the back box felt detached). Home shows no bar. */
   .mtop { display: flex; position: fixed; z-index: 2; left: 10px; right: 10px; top: calc(10px + env(safe-area-inset-top, 0px)); align-items: stretch;
     background: var(--sheet); }
-  /* home (Ethan 2026-10-17: "not immediately clear what the purpose of the site is"; a phone showed a globe and a search box):
-     the bar carries the wordmark and the tagline, no back button, and the lede rides in the sheet's peek above the search */
   .mtop.home .mt-back { display: none; }
   .mtop.home .mt-name { padding: 8px 12px; }
   .mt-brand { display: flex !important; justify-content: center; align-items: center; gap: 8px; color: var(--survey);
@@ -484,7 +401,7 @@ input[type=range] { height: 22px; }
   .mt-back { flex: none; width: 46px; display: grid; place-items: center; background: none; border: 0; border-right: 1px solid var(--hair); color: var(--ink); cursor: pointer; padding: 0; }
   .mt-back svg { width: 22px; height: 22px; }
   .mt-back:active { background: var(--paper-2); }
-  .mt-name { position: relative; flex: 1; min-width: 0; text-align: center; padding: 6px 46px 6px 0; }  /* right pad = back's width, so the name centres on the screen */
+  .mt-name { position: relative; flex: 1; min-width: 0; text-align: center; padding: 6px 46px 6px 0; }
   .mt-name b { display: block; font: 400 17px/1.2 var(--title); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .mt-name i { display: block; font: italic 12px/1.3 var(--title); color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .mera { position: absolute; left: calc(50% - 23px); top: calc(100% + 9px); transform: translateX(-50%); pointer-events: none;
@@ -492,8 +409,6 @@ input[type=range] { height: 22px; }
   .mera:not([hidden]) { display: block; }
   .mera.present { background: var(--ink); }
 
-  /* the old map's look: a chip in the lens bar's row opens a small card with Ink lines / Original and an opacity slider
-     (replaced the round tap-or-hold button: "nothing indicates the button can be pressed") */
   .mpop { position: fixed; z-index: 3; right: 12px; bottom: calc(var(--peek) + 8px); width: min(300px, calc(100vw - 24px)); box-sizing: border-box;
     background: var(--sheet); padding: 12px 14px 14px; display: grid; gap: 12px; }
   .mpop[hidden] { display: none; }
@@ -510,9 +425,8 @@ input[type=range] { height: 22px; }
   .mp-op output { font: 700 12.5px var(--label); font-variant-numeric: tabular-nums; min-width: 3.2em; text-align: right; }
   .panel.open ~ .mpop { display: none; }
 
-  .lensbar { flex: none; display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; min-height: 104px; align-content: start; touch-action: none; }  /* flex: none: the peek is its full height */
+  .lensbar { flex: none; display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; min-height: 104px; align-content: start; touch-action: none; }
   .yscrub { display: none !important; }
-  /* the year scrubber in the peek: year and name on one line, the ends either side of the ticks */
   .ys { gap: 5px; }
   .ys-head { display: flex; align-items: baseline; gap: 10px; justify-items: start; text-align: left; min-height: 24px; }
   .ys-year { font-size: 24px; line-height: 1.1; flex: none; }
@@ -521,7 +435,6 @@ input[type=range] { height: 22px; }
   .ys-end { padding: 8px 0; font-size: 10.5px; }
   .track-none { margin: 0; min-height: 44px; display: flex; align-items: center; font-size: 13px; font-style: italic; color: var(--ink-2); }
   .lrow { display: flex; gap: 8px; align-items: center; }
-  /* the lens row: words, the chosen ones ink and underlined; the old map's look at the right with a caret, as the thing that opens */
   .lchips { display: flex; gap: 18px; flex: 1; min-width: 0; align-items: center; border-top: 1px solid var(--hair); padding-top: 4px; }
   .lchips button { flex: none; min-width: 0; white-space: nowrap; background: none; border: 0; border-bottom: 1px solid transparent; color: var(--ink-2); font: 600 11px/1 var(--label); letter-spacing: .14em; text-transform: uppercase; padding: 11px 0 4px; cursor: pointer; }
   .lchips .gap { flex: 1; }
@@ -532,11 +445,6 @@ input[type=range] { height: 22px; }
   .lchips .lpast:disabled { color: var(--hair); cursor: default; }
   .lchips .lpast b { font-weight: 700; font-variant-numeric: tabular-nums; }
   .strip { padding-top: 14px; }
-  /* the block on a phone (Ethan 2026-10-15: "the block view needs to be fixed as well"): the block fills the screen above the
-     sheet's peek, the lens bar stays under it (the drape follows it), the floating bar takes you back; the explanation is a
-     Key the block's chips open, the caption goes */
-  /* the layouts' desktop placement (body.lay-* .sheet: left past the panel, 20px gaps) outranks a bare .sheet and left the
-     block 0 px wide on a phone (--map-left 400px on a 390px screen); restated with the same weight, as for .panel above */
   .sheet, body.lay-card .sheet, body.lay-column .sheet, body.lay-float .sheet { left: 0; right: 0; top: 0; bottom: var(--peek); outline: none; border: 0; box-shadow: none; grid-template-rows: 1fr; background: var(--paper); transition: bottom .34s; }
   .sheet-strip, .caption { display: none; }
   .sheet-main { display: block; margin: 0; border: 0; }
@@ -552,9 +460,6 @@ input[type=range] { height: 22px; }
   body.blk .panel, body.blk .mtop, body.blk .mpop { z-index: 4; }
   body.blk .mera { display: none; }
 }
-/* ---------- phones, 2026-10-17 modern pass: the sheet is a rounded white surface with an edge; at home the kind pills ride in
-   the peek in one sideways row; in a site the view switches (Aerial, LiDAR, 3D, the old map's look) are pills at the top of
-   the peek, above the year scrubber, so nothing that changes the view needs a scroll to reach. */
 @media (max-width: 760px) {
   body.lay-card .panel, body.lay-column .panel, body.lay-float .panel { border-top: 1px solid var(--edge); border-radius: 16px 16px 0 0;
     box-shadow: 0 -8px 28px rgba(6, 8, 12, .22); }
@@ -604,9 +509,7 @@ input[type=range] { height: 22px; }
   </header>
   <div class="panel-body" id="body"></div>
 </aside>
-<!-- desktop only: the year scrubber floating over the map (phones carry it in the sheet's lens bar) -->
 <div class="yscrub" id="yscrub" hidden></div>
-<!-- phones only (.mtop/.mera/.mpop show under the max-width 760px rules) -->
 <div class="mtop home" id="mtop"><button class="mt-back" id="mtback" aria-label="Back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H5M11 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="square"/></svg></button><div class="mt-name"><div id="mtname"><b>Resurface</b></div><div class="mera" id="mera" hidden></div></div></div>
 <div class="mpop" id="mpop" hidden role="dialog" aria-label="Old map look">
   <div class="mp-t"><b>Old map</b><span id="mp-name"></span></div>
@@ -636,18 +539,10 @@ input[type=range] { height: 22px; }
   <div class="caption"><h2 id="cap-title"></h2><p id="cap-sub"></p></div>
 </section>
 
-<!-- config.js: only in the public export (copied from deploy/config.js, not in git): window.RESURFACE = { satTiles: "<Esri tile URL with its key>" }; the LAN copy has none and runs keyless -->
 <script src="config.js"></script>
 <script src="vendor/maplibre-gl-5.6.0.js"></script>
 <script>
-// live LiDAR relief tiles (server/relief_tiles.py, z12-17). The server picks the DEM for each tile; one source per
-// national DEM only so that each credit shows where its area is on screen and no tiles are asked for elsewhere.
-// The public copy has no tile server: the same tiles, pre-rendered around every site (tools/prerender_relief.py),
-// come from PMTiles archives (read by HTTP range requests, pmtiles JS) split by area to fit the uploader; config.js
-// gives the URL of their index (reliefTiles), which names the archive holding each area cell (a z8-z10 tile).
 const RELIEF_PM = window.RESURFACE && window.RESURFACE.public && window.RESURFACE.reliefTiles;
-// The reader (pmtiles, 9 KB) and the index load when the map first goes idle (map.once below), or with the first relief
-// tile if that comes sooner: relief shows from z12 only, and the first view needs neither.
 let reliefReady = null;
 const warmRelief = () => reliefReady || (reliefReady = Promise.all([
   fetch(RELIEF_PM).then(r => { if (!r.ok) throw new Error(`relief index ${r.status}`); return r.json(); }),
@@ -656,7 +551,7 @@ const warmRelief = () => reliefReady || (reliefReady = Promise.all([
     el.onload = res; el.onerror = () => { el.remove(); rej(new Error('pmtiles did not load')); };
     document.head.appendChild(el);
   }),
-]).then(([ix]) => ix).catch(e => { setTimeout(() => { reliefReady = null; }, 10000); throw e; }));  // tried again after 10 s, not per tile
+]).then(([ix]) => ix).catch(e => { setTimeout(() => { reliefReady = null; }, 10000); throw e; }));
 if (RELIEF_PM) {
   const archives = new Map();
   maplibregl.addProtocol('relief', async (params, abort) => {
@@ -667,39 +562,25 @@ if (RELIEF_PM) {
       if (z < L) break;
       file = ix.cells[`${L}/${x >> (z - L)}/${y >> (z - L)}`] || file;
     }
-    if (!file) return { data: null };  // no relief rendered here (as the live server's transparent tile)
+    if (!file) return { data: null };
     if (!archives.has(file)) archives.set(file, new pmtiles.PMTiles(new URL(file, RELIEF_PM).href));
     const t = await archives.get(file).getZxy(z, x, y, abort.signal);
     return { data: t ? new Uint8Array(t.data) : null };
   });
 }
-// the old maps' ink lines (Ethan 2026-10-17: "on a phone the ink is hard to see"; a review: "red ink on green fields fails for
-// colorblind viewers"). The crimson matches the fields' brightness (design/survey-red-ink.md: contrast ~1.5, hue alone), and
-// most line pixels sat at 40-60% alpha before the layer's own opacity. Every ink image is loaded through ink:// instead: line
-// strength is raised (faint grain below ~12% drops out, anything past ~57% is full ink), and a dark outline about a screen
-// pixel and a half wide goes under the red lines (not under the faint hatching and grain, which would darken the whole sheet), so they stand off any ground. Cached per image: the scrubber and the
-// selected map ask for the same file.
 const inkDone = new Map();
 const inkUrl = u => 'ink://' + new URL(u, location.href).href;
-// self-contained (no outside names): it also runs as the ink worker's source (inkWorker), so a sheet's 0.2-0.8 s of pixel
-// work happens off the page's thread and a flight or a scrub does not stall while it runs. scr: the screen's long side in
-// device pixels
 function inkProcess(bmp, scr) {
-  const INK_HALO = [14, 12, 12], INK_HALO_A = 0.6, INK_LINE = 0.6;  // INK_LINE: only ink this strong gets the outline
+  const INK_HALO = [14, 12, 12], INK_HALO_A = 0.6, INK_LINE = 0.6;
   const w = bmp.width, h = bmp.height;
-  // OffscreenCanvas in the worker; a page without it (Safari before 16.4) draws on a plain canvas
   const c = typeof OffscreenCanvas !== 'undefined' ? new OffscreenCanvas(w, h) : Object.assign(document.createElement('canvas'), { width: w, height: h });
   const g = c.getContext('2d', { willReadFrequently: true });
   g.drawImage(bmp, 0, 0);
   const im = g.getImageData(0, 0, w, h), d = im.data, n = w * h, a = new Float32Array(n), b = new Float32Array(n);
-  // line strength by alpha (a table: alpha has 256 values), and what the outline grows from
   const LA = new Float32Array(256), LB = new Float32Array(256);
   for (let v = 0; v < 256; v++) { const t = Math.min(1, Math.max(0, (v / 255 - 0.12) / 0.45)); LA[v] = t * t * (3 - 2 * t); LB[v] = LA[v] >= INK_LINE ? LA[v] : 0; }
   for (let i = 0; i < n; i++) { const v = d[i * 4 + 3]; a[i] = LA[v]; b[i] = LB[v]; }
-  // outline radius in sheet pixels: ~1.4 screen pixels at the size a site opens at (about a screen across)
   const r = Math.max(1, Math.min(3, Math.round(1.4 * Math.max(w, h) / scr)));
-  // max filter, rows then columns; the column pass runs along rows (a whole row against the r rows each side), as
-  // walking down columns missed the cache: 270 ms to ~60 ms for a 1600 px sheet, the same numbers out
   const tmp = new Float32Array(n), halo = new Float32Array(n);
   for (let y = 0; y < h; y++) {
     const o = y * w;
@@ -714,17 +595,15 @@ function inkProcess(bmp, scr) {
     for (let k = Math.max(0, y - r) + 1; k <= k1; k++) for (let x = 0, q = k * w; x < w; x++) if (tmp[q + x] > halo[o + x]) halo[o + x] = tmp[q + x];
     for (let x = o; x < o + w; x++) halo[x] *= INK_HALO_A;
   }
-  for (let i = 0; i < n; i++) {  // the red over its outline
+  for (let i = 0; i < n; i++) {
     const ai = a[i], hi = halo[i] * (1 - ai), ao = ai + hi, p = i * 4;
     if (ao <= 0) { d[p + 3] = 0; continue; }
     d[p] = (d[p] * ai + INK_HALO[0] * hi) / ao; d[p + 1] = (d[p + 1] * ai + INK_HALO[1] * hi) / ao; d[p + 2] = (d[p + 2] * ai + INK_HALO[2] * hi) / ao;
     d[p + 3] = ao * 255;
   }
   g.putImageData(im, 0, 0);
-  // a bitmap, which the map takes as it is (no PNG to encode here and decode again there: ~130 ms a sheet)
   return Promise.resolve(c.transferToImageBitmap ? c.transferToImageBitmap() : createImageBitmap(c));
 }
-// one worker for every sheet, made on first use; where workers cannot draw (no OffscreenCanvas in a worker) the page does it
 const inkWorker = { w: null, n: 0, jobs: new Map(), off: false };
 function inkJob(blob) {
   const scr = Math.max(innerWidth, innerHeight) * (devicePixelRatio || 1);
@@ -737,7 +616,7 @@ function inkJob(blob) {
         + ' catch (err) { postMessage({ id, err: String(err) }); } };';
       inkWorker.w = new Worker(URL.createObjectURL(new Blob([src], { type: 'text/javascript' })));
       inkWorker.w.onmessage = e => { const j = inkWorker.jobs.get(e.data.id); if (!j) return; inkWorker.jobs.delete(e.data.id); e.data.err ? j.fail(e.data.err) : j.ok(e.data.bmp); };
-      inkWorker.w.onerror = () => {  // a worker that cannot start: back to the page, its waiting sheets too
+      inkWorker.w.onerror = () => {
         inkWorker.off = true; inkWorker.w = null;
         for (const j of inkWorker.jobs.values()) j.fail('ink worker'); inkWorker.jobs.clear();
       };
@@ -745,23 +624,20 @@ function inkJob(blob) {
   }
   const id = ++inkWorker.n;
   return new Promise((ok, fail) => { inkWorker.jobs.set(id, { ok, fail }); inkWorker.w.postMessage({ id, blob, scr }); })
-    .catch(() => onPage());  // a sheet the worker failed on is tried once more here
+    .catch(() => onPage());
 }
 maplibregl.addProtocol('ink', async params => {
   const url = params.url.slice('ink://'.length);
-  if (inkDone.has(url)) { const p = inkDone.get(url); inkDone.delete(url); inkDone.set(url, p); }  // most recent last
+  if (inkDone.has(url)) { const p = inkDone.get(url); inkDone.delete(url); inkDone.set(url, p); }
   else {
     inkDone.set(url, fetch(url).then(r => { if (!r.ok) throw new Error(`ink ${r.status} ${url}`); return r.blob(); })
       .then(inkJob).catch(e => { inkDone.delete(url); throw e; }));
-    // a sheet is ~10 MB as a bitmap: keep the last eight (the open site's scrubber), drop older ones to the GC
     for (const k of inkDone.keys()) { if (inkDone.size <= 8) break; inkDone.delete(k); }
   }
-  return { data: await createImageBitmap(await inkDone.get(url)) };  // a copy each: the dep- and scrubber layers share a sheet
+  return { data: await createImageBitmap(await inkDone.get(url)) };
 });
 const RELIEF_URL = RELIEF_PM ? 'relief://{z}/{x}/{y}'
   : location.origin + location.pathname.replace(/[^/]*$/, '') + 'tiles/relief/{z}/{x}/{y}.webp';
-// `boxes` (rough, from pipeline/dem_sources.py) decide whether a credit is on screen; `bounds` is their union.
-// a public copy without the archive has no relief between sites; each site's own relief image still shows
 const RELIEF = (window.RESURFACE && window.RESURFACE.public && !RELIEF_PM) ? [] : [
   { id: 'relief-us', attribution: 'LiDAR: USGS 3DEP',
     boxes: [[-125.5, 24.3, -66.5, 49.5], [-170, 51, -129.9, 71.6], [-160.6, 18.8, -154.6, 22.4], [-67.5, 17.8, -65.2, 18.6]] },
@@ -773,7 +649,6 @@ const RELIEF = (window.RESURFACE && window.RESURFACE.public && !RELIEF_PM) ? [] 
 ];
 RELIEF.forEach(r => r.bounds = [0, 1, 2, 3].map(i => (i < 2 ? Math.min : Math.max)(...r.boxes.map(b => b[i]))));
 const STATUS = { plowed: 'Walls plowed down', standing: 'Walls standing', urban: 'Mostly under a town' };
-// catalog pins (web/data/catalog.json from tools/export_catalog.py): every known earthwork, built or not
 const C = { rows: [], byId: {}, kind: 'all' };
 const KIND = {
   hillfort: ['Hillfort', 'forts'], enclosure: ['Enclosure', 'enclosures'], causewayed_enclosure: ['Causewayed enclosure', 'enclosures'],
@@ -782,7 +657,6 @@ const KIND = {
   roman_fort: ['Roman fort', 'military'], military_earthwork: ['Military earthwork', 'military'], linear_earthwork: ['Dyke or linear earthwork', 'linear'],
   terp: ['Terp (dwelling mound)', 'terps'], castle: ['Castle', 'mottes'], town: ['Walled town', 'towns'], garden: ['House and garden', 'gardens'],
 };
-// kind groups for the filter chips (labels only: the pins are not coloured by kind, 2026-10-17)
 const KGROUP = { forts: ['Hillforts'], enclosures: ['Enclosures and henges'], mounds: ['Barrows and mounds'],
   mottes: ['Mottes and castles'], military: ['Roman and military forts'], linear: ['Dykes'], terps: ['Terps'],
   towns: ['Walled towns'], gardens: ['Lost gardens'] };
@@ -793,43 +667,25 @@ const S = { sites: [], byId: {}, sel: null, ground: 'relief', plateMode: 'ink', 
 const $ = (sel, el = document) => el.querySelector(sel);
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const narrow = () => matchMedia('(max-width: 760px)').matches;
-// two desktop layouts (Ethan 2026-10-16, "build both"): 'card' = the map is the page and the panel one card on it; 'column' =
-// a full-height column at the left. The dev canvas (?dev=1) switches them; ?layout= or the saved pick chooses at load.
-// 2026-10-16 later: a third, 'float' (no panel surface, lettering on the map). Only a deliberate pick (?layout= or the dev
-// canvas) is remembered. 2026-10-17: 'card' is the default again (a review Ethan sent: "the sidebar has no edge... it
-// dissolves into the map"); the big year still floats on the map. New key, so a remembered 'float' does not hold it back.
 const LAYOUTS = ['float', 'card', 'column'];
 function setLayout(l, keep) {
   if (!LAYOUTS.includes(l)) l = 'card';
   LAYOUTS.forEach(x => document.body.classList.toggle('lay-' + x, x === l));
   if (keep) try { localStorage.setItem('aw.layout3', l); } catch {}
-  try { if (S.sel && S.byId[S.sel] && document.querySelector('#body .site-title')) renderSite(S.byId[S.sel]); } catch {}  // S is not yet made at load
+  try { if (S.sel && S.byId[S.sel] && document.querySelector('#body .site-title')) renderSite(S.byId[S.sel]); } catch {}
   return l;
 }
 (() => { const u = new URLSearchParams(location.search).get('layout'); let v = null; try { v = localStorage.getItem('aw.layout3'); } catch {} setLayout(u || v || 'card', !!u); })();
-// where the map's open area starts at the left, past the panel (the layouts set --map-left)
 const mapLeft = () => parseFloat(getComputedStyle(document.body).getPropertyValue('--map-left')) || 400;
 function lsGet(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch { return d; } }
 function lsSet(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} }
-S.ground = lsGet('aw.ground', 'relief'); S.plateMode = lsGet('aw.plateMode', 'ink'); S.plateOpacity = lsGet('aw.plateOpacity2', 1);  // full by default since 2026-10-17 (new key: old saves were 85%)
+S.ground = lsGet('aw.ground', 'relief'); S.plateMode = lsGet('aw.plateMode', 'ink'); S.plateOpacity = lsGet('aw.plateOpacity2', 1);
 S.dep = {}; S.depUrl = {}; S.depAlign = {}; S.alignStep = lsGet('aw.alignStep', 'fine'); S.drag = null; S.depSel = lsGet('aw.depSel', {}); S.depOpacity = lsGet('aw.depOpacity2', 1); S.depMode = lsGet('aw.depMode', 'ink');
 
-// The base map is the aerial photograph on the globe, all the way out. Ethan 2026-10-10: the old 4096 px world
-// picture "gets blurry and ugly" and "has no drip", and the photograph only came in about 50 km out; a plate-style
-// vector map (OpenFreeMap + Mapterhorn hill shading, d939bd2) was tried side by side and lost: "satellite global all
-// the way out is better and way faster".
-// Esri tiles are counted against the account's free tier (2026-10-15, publishing): the zoomed-out globe comes from
-// NASA's Blue Marble instead (public domain, no key, z0-8), and Esri only from z9. A measured visit (globe, fly to a
-// site, zoom, pan, fly back) cost ~420 Esri tiles before; most were the in-between zooms of the flights.
-// The tile URL (with its key) comes from config.js, which only the public export has (deploy/config.js, not in git);
-// the LAN copy has none and keeps the keyless URL. The key is referrer-restricted to resurface.ethanlawcorn.com.
 const SAT_TILES = (window.RESURFACE && window.RESURFACE.satTiles) ||
   'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}';
 const SAT_MINZOOM = 9;
-// the photographs first show on opening a site: look their server up now (the public copy names a different one)
 { const l = document.createElement('link'); l.rel = 'dns-prefetch'; l.href = new URL(SAT_TILES).origin; document.head.appendChild(l); }
-// The public copy (resurface.ethanlawcorn.com, built by tools/export_public.py) sets public: true in config.js: no owner
-// tools (review, fit queue, fit tool, plate and drawing nudges), no Finder, no private Finder/Amazon data.
 const PUBLIC = !!(window.RESURFACE && window.RESURFACE.public);
 const map = new maplibregl.Map({
   container: 'map',
@@ -842,50 +698,31 @@ const map = new maplibregl.Map({
       sat: { type: 'raster', tileSize: 256, minzoom: SAT_MINZOOM, maxzoom: 19,
              attribution: 'Aerial photographs: Esri, Vantor, Earthstar Geographics, and the GIS User Community · Powered by Esri',
              tiles: [SAT_TILES] },
-      // source minzoom (not layer minzoom): no tiles below z12, but the credit stays while per-site relief shows
       ...Object.fromEntries(RELIEF.map(r => [r.id, { type: 'raster', tileSize: 256, minzoom: 12, maxzoom: 17,
         bounds: r.bounds, attribution: r.attribution, tiles: [RELIEF_URL] }])),
     },
     layers: [
       { id: 'globe', type: 'raster', source: 'globe', paint: { 'raster-fade-duration': 0 } },
       { id: 'sat', type: 'raster', source: 'sat', paint: { 'raster-fade-duration': 0 } },
-      // beneath everything added later (per-site relief, plates, finder crops)
       ...RELIEF.map(r => ({ id: r.id, type: 'raster', source: r.id, layout: { visibility: 'none' },
         paint: { 'raster-fade-duration': 0, 'raster-resampling': 'linear' } })),
     ],
     sky: { 'atmosphere-blend': ['interpolate', ['linear'], ['zoom'], 0, 1, 5, 1, 7, 0] },
   },
-  // the first view is set by START below; this is only the frame before it
   center: [2, 51], zoom: 4, maxZoom: 18, attributionControl: false,
 });
-// on phones the bottom sheet covers the lower half: centre the globe in the visible part
-// centre the globe in the part of the screen the panel leaves free: the bottom sheet on phones, the left panel on
-// wider screens (without it the globe sat behind the panel's edge, Ethan 2026-10-10: "it doesn't feel centered")
 map.setPadding(narrow() ? { top: 0, left: 0, right: 0, bottom: 140 } : { top: 0, left: 390, right: 0, bottom: 0 });
-// the first view: north-west Europe (Ethan 2026-10-17: "site opens up to middle of atlantic ocean"). It used to sit over the
-// Atlantic to hold Ohio and Europe both, but 331 of the 342 pins are here (5-95% of them: lon -3.6..6.1, lat 47..56) and the
-// Ohio valley has 11; a phone held upright cannot show both with pins anyone could tap.
 const START = [[-6, 46], [9, 57]];
 { const cam = map.cameraForBounds(START, { padding: narrow() ? { top: 70, bottom: 40, left: 10, right: 10 } : 30 }); if (cam) map.jumpTo(cam); }
-// phones: one finger pans, two pinch; no twist or tilt, so a pinch never turns the map by accident
 if (narrow()) { map.touchZoomRotate.disableRotation(); map.touchPitch.disable(); }
-// phones: the credits start folded (the (i) opens them); open they cover the map above the sheet
 if (narrow()) map.once('load', () => document.querySelectorAll('.maplibregl-ctrl-attrib.maplibregl-compact-show').forEach(el => { el.classList.remove('maplibregl-compact-show'); el.removeAttribute('open'); }));
-// "All sites" zooms out where you are, to about a country across; it used to fly back to North America every time
 const zoomOut = () => map.flyTo({ center: map.getCenter(), zoom: Math.min(map.getZoom(), 5), duration: 2500 });
-// the style is in (sources and layers can be added): the page starts here, not at 'load', which waits for every first tile
-// (Blue Marble's included, ~3 s on a cold visit) and held the panel and a #site link's flight that long.
-// isStyleLoaded() is false while tiles load, so it cannot tell
 map.once('style.load', () => { S.mapLoaded = true; });
 if (RELIEF_PM) map.once('idle', () => warmRelief().catch(() => {}));
 map.addControl(new maplibregl.NavigationControl({ visualizePitch: false }), 'top-right');
 map.addControl(new maplibregl.AttributionControl({ compact: true, customAttribution:
-  'Plates: Squier &amp; Davis 1848' }), narrow() ? 'bottom-left' : 'bottom-right');  // phones: clear of the past button
-// A flight (flyTo) passes through every zoom between its ends, and each frame asked Esri for that zoom's tiles. While
-// one is under way the aerial waits until the camera is within a zoom and a half of where it lands, so the tiles
-// fetched are the ones of the place it arrives at; Blue Marble shows meanwhile.
+  'Plates: Squier &amp; Davis 1848' }), narrow() ? 'bottom-left' : 'bottom-right');
 {
-  // also near where it took off: those tiles are already loaded, so the start does not flash to Blue Marble
   const fly = map.flyTo.bind(map);
   let target = null, start = null;
   const gate = () => {
@@ -898,42 +735,34 @@ map.addControl(new maplibregl.AttributionControl({ compact: true, customAttribut
     start = map.getZoom();
     target = opts && opts.zoom !== undefined ? opts.zoom : start;
     gate();
-    const r = fly(opts, ev);  // stops a flight still under way first; its moveend must not end this one
+    const r = fly(opts, ev);
     map.once('moveend', () => { target = null; if (map.getLayer('sat')) map.setLayoutProperty('sat', 'visibility', 'visible'); });
     return r;
   };
 }
 
-/* ---------- geometry ---------- */
 const R = 6378137;
 const merc = ([lon, lat]) => [lon * Math.PI / 180 * R, Math.log(Math.tan(Math.PI / 4 + lat * Math.PI / 360)) * R];
 const unmerc = ([x, y]) => [x / R * 180 / Math.PI, (2 * Math.atan(Math.exp(y / R)) - Math.PI / 2) * 180 / Math.PI];
 function alignedCorners(site) { return shiftCorners(site.plate.corners, S.align[site.id], site.lat); }
-// an overlay moved by hand from its fitted corners: dx/dy metres east/north, rot degrees clockwise, scale about its centre
 function shiftCorners(corners, a, lat) {
   a = a || { dx: 0, dy: 0, rot: 0, scale: 1 };
   const pts = corners.map(merc);
   const cx = pts.reduce((s, p) => s + p[0], 0) / 4, cy = pts.reduce((s, p) => s + p[1], 0) / 4;
   const k = 1 / Math.cos(lat * Math.PI / 180);
-  const t = -a.rot * Math.PI / 180, c = Math.cos(t), s = Math.sin(t);  // positive rot = clockwise, like a compass
+  const t = -a.rot * Math.PI / 180, c = Math.cos(t), s = Math.sin(t);
   return pts.map(([x, y]) => {
     const dx = (x - cx) * a.scale, dy = (y - cy) * a.scale;
     return unmerc([cx + dx * c - dy * s + a.dx * k, cy + dx * s + dy * c + a.dy * k]);
   });
 }
 
-/* ---------- map layers ---------- */
 function ensureSite(site) {
-  // not map.isStyleLoaded(): that is false whenever any tiles are still loading (live relief!), and the site's
-  // layers then never got added while the map kept loading
   if (S.loaded.has(site.id) || !S.ready) return;
   S.loaded.add(site.id);
   const base = `data/sites/${site.id}/`;
   const paint = { 'raster-fade-duration': 0, 'raster-resampling': 'linear' };
-  if (site.lidar !== false) {  // aerial-only sites (no open LiDAR there) have no relief image
-    // the relief image itself waits for the relief ground (ensureRelief): a site opens on the aerial photograph
-    // the LiDAR's credit: image sources take no attribution, so an empty GeoJSON source carries it (the live relief
-    // layers carry it too, but the public copy has none)
+  if (site.lidar !== false) {
     map.addSource(`cr-${site.id}`, { type: 'geojson', data: { type: 'FeatureCollection', features: [] },
       attribution: `LiDAR: ${site.lidar_credit || 'USGS 3DEP'}` });
     map.addLayer({ id: `cr-${site.id}`, type: 'fill', source: `cr-${site.id}` });
@@ -948,12 +777,9 @@ function ensureSite(site) {
   applyLayers(site);
   applyDep(site);
 }
-// a site's relief image (100-350 KB), added the first time the ground is relief while the site is loaded: an image source
-// downloads as soon as it is added, shown or not, and sites open on the aerial photograph
 function ensureRelief(site) {
   if (site.lidar === false || map.getSource(`rel-${site.id}`)) return;
   map.addSource(`rel-${site.id}`, { type: 'image', url: `data/sites/${site.id}/relief.jpg`, coordinates: site.corners });
-  // under every site's old maps and plates: a neighbour loaded later must not cover the selected site's overlay
   const firstOverlay = map.getStyle().layers.find(l => /^(dep|paper|ink)-/.test(l.id));
   map.addLayer({ id: `rel-${site.id}`, type: 'raster', source: `rel-${site.id}`,
     paint: { 'raster-fade-duration': 0, 'raster-resampling': 'linear' } }, firstOverlay && firstOverlay.id);
@@ -990,16 +816,12 @@ function moveplate(site) {
   map.getSource(`paper-${site.id}`).setCoordinates(pc);
   if (B.site === site) syncBlock();
 }
-/* ---------- old maps and aerials (pipeline/topo.py, pipeline/depict.py -> data/sites/<id>/depictions.json) ---------- */
-// plain surveys (maps, aerials, USGS topos) only when at least 150 years old: the point is how little the works changed
-// (Ethan 2026-10-10). Plans and drawings of the works stay whatever their age.
 const SURVEY_KINDS = new Set(['map', 'aerial', 'topo']);
 const surveyOldEnough = x => !SURVEY_KINDS.has(x.kind) || (x.year && x.year <= new Date().getFullYear() - 150);
-const depsAsked = new Map();  // site id -> the fetch in flight (warmSite and select may both ask)
+const depsAsked = new Map();
 async function loadDeps(s) {
   if (S.dep[s.id]) return S.dep[s.id];
   if (!depsAsked.has(s.id)) depsAsked.set(s.id, (async () => {
-    // USGS topographic quads left out (Ethan 2026-10-10: "they don't really ever show anything")
     try { const r = await fetch(`data/sites/${s.id}/depictions.json`); S.dep[s.id] = (r.ok ? (await r.json()).depictions || [] : []).filter(surveyOldEnough); }
     catch { S.dep[s.id] = []; }
     depsAsked.delete(s.id);
@@ -1011,13 +833,11 @@ function applyDep(s) {
   if (!S.loaded.has(s.id)) return;
   const id = `dep-${s.id}`, d = (S.dep[s.id] || []).find(x => x.file === S.depSel[s.id]);
   if (!d) { if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', 'none'); if (B.site === s) syncBlock(); return; }
-  // a survey sheet measured against today's ground (fit/sheetfit.py) shows its corrected copy when one was made
   const f = d.check && d.check.file ? d.check : d;
   const url = S.depMode === 'ink' && f.ink ? inkUrl(`data/sites/${s.id}/${f.ink}`) : `data/sites/${s.id}/${f.file}`;
   const coordinates = shiftCorners(d.corners, S.depAlign[depKey(s, d)], s.lat);
   if (!map.getSource(id)) {
     map.addSource(id, { type: 'image', url, coordinates });
-    // above the ground, below the plate
     map.addLayer({ id, type: 'raster', source: id, paint: { 'raster-fade-duration': 0, 'raster-resampling': 'linear' } },
       map.getLayer(`paper-${s.id}`) ? `paper-${s.id}` : undefined);
   } else if (S.depUrl[id] !== url) map.getSource(id).updateImage({ url, coordinates });
@@ -1029,8 +849,6 @@ function applyDep(s) {
 }
 const depKey = (s, d) => `${s.id}.${d.file}`;
 
-// the sites whose ground box is on screen (a fifth of a screen of margin): it used to be every site within ~40 x 30 km of the
-// centre, which on opening Mayburgh fetched nine neighbours' images (2.2 MB), most of them far off screen
 function lazyLoad() {
   if (map.getZoom() < 10) return;
   let v;
@@ -1046,35 +864,21 @@ function lazyLoad() {
 map.on('moveend', lazyLoad);
 for (const [ev, fn] of [['mousedown', dragStart], ['touchstart', dragStart], ['mousemove', dragAt], ['touchmove', dragAt], ['mouseup', dragEnd], ['touchend', dragEnd]]) map.on(ev, fn);
 
-// Marker tiers from the site's score (pipeline/build_site.py score: centuries old x how well it lines up, best overlay
-// plus a quarter of the rest). Ethan 2026-10-10: the oldest and truest should be the most prominent, and only sites
-// with an overlay at least 150 years old show until the viewer asks for more ("More sites": LiDAR or photograph only).
-// Today (277 scored): t4 = Bergues 1545, Mayburgh 1769, Old Sarum 1761; t3 = the 1848 plates; t2 = plans of c.1900 on
-// an 1840s Ordnance Survey sheet; t1 = old survey sheets only (Etat-major 1.0, Cassini alone 0.2).
-// the marker: a plumb bob (Ethan 2026-10-13: "I like Bob"; the surveyor's weight whose point marks the exact spot), tip at the
-// bottom, drawn in the 72x100 frame (x 14..86) and filled with the tier colour by the .pin rules
 const PIN = '<svg viewBox="14 0 72 100" aria-hidden="true"><path d="M40 1H60V13L82 31V42L50 99L18 42V31L40 13Z"/></svg>';
-const PIN_H = { t4: 27, t3: 21, t2: 17, t1: 14, plain: 11 }, PIN_W = { t4: 20, t3: 15, t2: 12, t1: 10, plain: 8 };  // px, as in the .marker.tN .sq rules
+const PIN_H = { t4: 27, t3: 21, t2: 17, t1: 14, plain: 11 }, PIN_W = { t4: 20, t3: 15, t2: 12, t1: 10, plain: 8 };
 const TIERS = [[2.5, 't4'], [1.6, 't3'], [1.2, 't2'], [0.01, 't1']];
 const tierOf = s => (TIERS.find(t => (s.score || 0) >= t[0]) || [0, 'plain'])[1];
-// zoom from which a tier's pins and names show (Ethan 2026-10-13: fully zoomed out only the best sites, more as the view fills;
-// Europe was one pile at the first view). Pins also hold back while a better pin is within PIN_GAP px (syncMarkers).
 const PIN_FROM = { t4: 0, t3: 3, t2: 4, t1: 5.5, plain: 7 };
 const LABEL_FROM = { t4: 0, t3: 3.5, t2: 5, t1: 7, plain: 9 };
-const PIN_GAP = [14, 19];  // px: closer than this, horizontally and vertically, and the lower-ranked pin waits for more zoom
+const PIN_GAP = [14, 19];
 const markers = [];
 let syncMarkers = () => {};
-function shown(s) {  // on the map: scored sites, the rest only with More sites; the kind chips filter both
+function shown(s) {
   return (s.score > 0 || S.more) && (C.kind === 'all' || kindGroup(s.kind || 'earthwork') === C.kind);
 }
-// a pointer reaching a pin or a row asks for the site's list of old maps (a few KB) and the summaries, so the click
-// does not wait a round trip for them before the shown map can be fetched
 const warmSite = (el, id) => ['pointerenter', 'focus'].forEach(ev => el.addEventListener(ev, () => {
   const s = S.byId[id]; if (s) { loadDeps(s); loadText(); } }, { once: true }));
 function addMarkers() {
-  // A pin's button and MapLibre marker are made the first time it shows (make, from setOff) and added to the map only
-  // while it shows: all 533 made at once cost ~150 ms on a slow phone, attached they cost a layout, and a name with
-  // letters beyond Latin-1 on a pin nobody saw still made the browser fetch the 85 KB extended Inter.
   for (const s of S.sites) markers.push({ id: s.id, ll: [s.lon, s.lat], el: null, m: null, attached: false });
   const make = k => {
     const s = S.byId[k.id], el = document.createElement('button');
@@ -1082,19 +886,9 @@ function addMarkers() {
     el.innerHTML = `<span class="sq pin">${PIN}</span><span class="tag">${esc(s.name)}${s.oldest ? `<small>${esc(String(s.oldest))}</small>` : ''}</span>`;
     el.addEventListener('click', e => { e.stopPropagation(); select(s.id); }); warmSite(el, s.id);
     if (k.off) el.dataset.off = '1';
-    // anchored at the pin's tip (the button's bottom centre) on the site's coordinate; the default offset would
-    // lift the tip, so it is passed explicitly
     k.el = el; k.m = new maplibregl.Marker({ element: el, anchor: 'bottom', offset: [0, 0] }).setLngLat(k.ll);
   };
-  // pins stay clickable at every zoom they show at (Ethan 2026-10-10: the markers used to vanish past ~z12.5, so a site could not
-  // be opened from close in); only the open site's own pin goes, as it would sit on its overlay. Zoomed out, a tier's pins wait
-  // for PIN_FROM, and among the rest a pin waits while a higher-scored pin sits within PIN_GAP of it. A label (not its pin)
-  // hides when it would overlap another pin or a label already placed; higher tiers are placed first.
-  markers.sort((a, b) => ((S.byId[b.id] || {}).score || 0) - ((S.byId[a.id] || {}).score || 0));  // best first
-  // This runs on every frame of a pan, zoom or flight, so it touches the DOM as little as it can: a pin that is held back
-  // or off screen leaves the map (MapLibre moves every attached marker on every frame: 533 of them cost ~8 ms a frame),
-  // attributes are written only when they change, and a label's width is read once (offsetWidth forces a layout). The open
-  // site's own pin stays in the page, hidden (keep): it is the one other code looks up by its element.
+  markers.sort((a, b) => ((S.byId[b.id] || {}).score || 0) - ((S.byId[a.id] || {}).score || 0));
   const setOff = (k, off, keep) => {
     const attach = !off || keep;
     if (attach && !k.m) make(k);
@@ -1102,16 +896,14 @@ function addMarkers() {
     if (k.attached !== attach) { k.attached = attach; if (attach) k.m.addTo(map); else k.m.remove(); }
   };
   const setTag = (k, off) => { if (k.tagOff === off) return; k.tagOff = off; if (off) k.el.dataset.tag = 'off'; else delete k.el.dataset.tag; };
-  document.fonts && document.fonts.ready.then(() => { markers.forEach(k => k.tw = null); syncMarkers(); });  // widths in the real face
+  document.fonts && document.fonts.ready.then(() => { markers.forEach(k => k.tw = null); syncMarkers(); });
   syncMarkers = () => {
-    // nothing before the style is in: a marker on the map when the globe's "terrain" event comes re-places itself on
-    // every frame until the map settles, unrounded, and the pins and their names sat on half pixels (soft)
     if (!S.mapLoaded) return;
     const z = map.getZoom(), pts = new Map(), placed = [], on = [], grid = new Map();
-    const cw = map.getCanvas().clientWidth, ch = map.getCanvas().clientHeight, M = 60;  // px: a pin this far outside still counts
+    const cw = map.getCanvas().clientWidth, ch = map.getCanvas().clientHeight, M = 60;
     for (const k of markers) {
       const s = S.byId[k.id];
-      if (!s) continue;  // a Finder search area's marker (addScanAreas): always shown
+      if (!s) continue;
       let vis = shown(s) && k.id !== S.sel && z >= PIN_FROM[tierOf(s)];
       if (vis) {
         const p = map.project(k.ll || k.m.getLngLat()), cx = Math.floor(p.x / PIN_GAP[0]), cy = Math.floor(p.y / PIN_GAP[1]);
@@ -1122,17 +914,14 @@ function addMarkers() {
       }
       setOff(k, !vis, k.id === S.sel);
     }
-    // the pin hangs above the tip (the point): the box covers the pin plus its outline
     const marks = on.map(k => { const p = pts.get(k), t = tierOf(S.byId[k.id]); return [p.x - PIN_W[t] / 2 - 1, p.y - PIN_H[t] - 2, p.x + PIN_W[t] / 2 + 1, p.y + 1, k]; });
-    for (const k of on) {  // best first
+    for (const k of on) {
       const s = S.byId[k.id], p = pts.get(k);
       if (z < LABEL_FROM[tierOf(s)]) { setTag(k, true); continue; }
       if (!k.tw) k.tw = k.el.querySelector('.tag').offsetWidth;
-      // the 20 px sign sits right of the pin, centred on its head (36% down the pin: .marker .tag)
       const tr = tierOf(s), cy = p.y - PIN_H[tr] * 0.64;
       const box = [p.x + PIN_W[tr] / 2 + 2, cy - 11, p.x + PIN_W[tr] / 2 + 5 + k.tw, cy + 11];
       const over = b => box[0] < b[2] && box[2] > b[0] && box[1] < b[3] && box[3] > b[1];
-      // a label may cover the pins of lower tiers; it yields to pins of its own tier or higher
       const hit = placed.some(over) || marks.some(b => b[4] !== k && over(b) && (S.byId[b[4].id].score || 0) >= (s.score || 0));
       setTag(k, hit);
       if (!hit) placed.push(box);
@@ -1141,10 +930,6 @@ function addMarkers() {
   map.on('move', () => syncMarkers()); if (S.mapLoaded) syncMarkers(); else map.once('style.load', () => syncMarkers());
 }
 
-/* ---------- panel ---------- */
-// the site catalog (web/data/catalog.json from tools/export_catalog.py): every known earthwork, built or not. Not on
-// the map (Ethan 2026-10-10: "we shouldn't be pinning every single earthwork in the world"); found by search under
-// More sites, where opening one shows the live relief or the photograph at its place.
 function setKind(k) { C.kind = k; syncMarkers(); renderList(); }
 function selectCat(id) {
   A.sel = null; A.mark = null; if (typeof refreshMarks === "function" && map.getSource("amazon-marks")) refreshMarks();
@@ -1174,8 +959,6 @@ function selectCat(id) {
   map.flyTo({ center: [r.lon, r.lat], zoom: narrow() ? 15 : 15.6, duration: 4000, essential: true, padding: pad });
   try { history.replaceState(null, '', '#c/' + id); } catch {}
 }
-// the catalog is 12,600 rows (2 MB): only the More sites search and #c/ links read it, so it is fetched on their first use (or
-// when the pointer reaches the More sites box), never at load
 let catReady = null;
 function loadCatalog() {
   return catReady || (catReady = fetch('data/catalog.json').then(r => { if (!r.ok) throw new Error(`catalog ${r.status}`); return r.json(); })
@@ -1184,7 +967,6 @@ function loadCatalog() {
       C.rows.forEach(r => C.byId[r.id] = r);
     }).catch(e => { catReady = null; throw e; }));
 }
-// the search box's count and list once the catalog is in (only those: a whole renderList would take the typing focus)
 function catalogArrived() {
   if (!S.more || !$('#entries')) return;
   const n = S.sites.length, nc = C.rows.filter(r => !S.byId[r.id]).length;
@@ -1202,8 +984,7 @@ function catMatches() {
   return out;
 }
 
-/* ---------- home: Sites and Finder tabs ---------- */
-S.tab = lsGet('aw.tab', 'sites'); S.q = ''; S.more = false;  // More sites: off on every visit
+S.tab = lsGet('aw.tab', 'sites'); S.q = ''; S.more = false;
 const regionOf = s => s.region || String(s.place || '').split(',').pop().trim() || 'Other';
 function siteMatches(s) {
   if (!shown(s)) return false;
@@ -1227,7 +1008,6 @@ function siteEntries() {
         <span><span class="name">${esc(r.name)}</span><span class="desc">${esc([kindLabel(r.kind), r.place, r.region].filter(Boolean).join(', '))}</span></span><span class="yr"></span>
       </button></li>`).join('')}</ul>` : '');
 }
-// one site in a list: name over kind and place, the oldest overlay's year (or the distance) at the right
 function siteRow(s, right, attr) {
   return `<button class="entry srow" ${attr}="${esc(s.id)}"><span><span class="name">${esc(s.name)}</span><span class="desc">${esc([s.kind ? kindLabel(s.kind) : '', s.place].filter(Boolean).join(', '))}</span></span><span class="yr">${esc(right)}</span></button>`;
 }
@@ -1239,7 +1019,7 @@ function bindEntries() {
 }
 function setTabHome(t) { S.tab = t; lsSet('aw.tab', t); renderList(); try { history.replaceState(null, '', t === 'finder' ? '#finder' : location.pathname + location.search); } catch {} }
 function renderList() {
-  if (PUBLIC && S.tab === 'finder') S.tab = 'sites';  // a remembered Finder tab from the owner's copy
+  if (PUBLIC && S.tab === 'finder') S.tab = 'sites';
   const n = S.sites.length, nc = C.rows.filter(r => !S.byId[r.id]).length;
   $('#body').innerHTML = `
     ${PUBLIC ? '' : `<div class="tabs" role="group" aria-label="Section">
@@ -1292,20 +1072,10 @@ function finderHome() {
       <p>Candidates stay on this Mac; they are never pushed to GitHub.</p>
     </div>`;
 }
-// Ethan 2026-10-10: plain survey sheets (USGS topos, OS, Cassini) only show roads and fields around a site; what is
-// worth seeing is a drawing of the work itself over today's ground. Drawings first, plain sheets below them.
-// Ethan 2026-10-11: the plain sheets are "just as cool" (OS six-inch over Maiden Castle) but were hidden behind a
-// collapsed fold, so they are listed open under their own heading.
 const DRAWING = new Set(['plan', 'drawing', 'view']);
-// Ethan 2026-10-14: Cassini (1:86,400) and Roy (1750s sketch survey) sit ~250 m+ off at site scale, a third of a site box:
-// listed but never shown by default, and labelled rough
 const ROUGH = new Set(['cassini', 'roy']);
 const rough = x => x.kind === 'map' && ROUGH.has(x.file.split('.')[0]);
-// Ethan 2026-10-14: sheets are measured against today's aerial and LiDAR (fit/sheetfit.py); a sheet that could not be
-// confirmed on today's ground opens only when the site has no confirmed sheet, and every checked sheet says what was done
 const unsure = x => x.check && x.check.use === 'unsure';
-// Ethan 2026-10-10: some fits are off by a few metres; every overlay can be nudged (fine 2 m / coarse 10 m steps),
-// rotated, resized or dragged on the map, and the position saved for everyone on this server
 const STEP = { fine: { m: 2, r: 0.25, s: 0.005 }, coarse: { m: 10, r: 1, s: 0.02 } };
 function alignBlock(p, a, title) {
   if (PUBLIC) return '';
@@ -1335,7 +1105,6 @@ function alignBlock(p, a, title) {
         </div>
       </details>`;
 }
-// wire one pad: get/set the alignment, redraw, and the db doc it saves to
 function wireAlign(p, get, set, redraw, docPath, savedMsg) {
   const st = () => STEP[S.alignStep];
   const nudge = fn => { const a = Object.assign({ dx: 0, dy: 0, rot: 0, scale: 1 }, get()); fn(a); set(a); redraw(); $(`#${p}alignv`).textContent = alignDesc(a); $(`#${p}saved`).textContent = ''; };
@@ -1353,7 +1122,6 @@ function wireAlign(p, get, set, redraw, docPath, savedMsg) {
   };
   if (!S.db) { $(`#${p}save`).disabled = true; $(`#${p}saved`).textContent = 'Saving needs the Resurface server. Changes last until you reload.'; }
 }
-// drag mode: the map stops panning and a drag moves the overlay instead (mouse or one finger)
 function startDrag(p, get, set, redraw) {
   stopDrag();
   S.drag = { p, get, set, redraw, from: null };
@@ -1374,8 +1142,6 @@ function dragStart(e) {
   S.drag.from = e.lngLat; S.drag.start = Object.assign({ dx: 0, dy: 0, rot: 0, scale: 1 }, S.drag.get());
 }
 function dragEnd() { if (S.drag && S.drag.from) { S.drag.from = null; const v = $(`#${S.drag.p}saved`); if (v) v.textContent = ''; } }
-// the site's panel, one editorial card (Ethan 2026-10-16, design/one-living-thing "Astra"): back, title, place, a label/value
-// grid (kind, oldest, view, ground, the showing map's look and opacity), the summary, then the credit and the owner's tools
 function renderSite(s) {
   const dsel = (S.dep[s.id] || []).find(x => x.file === S.depSel[s.id]);
   const past = dsel ? 'dep' : s.plate && !S.plateOff ? 'plate' : null;
@@ -1439,34 +1205,23 @@ function select(id) {
   if (B.open && B.site !== s) closeBlock();
   if (S.sel && S.sel !== id) dropScrub(S.sel);
   ysStop();
-  // every site opens on the aerial photograph with the old drawing in ink lines (Ethan 2026-10-10); the viewer can
-  // switch either back for this visit
   S.ground = 'imagery'; S.plateMode = 'ink'; S.depMode = 'ink'; S.plateOff = false; S.popOpen = false; stopDrag();
-  // one past at a time (phones first, desktop too since the year scrubber): a site with an 1848 plate opens on it unless
-  // this viewer picked a map for the site
   if (s.plate && !(s.id in S.depSel)) S.depSel[s.id] = '';
   S.sel = id; F.sel = null; F.cand = null; ensureSite(s); applyAll(); renderSite(s); syncMarkers();
   Promise.all([loadDeps(s), loadText()]).then(() => {
-    // a site opens with its old drawing showing, unless this viewer chose otherwise for the site; without a drawing, with
-    // its latest old map (every site with one is a coloured pin now, Ethan 2026-10-10; all are 150+ years old, and
-    // the later surveys sit closest on today's roads, e.g. the État-major against Cassini's sketch)
     if (!(s.id in S.depSel)) {
-      // a sheet confirmed on today's ground first; an unconfirmed one (labelled) only when there is nothing better
       const ds = S.dep[s.id] || [], maps = ds.filter(x => x.kind === 'map' && !rough(x));
       const d = ds.find(x => DRAWING.has(x.kind)) || maps.filter(x => !unsure(x)).pop() || maps.pop();
       if (d) S.depSel[s.id] = d.file;
     }
     S.plateOff = !!(s.plate && S.depSel[s.id]); applyLayers(s);
-    // the scrubber's other maps once the shown one and the flight's ground are in (or sooner, on reaching for the
-    // scrubber: wireYearScrub): all at once, Old Sarum's five fought the one on screen for 1 MB of bandwidth
     map.once('idle', () => { if (S.sel === s.id) ensureScrub(s); });
     applyDep(s); if (S.sel === id && !B.open) renderSite(s);
   });
-  // phones: the site box fills the screen above the sheet's peek
   if (narrow()) { sheetOpen(false); const pad = sheetPad(8), cam = map.cameraForBounds(new maplibregl.LngLatBounds(s.corners[3], s.corners[1]), { padding: pad });
     map.flyTo({ center: [s.lon, s.lat], zoom: Math.min(17.5, cam ? cam.zoom : 15), duration: 4500, essential: true, padding: pad }); }
   else {
-    const pad = { left: mapLeft() + 10, top: 20, right: 20, bottom: 170 };  // bottom: the year scrubber's band
+    const pad = { left: mapLeft() + 10, top: 20, right: 20, bottom: 170 };
     const span = Math.max(...s.size_m);
     map.flyTo({ center: [s.lon, s.lat], zoom: 15 - Math.max(0, Math.log2(span / 1800)), duration: 4500, essential: true, padding: pad });
   }
@@ -1474,11 +1229,6 @@ function select(id) {
 }
 $('#grab').onclick = () => narrow() ? sheetOpen(!$('#panel').classList.contains('open')) : $('#panel').classList.toggle('collapsed');
 
-/* ---------- phones: the sheet, the floating bar, the lens bar (time scrub + the past button) ----------
-   Ethan 2026-10-15 picked "A + B" of the mockups (artifact 5DwCnWtZptRuvHrSDDKmnD): people should see a site through two
-   lenses, the past and the present. Desktop is untouched: everything here runs only while narrow(). */
-// how much of the sheet shows at rest: down to the bottom of the view's [data-peek] part (the lens bar in a site, the kind
-// pills at home; the search row when there are none), else 42% of the screen
 function peekPx() {
   const p = $('#panel'), el = $('#body [data-peek]') || $('#body > .search');
   const pb = parseFloat(getComputedStyle(p).paddingBottom) || 0;
@@ -1486,14 +1236,12 @@ function peekPx() {
   return Math.round(Math.min(h, innerHeight * 0.6) + pb);
 }
 function setPeekVar() { if (narrow()) { document.documentElement.style.setProperty('--peek', peekPx() + 'px'); if (B.open) setTimeout(resizeBlock, 360); } }
-// map padding for a camera move: the floating bar on top, the sheet's peek below
 function sheetPad(side = 20) { return { top: 64, bottom: peekPx() + 8, left: side, right: side }; }
 function sheetOpen(open) {
   const p = $('#panel');
   p.classList.toggle('open', open);
   if (!open) $('#body').scrollTop = 0;
 }
-// the floating bar mirrors the view's own title and back button, whatever drew it (review.js, fitkit.js included)
 function syncTop() {
   if (!narrow()) return;
   const t = $('#body .site-title'), a = $('#body .site-aka'), back = $('#body #back') || $('#body #fitback');
@@ -1506,27 +1254,22 @@ function syncTop() {
 }
 $('#mtback').onclick = () => { if (B.open) { closeBlock(); return; } const b = $('#body #back') || $('#body #fitback'); if (b) b.click(); sheetOpen(false); };
 new MutationObserver(() => requestAnimationFrame(() => { syncTop(); syncDeskScrub(); })).observe($('#body'), { childList: true });
-// crossing the phone width moves the year scrubber between the sheet and the map
 let _wasNarrow = narrow();
 addEventListener('resize', () => { requestAnimationFrame(syncTop);
   if (narrow() !== _wasNarrow) { _wasNarrow = narrow(); ysStop(); if (S.sel && !P.active && $('#body #back')) renderSite(S.byId[S.sel]); } });
 document.fonts && document.fonts.ready.then(() => syncTop());
-// the search field opens the sheet, so the list is there to scroll while typing
 $('#body').addEventListener('focusin', e => { if (narrow() && e.target.id === 'q') sheetOpen(true); });
 
-// pull the sheet up or down: the handle and the peek part follow the finger; a short swipe is enough
 (() => {
   const p = $('#panel');
   let g = null, swiped = false;
   p.addEventListener('pointerdown', e => {
-    if (!narrow() || e.target.closest('.ys-ticks, input, textarea, select, .kinds')) return;  // .kinds scrolls sideways
+    if (!narrow() || e.target.closest('.ys-ticks, input, textarea, select, .kinds')) return;
     const open = p.classList.contains('open');
-    // open, only the handle and the peek part close it: the rest of the sheet scrolls
     if (open && !e.target.closest('.grab, [data-peek], #body > .search')) return;
     g = { y0: e.clientY, t0: performance.now(), open, dy: 0, id: e.pointerId, on: false };
     swiped = false;
   });
-  // on window: a mouse that leaves the sheet mid-drag still moves it (a finger is captured by the page anyway)
   addEventListener('pointermove', e => {
     if (!g || e.pointerId !== g.id) return;
     g.dy = e.clientY - g.y0;
@@ -1538,7 +1281,7 @@ $('#body').addEventListener('focusin', e => { if (narrow() && e.target.id === 'q
   const end = e => {
     if (!g || e.pointerId !== g.id) return;
     if (g.on) {
-      const v = g.dy / Math.max(1, performance.now() - g.t0);  // px per ms
+      const v = g.dy / Math.max(1, performance.now() - g.t0);
       p.classList.remove('dragging'); p.style.transform = '';
       sheetOpen(g.open ? !(g.dy > 60 || v > 0.5) : (g.dy < -60 || v < -0.5));
       swiped = true; setTimeout(() => { swiped = false; }, 0);
@@ -1546,12 +1289,9 @@ $('#body').addEventListener('focusin', e => { if (narrow() && e.target.id === 'q
     g = null;
   };
   addEventListener('pointerup', end); addEventListener('pointercancel', end);
-  // a swipe that started on a button is not a tap on it
   p.addEventListener('click', e => { if (swiped) { e.stopPropagation(); e.preventDefault(); swiped = false; } }, true);
 })();
 
-// the lens stops, oldest first: the 1848 plate and each old drawing, survey sheet or aerial (Cassini and Roy only when
-// the site has nothing else: they sit 250 m+ off), then today
 function lensStops(s) {
   const out = [];
   if (s.plate) out.push({ kind: 'plate', year: 1848, name: `${s.plate.label || 'Plate'} · Squier & Davis` });
@@ -1562,20 +1302,16 @@ function lensStops(s) {
   return out;
 }
 const todayName = s => S.ground === 'relief' && s.lidar !== false ? 'LiDAR relief' : 'Aerial photograph';
-// where the lens rests now: the selected map, else the plate, else today
 function restIndex(s, stops) {
   const sel = S.depSel[s.id];
   let i = sel ? stops.findIndex(x => x.kind === 'dep' && x.d.file === sel) : -1;
   if (i < 0 && s.plate && !S.plateOff) i = stops.findIndex(x => x.kind === 'plate');
   return i < 0 ? stops.length - 1 : i;
 }
-// today's line says what the relief's shades mean (the desktop ramp's job)
 const todayNote = s => S.ground === 'relief' && s.lidar !== false ? `pale raised, dark sunken, ±${s.relief_clip_m} m` : '';
 function lensBar(s) {
   const stops = lensStops(s), n = stops.length - 1, at = restIndex(s, stops);
   const loading = !S.dep[s.id];
-  // the view switches first (Ethan 2026-10-17: "the controls to change what view is seen are buried underneath a scroll"),
-  // the year scrubber under them
   return `<div class="lensbar" data-peek>
     <div class="lrow"><div class="lchips">
       <button id="l-air" aria-pressed="${S.ground !== 'relief' || s.lidar === false}">Aerial</button>
@@ -1586,7 +1322,6 @@ function lensBar(s) {
     ${n ? yearScrub(s, stops, at) : `<p class="track-none">${loading ? 'Loading the old maps…' : 'No old map of this site yet: only today\'s ground.'}</p>`}
   </div>`;
 }
-// the closest other sites with an old overlay, for hopping on from this one
 function nearSites(s, k = 5) {
   const km = x => Math.hypot((x.lon - s.lon) * Math.cos(s.lat * Math.PI / 180), x.lat - s.lat) * 111.2;
   return S.sites.filter(x => x.id !== s.id && x.score > 0 && shown(x)).map(x => [km(x), x]).sort((a, b) => a[0] - b[0]).slice(0, k);
@@ -1606,13 +1341,12 @@ function wireLens(s) {
   wirePastChip(s, stops[at]);
   wireYearScrub(s, stops, at, $('#body .ys'));
 }
-// one image layer per old map, hidden at rest, for crossfading while the slider moves (the dep- layer shows one map at a time)
 const scrId = (s, d) => `scr-${s.id}-${(S.dep[s.id] || []).indexOf(d)}`;
 function depView(s, d) {
   const f = d.check && d.check.file ? d.check : d;
   return { url: S.depMode === 'ink' && f.ink ? inkUrl(`data/sites/${s.id}/${f.ink}`) : `data/sites/${s.id}/${f.file}`, coordinates: shiftCorners(d.corners, S.depAlign[depKey(s, d)], s.lat) };
 }
-function ensureScrub(s, onlyMade) {  // onlyMade: bring the ones already made up to date, make no new ones
+function ensureScrub(s, onlyMade) {
   if (!S.loaded.has(s.id)) return;
   for (const st of lensStops(s)) {
     if (st.kind !== 'dep') continue;
@@ -1633,7 +1367,6 @@ function dropScrub(sid) {
     map.removeLayer(l.id); if (map.getSource(l.id)) map.removeSource(l.id); delete S.depUrl[l.id];
   }
 }
-// the layer(s) that show stop k while scrubbing or holding, at full strength for that stop
 function stopLayers(s, st) {
   if (st.kind === 'dep') return [[scrId(s, st.d), S.depOpacity]];
   if (st.kind === 'plate') return [[`${S.plateMode}-${s.id}`, S.plateOpacity]];
@@ -1648,7 +1381,6 @@ function hideScrubLater(s, stops, ms) {
 function scrubBegin(s) {
   clearTimeout(_scrHide);
   ensureScrub(s);
-  // the resting layers hand over to the scrub layers
   if (map.getLayer(`dep-${s.id}`)) map.setLayoutProperty(`dep-${s.id}`, 'visibility', 'none');
   if (s.plate) map.setPaintProperty(`${S.plateMode}-${s.id}`, 'raster-opacity-transition', { duration: 0 });
 }
@@ -1664,7 +1396,6 @@ function scrubTo(s, stops, t) {
   const i = Math.round(t);
   ysPaint(s, stops, t);
   if (!narrow()) return;
-  // the top bar's year chip counts with the scrubber
   const era = $('#mera'), y = ysYear(stops, t); era.textContent = stops[i].kind === 'today' ? 'Today' : y === 'Undated' ? 'Old map' : y; era.classList.toggle('present', stops[i].kind === 'today');
 }
 function scrubEnd(s, stops, k) {
@@ -1673,23 +1404,14 @@ function scrubEnd(s, stops, k) {
   S.plateOff = st.kind !== 'plate';
   S.depSel[s.id] = st.kind === 'dep' ? st.d.file : ''; lsSet('aw.depSel', S.depSel);
   applyLayers(s); applyDep(s); renderSite(s); if (B.open) setTab(true);
-  // the scrub layer stays over its twin until the dep- layer has drawn the same picture
   hideScrubLater(s, stops, 250);
 }
-// the year scrubber's parts and motion, the same on a phone (in the lens bar) and on desktop (#yscrub over the map).
-// It is the page's one living thing (design/one-living-thing, Ethan 2026-10-16): a ruler of hairline ticks that swell round
-// the current point. One loop eases the shown point tc toward the target tt with no overshoot: it follows a drag closely,
-// glides on a tap, a key or an end label, and the release settles on the nearest map, which then becomes the resting
-// layer (scrubEnd). The map name swaps instantly; only the ticks and the overlays ease. Reduced motion: no glide.
-// TUNE holds the knobs the dev canvas (?dev=1) turns.
 const TUNE = { ticks: 64, ticksPhone: 36, sigma: 3, glide: 0.18, follow: 0.5 };
 const YS = { raf: 0, tc: 0, tt: 0, drag: false, s: null, stops: null, el: null, cap: -1 };
 const stillMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 const stopYear = st => st.kind === 'today' ? new Date().getFullYear() : st.year;
 const stopName = (st, s) => st.kind === 'today' ? `Today · ${todayName(s)}` : st.name;
-// fine ticks per map's slot
 const ysPer = n => Math.max(2, Math.round((narrow() ? TUNE.ticksPhone : TUNE.ticks) / Math.max(1, n)));
-// the year at t: counted between two dated maps, else the nearer map's own
 function ysYear(stops, t) {
   const k = Math.min(Math.floor(t), stops.length - 2), ya = stopYear(stops[k]), yb = stopYear(stops[k + 1]);
   if (ya && yb) return String(Math.round(ya + (yb - ya) * (t - k)));
@@ -1712,7 +1434,6 @@ function wireYearScrub(s, stops, at, root) {
   const n = stops.length - 1, tr = root.querySelector('.ys-ticks'), cs = getComputedStyle(tr), px = v => parseFloat(cs.getPropertyValue(v)) || 1;
   YS.el = { tr, ticks: [...tr.querySelectorAll('.ys-tk')], year: root.querySelector('.ys-year'), name: root.querySelector('.ys-name'),
     peak: px('--tick-peak'), base: px('--tick-base'), stop: px('--tick-stop') };
-  // a re-render mid-glide (the old maps arriving) keeps the motion going
   const live = YS.raf && YS.s === s;
   YS.s = s; YS.stops = stops;
   if (!live) { YS.tc = YS.tt = at; YS.cap = at; }
@@ -1729,7 +1450,6 @@ function wireYearScrub(s, stops, at, root) {
   };
   root.querySelectorAll('[data-ys]').forEach(b => b.onclick = () => ysGo(+b.dataset.ys));
 }
-// the ticks swell round t (a smooth bump, gaussian over TUNE.sigma ticks); the year counts; the name swaps at each map
 function ysPaint(s, stops, t) {
   const el = YS.el; if (!el || !el.tr.isConnected) return;
   const n = stops.length - 1, m = ysPer(n), i = Math.round(t), c = t * m, k2 = 2 * TUNE.sigma * TUNE.sigma;
@@ -1760,7 +1480,6 @@ function ysFrame() {
   scrubEnd(s, stops, Math.round(YS.tc));
 }
 function ysStop() { cancelAnimationFrame(YS.raf); YS.raf = 0; YS.drag = false; }
-// desktop: the scrubber lies on a darkened band at the bottom of the map while a site is open
 function deskScrub(s) {
   const box = $('#yscrub'), stops = lensStops(s), n = stops.length - 1, at = restIndex(s, stops);
   if (!n) { box.hidden = true; box.innerHTML = ''; YS.el = null; return; }
@@ -1769,9 +1488,6 @@ function deskScrub(s) {
 }
 function syncDeskScrub() { if (narrow() || P.active || !S.sel || !$('#body [data-siteview]')) $('#yscrub').hidden = true; }
 
-// The old map's look (Ethan 2026-10-15, iPhone): the original drawing as well as the ink lines, and its opacity. First a
-// round tap-or-hold button; then, as "nothing indicates the button can be pressed", a chip in the lens bar's row (in Nearby's
-// place: the nearby sites stay in the pulled-up sheet) that opens a card with Ink lines / Original and an opacity slider.
 const pastMode = st => st.kind === 'plate' ? S.plateMode : (st.d.ink && S.depMode === 'ink' ? 'ink' : 'paper');
 const pastOp = st => st.kind === 'plate' ? S.plateOpacity : S.depOpacity;
 const pastChip = st => st.kind === 'today' ? 'Old map' : `${pastMode(st) === 'ink' ? 'Ink' : 'Original'} <b>${Math.round(pastOp(st) * 100)}%</b>`;
@@ -1802,19 +1518,12 @@ function wirePastChip(s, st) {
   };
   $('#mp-ink').onclick = () => look('ink'); $('#mp-paper').onclick = () => look('paper');
   $('#mp-range').oninput = e => { const x = setPastOp(s, st, e.target.value / 100); $('#mp-v').textContent = Math.round(x * 100) + '%'; chip.innerHTML = pastChip(st); };
-  pastPop(!!S.popOpen);  // a re-render (new look) keeps the card open
+  pastPop(!!S.popOpen);
 }
-// the card closes on a tap anywhere else, and when the sheet is pulled up
 document.addEventListener('pointerdown', e => { if (S.popOpen && !e.target.closest('#mpop, #l-past')) pastPop(false); }, true);
 
-/* ---------- plate fitting: an old book plan pinned to the ground by matching points ---------- */
-// Pairs (page px <-> ground) give a similarity fit (shift, rotation, one scale) by least squares in Web Mercator,
-// which is conformal, so it is a similarity on the ground too. Saved to db platefits/<site>.<plan>; the server then
-// runs pipeline/plan_fit.py, which solves the same fit and writes the overlay into the site's depictions.json.
 const P = { rows: [], byId: {}, bySite: {}, active: false, site: null, plan: null, img: null, crop: null, pairs: [], pending: null,
   view: { x: 0, y: 0, k: 1 }, cropMode: false, cropA: null, marks: [], q: '', inkUrl: null, ink: null, op: 0.85, fit: null, model: 'plan' };
-// One picture can depict two sites (one row per site, shared plan id): key the row by (id, sites[0]),
-// the composite tests/test_data.py proves unique, so no row is lost from P.byId.
 function planKey(r) { return r.sites.length ? r.id + '.' + r.sites[0] : r.id; }
 async function loadPlans() {
   try {
@@ -1909,7 +1618,6 @@ async function openPlan(r) {
   const W = P.img.naturalWidth, H = P.img.naturalHeight, b = r.map_box;
   P.crop = b ? [b[0] * W, b[1] * H, b[2] * W, b[3] * H] : [0, 0, W, H];
   fitView(); makeInk(); renderFit();
-  // keep the site in view beside the pane
   const s = P.site, right = $('#fitpane').getBoundingClientRect().right;
   if (!narrow()) map.easeTo({ center: [s.lon, s.lat], padding: { left: right + 10, top: 20, right: 20, bottom: 20 }, duration: 900 });
 }
@@ -1938,14 +1646,12 @@ function drawPlan() {
     g.fillStyle = hollow ? '#2B2724' : '#fff'; g.font = '700 11px "Archivo Narrow", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
     g.fillText(label, px, py + 0.5);
   };
-  // placed (fitkit.js): the first five pairs are the drawing's frame, not pins; the owner's pins count from 1
   const skip = P.placed ? 5 : 0;
   P.pairs.forEach((p, i) => { if (i >= skip) pin(p.u, p.v, String(i + 1 - skip), false); });
   if (P.pending) pin(P.pending.u, P.pending.v, String(P.pairs.length + 1 - skip), true);
   if (P.cropMode && P.cropA) { g.fillStyle = '#2B2724'; g.fillRect(P.cropA[0] * k + x - 3, P.cropA[1] * k + y - 3, 6, 6); }
 }
 function makeInk() {
-  // the crop in survey-red ink on transparent paper, like the site plates (same rule as build_site.plate_ink)
   const [x0, y0, x1, y1] = P.crop, f = Math.min(1, 2048 / Math.max(x1 - x0, y1 - y0));
   const w = Math.max(1, Math.round((x1 - x0) * f)), h = Math.max(1, Math.round((y1 - y0) * f));
   const c = document.createElement('canvas'); c.width = w; c.height = h;
@@ -1966,23 +1672,22 @@ function makeInk() {
   refit();
 }
 function simFit(pairs) {
-  // merc = a * (u - i v) + b by least squares (complex numbers as [re, im])
   const W = pairs.map(p => [p.u, -p.v]), Z = pairs.map(p => merc([p.lon, p.lat])), n = pairs.length;
   const wm = [W.reduce((s, w) => s + w[0], 0) / n, W.reduce((s, w) => s + w[1], 0) / n];
   const zm = [Z.reduce((s, z) => s + z[0], 0) / n, Z.reduce((s, z) => s + z[1], 0) / n];
   let nr = 0, ni = 0, d = 0;
   for (let i = 0; i < n; i++) {
     const wr = W[i][0] - wm[0], wi = W[i][1] - wm[1], zr = Z[i][0] - zm[0], zi = Z[i][1] - zm[1];
-    nr += zr * wr + zi * wi; ni += zi * wr - zr * wi; d += wr * wr + wi * wi;   // (z - zm) * conj(w - wm)
+    nr += zr * wr + zi * wi; ni += zi * wr - zr * wi; d += wr * wr + wi * wi;
   }
   const a = [nr / d, ni / d], b = [zm[0] - (a[0] * wm[0] - a[1] * wm[1]), zm[1] - (a[0] * wm[1] + a[1] * wm[0])];
-  const at = (u, v) => [a[0] * u + a[1] * v + b[0], a[1] * u - a[0] * v + b[1]];   // a * (u - i v) + b
+  const at = (u, v) => [a[0] * u + a[1] * v + b[0], a[1] * u - a[0] * v + b[1]];
   const k = Math.cos(pairs[0].lat * Math.PI / 180);
   const resid = pairs.map((p, i) => { const q = at(p.u, p.v); return Math.hypot(q[0] - Z[i][0], q[1] - Z[i][1]) * k; });
   return { at, resid, mpx: Math.hypot(...a) * k, rot: Math.atan2(a[1], a[0]) * 180 / Math.PI };
 }
-const need = () => P.model === 'view' ? 4 : 2;   // points that fix the fit exactly; one more is needed to check it
-function solve(A, b) {  // least squares via normal equations + Gaussian elimination (8 unknowns at most)
+const need = () => P.model === 'view' ? 4 : 2;
+function solve(A, b) {
   const n = A[0].length, M = Array.from({ length: n }, (_, i) => { const r = new Array(n + 1).fill(0);
     for (let k = 0; k < A.length; k++) { for (let j = 0; j < n; j++) r[j] += A[k][i] * A[k][j]; r[n] += A[k][i] * b[k]; } return r; });
   for (let c = 0; c < n; c++) {
@@ -1997,8 +1702,6 @@ function inv3(m) {
   return [A, -(b * i - c * h), b * f - c * e, B, a * i - c * g, -(a * f - c * d), C, -(a * h - b * g), a * e - b * d].map(v => v / det);
 }
 function homFit(pairs) {
-  // a perspective drawing of flat ground maps to the ground by a homography (8 parameters, 4+ points); solved on
-  // normalised coordinates so page pixels and Mercator metres are on the same footing
   const Z = pairs.map(p => merc([p.lon, p.lat])), n = pairs.length;
   const norm = pts => { const mx = pts.reduce((s, p) => s + p[0], 0) / n, my = pts.reduce((s, p) => s + p[1], 0) / n;
     const sc = Math.sqrt(pts.reduce((s, p) => s + (p[0] - mx) ** 2 + (p[1] - my) ** 2, 0) / n) || 1; return [mx, my, sc]; };
@@ -2010,7 +1713,6 @@ function homFit(pairs) {
     A.push([0, 0, 0, u, v, 1, -u * Y, -v * Y]); b.push(Y);
   });
   const h = solve(A, b);
-  // full matrix: ground = Tz^-1 * Hn * Tu
   const Hn = [...h, 1], Tu = [1 / us, 0, -um / us, 0, 1 / us, -vm / us, 0, 0, 1], Tzi = [xs, 0, xm, 0, xs, ym, 0, 0, 1];
   const mul = (P, Q) => [0, 1, 2].flatMap(r => [0, 1, 2].map(c => P[r * 3] * Q[c] + P[r * 3 + 1] * Q[3 + c] + P[r * 3 + 2] * Q[6 + c]));
   const H = mul(Tzi, mul(Hn, Tu)), Hi = inv3(H);
@@ -2020,10 +1722,9 @@ function homFit(pairs) {
   return { at, H, Hi, resid, k };
 }
 function warpView() {
-  // the ink picture resampled onto a north-up Mercator rectangle (an image source cannot do perspective itself)
   const f = P.fit, [x0, y0, x1, y1] = P.crop, s = P.site, c = merc([s.lon, s.lat]), lim = 3000 / f.k;
   const pts = [[x0, y0], [x1, y0], [x1, y1], [x0, y1]].map(([u, v]) => f.at(u, v)).filter(q => q[2] > 0);
-  if (pts.length < 4) pts.push([c[0] - lim, c[1] - lim], [c[0] + lim, c[1] + lim]);  // the horizon is inside the picture
+  if (pts.length < 4) pts.push([c[0] - lim, c[1] - lim], [c[0] + lim, c[1] + lim]);
   const X0 = Math.max(Math.min(...pts.map(q => q[0])), c[0] - lim), X1 = Math.min(Math.max(...pts.map(q => q[0])), c[0] + lim);
   const Y0 = Math.max(Math.min(...pts.map(q => q[1])), c[1] - lim), Y1 = Math.min(Math.max(...pts.map(q => q[1])), c[1] + lim);
   const sc = 1024 / Math.max(X1 - X0, Y1 - Y0), W = Math.max(2, Math.round((X1 - X0) * sc)), Hh = Math.max(2, Math.round((Y1 - Y0) * sc));
@@ -2064,9 +1765,6 @@ function refit() {
 }
 function addPairMarker(p) {
   const el = document.createElement('div'); el.className = 'gpin'; el.textContent = P.pairs.length;
-  // subpixel: the vendored Marker default (false) rounds _pos to whole pixels on every
-  // setLngLat and moveend update, so the handles would jitter 1 px on each drag, toolbar
-  // scale/turn and re-emission - pass true so they track the true projected point (815)
   const m = new maplibregl.Marker({ element: el, draggable: true, subpixelPositioning: true }).setLngLat([p.lon, p.lat]).addTo(map);
   m.on('dragend', () => { const ll = m.getLngLat(); p.lon = ll.lng; p.lat = ll.lat; refit(); });
   P.marks.push(m);
@@ -2133,12 +1831,6 @@ async function saveFit() {
       const e = (d.depictions || []).find(x => (x.kind === 'plan' || x.kind === 'view') && x.fit && x.fit.at === at);
       if (e) {
         S.dep[s.id] = d.depictions; S.depSel[s.id] = e.file; lsSet('aw.depSel', S.depSel);
-        // The line re-scores the site in sites.json (build_site.set_drawings) right after the
-        // depiction lands - the score is computed from the built overlays, so the re-score comes
-        // after them and the two files are written a beat apart: a single fetch landing in that
-        // gap takes the pre-rescore score and the marker keeps its old tier until a reload (245).
-        // Re-fetch until the entry's overlay count reflects this save (the new depiction is
-        // counted by overlays()); bounded, so a failed re-score never hangs the page.
         const prevOverlays = s.overlays;
         for (let j = 0; j < 8; j++) {
           try { const e2 = (await fetch(`data/sites.json?t=${Date.now()}`).then(x => x.json())).sites.find(x => x.id === s.id);
@@ -2155,7 +1847,6 @@ async function saveFit() {
   st.textContent = 'Saved, but the overlay has not appeared yet. Reload the page in a minute.';
 }
 
-/* ---------- finder: scanned areas and their ring candidates ---------- */
 const VERDICT = { earthwork: 'Earthwork', natural: 'Natural', modern: 'Modern', unsure: 'Unsure' };
 const VCOLOR = ['match', ['get', 'v'], 'earthwork', '#CE2E4E', 'natural', '#6F8F4A', 'modern', '#8A6A88', 'unsure', '#3E9C9C', '#2B2724'];
 const F = { scans: [], byName: {}, data: {}, sel: null, cand: null, verdicts: {}, filter: 'todo' };
@@ -2195,7 +1886,6 @@ async function loadScan(name) {
   d.byId = {}; d.candidates.forEach(c => d.byId[c.id] = c);
   F.data[name] = d;
   map.addSource(`cands-${name}`, { type: 'geojson', data: candFeatures(name) });
-  // MapLibre takes no per-feature line-dasharray: rings still to judge are dashed, judged ones solid, in two layers
   map.addLayer({ id: `cand-ring-${name}`, type: 'line', source: `cands-${name}`, minzoom: 12.5,
     filter: ['all', ['==', ['get', 'kind'], 'ring'], ['==', ['get', 'v'], 'todo']],
     paint: { 'line-color': VCOLOR, 'line-width': 1.8, 'line-dasharray': [3, 2] } });
@@ -2324,12 +2014,9 @@ addEventListener('keydown', e => {
   else if (e.key === 'k') nextCand(F.sel, -1, false);
 });
 
-/* ---------- isometric block diagram ---------- */
 const B = { open: false, site: null, renderer: null, scene: null, camera: null, az: Math.PI * 0.75, el: 0.62, zoom: 1.3, gap: 0, plate: true, dirty: true, raf: 0, radius: 1, center: null };
 const FACE = { ns: 0xD8BCD5, ew: 0xB996B6, cut: 0xF2B5C4, ink: 0x2B2724 };
 
-// three.js (600 KB) is the block's alone: fetched the first time a block opens, or a moment earlier when the pointer
-// reaches a block button (warmThree), never on the map's first load
 let threeReady = null;
 function loadThree() {
   if (window.THREE) return Promise.resolve();
@@ -2349,7 +2036,7 @@ async function heights(site) {
   const c = document.createElement('canvas'); c.width = b.w; c.height = b.h;
   const g = c.getContext('2d'); g.drawImage(im, 0, 0);
   const d = g.getImageData(0, 0, b.w, b.h).data, out = new Float32Array(b.w * b.h);
-  for (let i = 0; i < out.length; i++) out[i] = (d[i * 4] * 256 + d[i * 4 + 1]) / 100;  // metres above zmin
+  for (let i = 0; i < out.length; i++) out[i] = (d[i * 4] * 256 + d[i * 4 + 1]) / 100;
   return out;
 }
 function verticalExaggeration(site) {
@@ -2357,7 +2044,6 @@ function verticalExaggeration(site) {
   return Math.max(2, Math.min(12, Math.round(span * 0.05 / rng)));
 }
 
-// One piece of the block: rows r0..r1 of the height grid, as a top surface, four flat sides and ink edges.
 function buildPiece(site, H, r0, r1, ve, base, tex, inkTex, cutNorth, cutSouth) {
   const { w, h } = site.block, [W, Hm] = site.size_m;
   const X = i => (i / (w - 1) - 0.5) * W, Z = j => (j / (h - 1) - 0.5) * Hm, Y = (i, j) => base + H[j * w + i] * ve;
@@ -2382,7 +2068,6 @@ function buildPiece(site, H, r0, r1, ve, base, tex, inkTex, cutNorth, cutSouth) 
     const m = new THREE.Mesh(top, new THREE.MeshBasicMaterial({ map: inkTex, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
     m.name = 'plate'; m.renderOrder = 2; group.add(m);
   }
-  // sides: a strip from the terrain edge down to the base
   const side = (pts, color) => {
     const n = pts.length, p = new Float32Array(n * 2 * 3), ix = [];
     pts.forEach(([x, y, z], k) => { p.set([x, y, z], k * 6); p.set([x, 0, z], k * 6 + 3); });
@@ -2397,7 +2082,6 @@ function buildPiece(site, H, r0, r1, ve, base, tex, inkTex, cutNorth, cutSouth) 
   for (let j = r0; j <= r1; j++) { west.push([X(0), Y(0, j), Z(j)]); east.push([X(w - 1), Y(w - 1, j), Z(j)]); }
   side(north, cutNorth ? FACE.cut : FACE.ns); side(south, cutSouth ? FACE.cut : FACE.ns);
   side(west, FACE.ew); side(east, FACE.ew);
-  // vertical corner edges and the base outline
   const e = [], xs = [X(0), X(w - 1)], zs = [Z(r0), Z(r1)];
   for (const [x, i] of [[xs[0], 0], [xs[1], w - 1]]) for (const [z, j] of [[zs[0], r0], [zs[1], r1]]) e.push(x, 0, z, x, Y(i, j), z);
   e.push(xs[0], 0, zs[0], xs[1], 0, zs[0], xs[1], 0, zs[0], xs[1], 0, zs[1], xs[1], 0, zs[1], xs[0], 0, zs[1], xs[0], 0, zs[1], xs[0], 0, zs[0]);
@@ -2407,7 +2091,7 @@ function buildPiece(site, H, r0, r1, ve, base, tex, inkTex, cutNorth, cutSouth) 
 }
 
 async function openBlock(s) {
-  if (!s.block) return;  // aerial-only site: no LiDAR, no block
+  if (!s.block) return;
   B.open = true; setTab(true);
   $('#sheet').hidden = false; document.body.classList.add('blk'); $('#sheet').classList.remove('keyopen'); syncBChips();
   if (narrow()) $('#panel').classList.add('collapsed');
@@ -2432,7 +2116,6 @@ async function openBlock(s) {
     }
     const scene = new THREE.Scene();
     const base = 0.24 * Math.min(W, Hm), cut = Math.round(s.block.h * 0.5);
-    // closed (the default, owner 2026-10-13): one whole block, no seam; "Open the section" swaps in the two cut halves
     const whole = buildPiece(s, H, 0, s.block.h - 1, ve, base, tex, inkTex, false, false);
     const north = buildPiece(s, H, 0, cut, ve, base, tex, inkTex, false, true);
     const south = buildPiece(s, H, cut, s.block.h - 1, ve, base, tex, inkTex, true, false);
@@ -2446,22 +2129,14 @@ async function openBlock(s) {
   } catch (e) { $('#loading').textContent = 'The block could not be built: ' + e.message; }
 }
 function closeBlock() { B.open = false; $('#sheet').hidden = true; document.body.classList.remove('blk'); cancelAnimationFrame(B.raf); setTab(false); }
-// phones: the block's own two controls sit on it as chips; the explanation opens as the Key
 function syncBChips() { $('#bc-gap').setAttribute('aria-pressed', String(!!B.gap)); $('#bc-key').setAttribute('aria-pressed', String($('#sheet').classList.contains('keyopen'))); }
 $('#bc-gap').onclick = () => { B.gap = B.gap ? 0 : 1; applyGap(); if (B.site) renderExplain(B.site, B.ve); syncBChips(); };
 $('#bc-key').onclick = () => { $('#sheet').classList.toggle('keyopen'); syncBChips(); };
 
-/* The block carries what the map shows (owner 2026-10-13: "when we go into block diagram it needs
-   to stay pinned to that spot ... when you rotate it around it sticks"). The block's top is the
-   site's EPSG:3857 box (site.corners), the same frame every overlay's four corners live in, so each
-   overlay layer the map has visible for the site (the old drawing or survey sheet, the plate, at
-   their own opacity and after any nudge) is drawn into one canvas in the block's frame by the
-   affine through three of its corners - exact for the parallelograms every plan fit produces, the
-   same as the map's own image source - and that canvas is draped on the terrain. */
 const DRAPE_IMG = new Map();
 function dilate(c) {
   const g = c.getContext('2d'), W = c.width, H = c.height, im = g.getImageData(0, 0, W, H), a = im.data, b = new Uint8ClampedArray(a.length);
-  const pass = (src, dst, step, n, lines, stride) => {  // one direction: copy the most opaque of the texel and its two neighbours
+  const pass = (src, dst, step, n, lines, stride) => {
     for (let l = 0; l < lines; l++) for (let k = 0; k < n; k++) {
       const i = l * stride + k * step;
       let j = i;
@@ -2470,8 +2145,8 @@ function dilate(c) {
       dst[i] = src[j]; dst[i + 1] = src[j + 1]; dst[i + 2] = src[j + 2]; dst[i + 3] = src[j + 3];
     }
   };
-  pass(a, b, 4, W, H, W * 4);   // along rows
-  pass(b, a, W * 4, H, W, 4);   // along columns
+  pass(a, b, 4, W, H, W * 4);
+  pass(b, a, W * 4, H, W, 4);
   g.putImageData(im, 0, 0);
 }
 function drapeImage(url) { if (!DRAPE_IMG.has(url)) DRAPE_IMG.set(url, loadImage(url).catch(e => { DRAPE_IMG.delete(url); throw e; })); return DRAPE_IMG.get(url); }
@@ -2481,18 +2156,13 @@ async function drapeCanvas(s) {
   const g = c.getContext('2d'), keys = [];
   const [tl, , br] = s.corners.map(merc), px = ([x, y]) => [(x - tl[0]) / (br[0] - tl[0]) * W, (tl[1] - y) / (tl[1] - br[1]) * H];
   const want = [`dep-${s.id}`, `paper-${s.id}`, `ink-${s.id}`];
-  const ids = (map.getStyle().layers || []).map(l => l.id).filter(id => want.includes(id));  // the map's own stacking order
+  const ids = (map.getStyle().layers || []).map(l => l.id).filter(id => want.includes(id));
   for (const id of ids) {
     if (map.getLayoutProperty(id, 'visibility') === 'none') continue;
     const src = map.getSource(id), op = map.getPaintProperty(id, 'raster-opacity') ?? 1;
     if (!src || !src.url || !src.coordinates || !(op > 0)) continue;
-    let im; try { im = await drapeImage(src.url.replace(/^ink:\/\//, '')); } catch { continue; }  // the block thickens the plain ink itself (dilate)
+    let im; try { im = await drapeImage(src.url.replace(/^ink:\/\//, '')); } catch { continue; }
     const [p0, p1, , p3] = src.coordinates.map(q => px(merc(q))), iw = im.naturalWidth, ih = im.naturalHeight;
-    // the block is shrunk onto the screen, so hairline ink one texel wide fades to nothing (Arbor Low's plan
-    // vanished): the layer is drawn at full strength with a 2-texel spread, then laid on at its opacity
-    // The spread is a 3x3 dilation (each texel takes its most opaque neighbour). It used to be nine stacked copies, which
-    // compounded alpha: a survey sheet's soft 30% ink went solid, and Gravelines' État-major sheet painted the block crimson
-    // (Ethan's iPhone, 2026-10-15).
     const t = document.createElement('canvas'); t.width = W; t.height = H;
     const tg = t.getContext('2d', { willReadFrequently: true });
     tg.setTransform((p1[0] - p0[0]) / iw, (p1[1] - p0[1]) / iw, (p3[0] - p0[0]) / ih, (p3[1] - p0[1]) / ih, p0[0], p0[1]);
@@ -2504,7 +2174,6 @@ async function drapeCanvas(s) {
   }
   return { canvas: c, keys: [...new Set(keys)] };
 }
-// the block's ground follows the map's: the plate-style relief surface, or the site's aerial photograph
 async function groundTexture(s) {
   if (S.ground === 'imagery') {
     try { const t = await loadTexture(`data/sites/${s.id}/imagery.jpg`); t.kind = 'imagery'; return t; } catch {}
@@ -2512,9 +2181,6 @@ async function groundTexture(s) {
   }
   const t = await loadTexture(`data/sites/${s.id}/${s.block.top}`); t.kind = 'relief'; return t;
 }
-// a site without its own imagery.jpg: the map's satellite tiles (the 'sat' source) stitched over the
-// block's box, at the deepest zoom that keeps the picture within 2048 px
-// kept per site for the visit: reopening the block or switching its ground asks Esri for nothing again
 const _satCanvas = new Map();
 function satCanvas(s) {
   if (!_satCanvas.has(s.id)) _satCanvas.set(s.id, stitchSat(s).catch(e => { _satCanvas.delete(s.id); throw e; }));
@@ -2562,7 +2228,6 @@ function applyGap() {
   south.position.z = B.gap * 0.14 * B.site.size_m[1]; B.dirty = true;
 }
 function applyPlate() { if (B.scene) { B.scene.traverse(o => { if (o.name === 'plate') o.visible = B.plate; }); B.dirty = true; } }
-// what a draped overlay is: a plan, drawing or view of the work is a drawing; a survey sheet is a map; an air photo an aerial
 function oldKind(s, label) {
   const d = (S.dep[s.id] || []).find(x => x.label === label);
   return !d || DRAWING.has(d.kind) ? 'Old drawing' : d.kind === 'aerial' ? 'Old aerial photograph' : 'Old map';
@@ -2599,9 +2264,8 @@ function placeCamera() {
   B.camera.top = half / Math.min(1, B.aspect); B.camera.bottom = -half / Math.min(1, B.aspect);
   B.camera.updateProjectionMatrix();
   B.camera.updateMatrixWorld();
-  // compass: where north (-z) points on screen
   const o = c.clone().project(B.camera), n = c.clone().add(new THREE.Vector3(0, 0, -100)).project(B.camera);
-  const sx = (n.x - o.x) * B.aspect, sy = n.y - o.y;  // NDC -> screen-proportional, y up
+  const sx = (n.x - o.x) * B.aspect, sy = n.y - o.y;
   $('#needle').setAttribute('transform', `rotate(${Math.atan2(sx, sy) * 180 / Math.PI})`);
 }
 function loop() {
@@ -2630,10 +2294,7 @@ function bindControls() {
   el.addEventListener('wheel', e => { e.preventDefault(); B.zoom = Math.min(8, Math.max(0.6, B.zoom * Math.exp(-e.deltaY * 0.0015))); B.dirty = true; }, { passive: false });
 }
 
-/* ---------- document store on the local server (same shape as the old artifact db) ---------- */
 async function openDb() {
-  // the public copy has no server: the saved plate and drawing positions come from a read-only snapshot the export
-  // writes (tools/export_public.py, data/align.json: { plates: {id: {...}}, depalign: {...} }), and nothing saves
   if (PUBLIC) {
     const snap = await fetch('data/align.json').then(r => r.ok ? r.json() : {}).catch(() => ({}));
     return { readOnly: true, collection: name => ({
@@ -2670,10 +2331,6 @@ async function openDb() {
   };
 }
 
-/* ---------- finder: Amazon forest LiDAR, looked at by eye ---------- */
-// Ethan 2026-10-10: eye review of the Brazilian Forest Service concession LiDAR (pipeline/amazon_sfb.py). The relief tiles,
-// the index and the marks are gitignored and served only on the LAN: the SFB data are for research and education, never
-// published. A mark is a spot Ethan wants to remember, with a verdict; nothing here is a find.
 const A = { areas: [], byName: {}, sel: null, survey: null, mark: null, marks: {}, seen: {} };
 const seenKey = (area, sid) => `${area}.${sid}`;
 const areaSeen = a => a.surveys.filter(v => A.seen[seenKey(a.name, v.id)]).length;
@@ -2804,10 +2461,6 @@ function renderArea(name) {
   }
 }
 
-/* ---------- boot ---------- */
-// the packed public copy (tools/pack_public.py) keeps the sites' summaries, a third of the index, in a file of their
-// own (text: true in the index): the map and the list need none of them. Fetched once the first view is in, or on
-// opening a site; a failed fetch leaves the summaries out and is tried again on the next site.
 let textReady = null;
 const loadText = () => !S.textSplit ? Promise.resolve() : textReady || (textReady = fetch('data/sites-text.json')
   .then(r => { if (!r.ok) throw new Error(`summaries ${r.status}`); return r.json(); })
@@ -2816,7 +2469,7 @@ const loadText = () => !S.textSplit ? Promise.resolve() : textReady || (textRead
 async function boot() {
   const data = await SITES_ASKED;
   S.sites = data.sites; S.sites.forEach(s => S.byId[s.id] = s); S.textSplit = !!data.text;
-  if (!PUBLIC) await loadPlans();  // the plan pictures are the fit tool's; the public copy has neither
+  if (!PUBLIC) await loadPlans();
   if (!PUBLIC) F.scans = await fetch('data/scans.json').then(r => r.ok ? r.json() : { scans: [] }).then(d => d.scans).catch(() => []);
   F.scans.forEach(sc => F.byName[sc.name] = sc);
   if (!PUBLIC) A.areas = await fetch('data/amazon/areas.json').then(r => r.ok ? r.json() : { areas: [] }).then(d => d.areas).catch(() => []);
@@ -2837,7 +2490,7 @@ async function boot() {
   if (S.mapLoaded) start(); else map.once('style.load', start);
   openDb().then(async db => {
     if (!db) return;
-    if (!db.readOnly) S.db = db;  // S.db is the saving store: the owner tools show only with it
+    if (!db.readOnly) S.db = db;
     try {
       const snap = await db.collection('plates').get();
       for (const doc of snap.docs) {
@@ -2869,12 +2522,10 @@ async function boot() {
 boot();
 </script>
 <script>
-// the owner tools patch the page in; the public copy has none of them (and does not ship the files)
 if (!PUBLIC) for (const f of ['review.js', 'fitqueue.js', 'fitkit.js']) {
   const el = document.createElement('script'); el.src = f; el.async = false; document.body.appendChild(el);
 }
 </script>
-<!-- the dev canvas: inert unless ?dev=1 (or localhost) -->
 <script src="devkit.js"></script>
 </body>
 </html>

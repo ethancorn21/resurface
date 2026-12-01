@@ -99,7 +99,6 @@ def union_check(root):
                 continue
             doc = json.loads(p.read_text())
             sid = doc.get("site")
-            # the doc file is named <site>.<plan>.json: the name's site must be the site field
             if p.name.count(".") >= 2 and p.name.split(".")[0] != sid:
                 bad_doc_names.append(p.name)
             if sid not in sites:
@@ -117,8 +116,6 @@ def union_check(root):
             it = json.loads(p.read_text())
             sid = it.get("site")
             if sid not in sites:
-                # a catalog site: 309's check upserted it (it is unbuilt, so the batch
-                # cannot cover it) - legitimate, never batch output, never an orphan
                 if site_catalog.lookup(cat, sid) is not None:
                     unbuilt_items.setdefault(sid, []).append(p.name)
                 else:
@@ -194,7 +191,6 @@ def union_section(check):
 def write_report(root, records, path=None):
     """docs/batch_eu.md: 203a's report writer (same format as docs/batch_us.md, the same
     recorded seed) with this task's union section appended over the tree's current state."""
-    # path=None would fall through to batch_us's own default (docs/batch_us.md): pin ours
     out = batch_us.write_report(root, records, title="The batch, EU (203b)",
                                 path=path or "docs/batch_eu.md")
     with open(out, "a") as f:

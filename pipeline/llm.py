@@ -47,7 +47,7 @@ def ask(prompt, images=(), max_px=1600, max_tokens=1500, think=False, temperatur
             with urllib.request.urlopen(req, timeout=600) as r:
                 msg = json.load(r)["choices"][0]["message"]
             return (msg.get("content") or "").strip()
-        except Exception as e:  # server busy or restarting; back off
+        except Exception as e:
             if i == tries - 1:
                 raise
             time.sleep(10 * (i + 1))

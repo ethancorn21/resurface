@@ -232,7 +232,7 @@ def fit_row(root, site, row, url=None, kind="eloftr"):
             k = cw / win.width
             try:
                 a, b = match(plan, win, url)
-            except Exception as e:  # one bad request must not end the site
+            except Exception as e:
                 print(f"  matcher error on {name} x{f}: {e}", file=sys.stderr)
                 continue
             if len(a) < 3:
@@ -245,14 +245,13 @@ def fit_row(root, site, row, url=None, kind="eloftr"):
             n = int(m.sum())
             if best is not None and n <= best["inliers"]:
                 continue
-            # plan crop px -> row size frame px; ground px -> lon/lat
             A = a[m]
             Bm = s * (A[:, 0] + 1j * A[:, 1]) + t
             ll = [_unmerc(X0 + z.real / W * (X1 - X0), Y0 + z.imag / H * (Y1 - Y0)) for z in Bm]
             mpp = abs(s) * abs(X1 - X0) / W * math.cos(math.radians((la0 + la1) / 2))
             resid = np.abs(Bm - (b[m][:, 0] + 1j * b[m][:, 1])) * abs(X1 - X0) / W * math.cos(math.radians(la0))
             sel = _spread(A, N_PAIRS)
-            sp = spread([[x0 + u / fx, y0 + v / fy] for u, v in A])   # in the pairs' frame, all inliers
+            sp = spread([[x0 + u / fx, y0 + v / fy] for u, v in A])
             pairs = [[x0 + A[i, 0] / fx, y0 + A[i, 1] / fy, ll[i][0], ll[i][1]] for i in sel]
             best = {"inliers": n, "matches": len(a), "rot": math.degrees(np.angle(s)), "ground": name,
                     "window": f, "pairs": pairs, "resid_m": float(np.median(resid)), "m_per_px": mpp, "spread": sp}
@@ -284,7 +283,7 @@ def _settle(root, sid, row, r, kind, dry, results=None):
     title = (row.get("title") or row["id"])[:70]
     if "why" not in r:
         accepted, score, gate_why = batch_us.gate_placement(batch_us._norm_pairs(r["pairs"]), None)
-        if not accepted:  # a gate refusal becomes the candidate's refusal
+        if not accepted:
             r = dict(r, why=gate_why)
     extra = f" [{r['ground']} x{r['window']}, rot {r['rot']:.0f}]" if "ground" in r else ""
     if "why" in r:
@@ -332,8 +331,6 @@ def run(root, site_ids, dry=False, url=None, roma_url=None, results=None):
             print(f"{sid}: not a built site")
             continue
         docs = dict(batch_us.pre_docs(str(root), sid))
-        # a picture the lead or the owner dropped (e.g. a modern diagram: historical depictions only)
-        # carries "dropped" in the site's review item and is never fitted again
         _, item = review._find_item(str(root), sid)
         dropped = {c.get("plan") for c in ((item or {}).get("candidates") or []) if c.get("dropped")}
         for row in batch_us.candidates(sid, rows):

@@ -29,7 +29,6 @@ import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
-# files the page names, hashed into _/; (path in the copy, minify loader or None)
 HASHED = [
     ("config.js", "js"),
     ("arrive.js", "js"),
@@ -37,12 +36,11 @@ HASHED = [
     ("vendor/maplibre-gl-5.6.0.css", "css"),
     ("vendor/pmtiles-3.2.1.js", "js"),
     ("vendor/three-r128.min.js", None),
-    ("data/sites-text.json", None),  # made by split_sites below
+    ("data/sites-text.json", None),
     ("data/sites.json", None),
     ("data/catalog.json", None),
     ("data/align.json", None),
 ]
-# kept under their plain names too: other pages may read the data indexes (the plain sites.json stays whole)
 KEEP_PLAIN = {"data/sites.json", "data/catalog.json"}
 
 HEADERS = """\
@@ -126,7 +124,6 @@ def pack(out, esbuild=None):
     with open(page_path) as f:
         page = f.read()
 
-    # fonts.css: inlined, each font moved into _/ under its hash
     fonts_css_path = os.path.join(out, "vendor", "fonts.css")
     with open(fonts_css_path) as f:
         fonts_css = f.read()
@@ -142,7 +139,6 @@ def pack(out, esbuild=None):
         sys.exit("pack: the page no longer links vendor/fonts.css exactly once")
     page = page.replace(link, "<style>" + minify(esbuild, fonts_css, "css") + "</style>")
 
-    # the page's own code
     def block(tag, loader):
         def sub(m):
             return f"<{tag}>" + minify(esbuild, m.group(1), loader) + f"</{tag}>"
@@ -151,10 +147,8 @@ def pack(out, esbuild=None):
         rx, sub = block(tag, loader)
         page = rx.sub(sub, page)
 
-    # comments, outside the code blocks (all of them are minified by now, so none holds a "<!--")
     page = re.sub(r"<!--.*?-->\n?", "", page, flags=re.S)
 
-    # the named files
     names = dict(font_names)
     index, plain_sites = split_sites(out)
     for rel, loader in HASHED:
@@ -180,7 +174,7 @@ def pack(out, esbuild=None):
     shutil.rmtree(os.path.join(out, "vendor", "fonts"))
     if not os.listdir(os.path.join(out, "vendor")):
         os.rmdir(os.path.join(out, "vendor"))
-    left = [x for x in re.findall(r"(?:src|href)=\"((?:vendor/|data/)[^\"]+)\"", page) if "${" not in x]  # not templates
+    left = [x for x in re.findall(r"(?:src|href)=\"((?:vendor/|data/)[^\"]+)\"", page) if "${" not in x]
     if left:
         sys.exit(f"pack: the page still names unpacked files: {left}")
 

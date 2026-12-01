@@ -1,4 +1,3 @@
-// Headless screenshot + console capture for local pages: node tools/shot.mjs <url> <out.png> [waitMs] [w] [h] [js]
 import { createRequire } from 'module';
 const require = createRequire('/Users/ethan/code/projects/interpreter/package.json');
 const { chromium } = require('playwright-core');

@@ -35,9 +35,8 @@ EXTRAS_LIMES = os.path.join(ROOT, "data", "catalog", "extras_limes.jsonl")
 FILES_LIMES = os.path.join(ROOT, "data", "commons", "files_limes.jsonl")
 CLASSIFIED_LIMES = os.path.join(ROOT, "data", "commons", "classified_limes.jsonl")
 FILES_CANONICAL = os.path.join(ROOT, "data", "commons", "files.jsonl")
-NO_BOOKS = os.path.join(ROOT, "data", "books", ".no-books")  # never exists: check() skips an absent books file
+NO_BOOKS = os.path.join(ROOT, "data", "books", ".no-books")
 
-# The three verified free sources (docs/lead_limes.md section 1 rows 1, 4, 5; all public domain).
 SOURCES = {
     "ia-1895": dict(name="ORL Lieferung II = Band IV Abt B Nr. 40, Das Kastell Osterburken (O. Petters, Heidelberg, 1895)",
                     kind="book scan", url="https://archive.org/details/derobergermanis00fabrgoog",
@@ -50,13 +49,6 @@ SOURCES = {
                         dates="1893-1915", access="upload.wikimedia.org/wikipedia/commons/; public domain"),
 }
 
-# The 45 staging forts: 42 ORL numbers (42 and 45 each split into two fort items) + the Anhausen fortlet.
-# name/qid/lon/lat/place/wikipedia verified against Wikidata and the de.wikipedia articles (sessions 4-7;
-# lon/lat = the item's raw first P625 claim, so the evidence's place point is the site point, dist 0.0);
-# band/year = the ORL article's Abteilung B list (bands.json; Anhausen = Abt A Band 1 = Strecke 1, 1915).
-# 64/67 have no Wikidata item: name+coordinates from their de.wikipedia articles, recorded as such (task 208
-# Notes). The place labels are the ORL names, NOT the odd Wikidata labels (47 "Castra of Vielbrunn", 60
-# "Castrum Grinario", 66a "Castra Ad Lunam", 66b "Castra Aquileia", 71a "Castrum Iciniacum").
 FORTS = {
     "01": dict(name="Heddesdorf", qid="Q1735373", lon=7.46931, lat=50.4365, place="Rhineland-Palatinate", wikipedia="https://de.wikipedia.org/wiki/Kastell_Heddesdorf", band="Abt B, Band 1", year=1903, note="ORL 01 (Abt B, Band 1), monograph 1903; point = the item's P625"),
     "02a": dict(name="Niederberg", qid="Q1670400", lon=7.62734, lat=50.3689, place="Rhineland-Palatinate", wikipedia="https://de.wikipedia.org/wiki/Kastell_Niederberg", band="Abt B, Band 1", year=1900, note="ORL 02a (Abt B, Band 1), monograph 1900; point = the item's P625"),
@@ -105,15 +97,6 @@ FORTS = {
     "Anhausen": dict(name="Kleinkastell Anhausen", qid="Q1746855", lon=7.53841, lat=50.4813, place="Rhineland-Palatinate", wikipedia="https://de.wikipedia.org/wiki/Kleinkastell_Anhausen", band="Abt A, Band 1 (Strecke 1)", year=1915, note="ORL Abt A, Band 1 (Strecke 1), monograph 1915; the fortlet (Kleinkastell) of the Rhenish Limes, north of the Abt B series"),
 }
 
-# The 56 staged plans. desc = the file page's own caption verbatim FIRST (fit/evidence.py's check_caption
-# re-verifies that the named fort is printed in title+desc) then the source note; every desc is clean of
-# pipeline/commons.py's NO and PUBLISHED regexes (the 211 gate re-runs keep()/year_of() on the rows: the
-# monograph year in `date` is the year used, 1894-1915, all <= 1925). date_page = the page's own raw date
-# string when the research dump holds it complete and meaningful (omitted where the dump truncated it or it
-# is junk like "Unknown" - the monograph year in `date` is the gate's value either way). artist = None: the
-# ORL plates carry no per-file author metadata (the Reichs-Limes-Kommission's draughtsmen are named in the
-# plate legends, e.g. Tafel IV "gez. von A. Ebertz"). thumb = None for both wikimedia sets (every fileinfo
-# had no thumbnail); for the IA rows the page image IS the file.
 FILES = [
     dict(
         source="dewiki-orl",
@@ -1013,11 +996,10 @@ named="Osterburken",
     ),
 ]
 
-# The golden sample: one staged file row per source (plus their extras + classified rows).
 GOLDEN_ROWS = [
-    "Das Kastell Osterburken, Tafel III - Situationskarte (1895)",  # ia-1895
-    "File:ORL_01_tab_03_pic_01_Grundriss_Kastellbad.jpg",          # dewiki-orl
-    "File:ORL 01 tab 01 pic 01 Lageplan.jpg",                      # commons-orl
+    "Das Kastell Osterburken, Tafel III - Situationskarte (1895)",
+    "File:ORL_01_tab_03_pic_01_Grundriss_Kastellbad.jpg",
+    "File:ORL 01 tab 01 pic 01 Lageplan.jpg",
 ]
 
 
@@ -1147,8 +1129,6 @@ def check_staged():
                 known_qids[s["qid"]] = s["id"]
     problems = []
     staged_ids = {s["id"] for s in sites}
-    # after 211's merge the module's own staged sites sit in the canonical extras (known): a staged id/QID
-    # is a problem only when it resolves to a DIFFERENT site (the pre-merge clash protection)
     if staged_ids & (known_ids - staged_ids):
         problems.append(f"staged site ids collide with existing sites: "
                         f"{sorted(staged_ids & (known_ids - staged_ids))}")
@@ -1165,7 +1145,7 @@ def check_staged():
     seen, canonical = set(), {}
     for r in _load(FILES_CANONICAL):
         k = (r.get("site"), r.get("title"))
-        if k not in canonical:  # first row wins, as in the 211 merge
+        if k not in canonical:
             canonical[k] = _canon_norm(r)
     for r in files:
         sid = r.get("site")

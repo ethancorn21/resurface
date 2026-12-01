@@ -37,11 +37,9 @@ import aw  # noqa: E402
 
 SIDE_M = 12.0
 AXES = [(0, 1), (-1, 1), (1, 0), (1, 1)]
-# bridge 20 m: entrances / causeways of Acre geoglyphs run 10-20 m; at 10 m the 0414 geoglyph leaked out through
-# a 28 m stretch where it meets a valley side, at 30 m the closing swallowed every hole (2026-10-10, tuning areas)
 TOPHAT_M, DITCH_MIN_M, BRIDGE_M = 25.0, 0.35, 20.0
 AREA_HA = (0.12, 20.0)
-DITCH_HALF_M, SHOULDER_M = 6.0, 12.0  # verify: ditch edge this far from its floor, shoulder read over the next 12 m
+DITCH_HALF_M, SHOULDER_M = 6.0, 12.0
 
 
 def ring_width(r):
@@ -157,7 +155,6 @@ def enclosure_detector(z, valid, px_m):
         area = m.sum() * cell_ha
         if not (AREA_HA[0] <= area <= AREA_HA[1]):
             continue
-        # touching the swath edge = not enclosed, just cut off
         pad = tuple(slice(max(0, q.start - 2), q.stop + 2) for q in s)
         if (~valid[pad]).any() and ndimage.binary_dilation(lab[pad] == i, iterations=2)[~valid[pad]].any():
             continue
@@ -223,8 +220,6 @@ def verify(zo, valid, px, c, n_spokes=32):
                     z_in = np.nanmedian(np.where(win_in, prof, np.nan), 1)
                     z_out = np.nanmedian(np.where(win_out, prof, np.nan), 1)
                 wall = np.minimum(z_in, z_out) - dit
-                # a spoke that leaves the swath is no evidence: at strip edges sparse returns read as a ditch
-                # (2026-10-10: 9 of the 0414 top 20 sat on the swath edge)
                 good = np.isfinite(wall) & v.all(1)
                 if good.mean() < 0.9:
                     continue
@@ -260,8 +255,6 @@ def find(path):
     encl = enclosure_detector(np.where(valid, zo, np.nan), valid, px)
     for c in encl:
         c["rank_score"] = c["score"]
-    # one list: both scores are ditch depths in metres; a ring and an enclosure on the same spot count once (the
-    # stronger stays, the other detector is noted)
     cands = []
     for c in sorted(rings + encl, key=lambda c: -c["rank_score"]):
         dup = next((k for k in cands if math.hypot(k["row"] - c["row"], k["col"] - c["col"]) * px

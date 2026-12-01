@@ -20,8 +20,8 @@ import aw  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 WEB = os.path.join(ROOT, "web", "data")
-INK = (206, 46, 78)  # survey red, as on the ore bodies of USGS plates; reads on sepia relief and on photos
-SEPIA = np.array([[46, 38, 34], [176, 164, 146], [251, 247, 236]], float)  # sunken, level, raised
+INK = (206, 46, 78)
+SEPIA = np.array([[46, 38, 34], [176, 164, 146], [251, 247, 236]], float)
 TOP_LO, TOP_HI = np.array([178, 160, 148], float), np.array([253, 249, 238], float)
 WATER = np.array([196, 222, 220], float)
 CONTOUR = np.array([132, 98, 80], float)
@@ -45,7 +45,6 @@ def plate_ink(scan, inside=None):
     g = np.asarray(scan.convert("L"), dtype=np.float64)
     sample = g if inside is None else g[inside]
     paper, ink = np.percentile(sample, 85), np.percentile(sample, 2)
-    # paper grain and the engraver's faint ground shading sit just below paper tone; drop them
     a = np.clip((paper - g) / max(paper - ink, 1) * 1.35 - 0.18, 0, 1) ** 0.9
     out = np.zeros(g.shape + (4,), np.uint8)
     out[..., :3] = INK
@@ -62,13 +61,12 @@ def warp_plate(scan, warp, site, max_px=2400):
     W_m, H_m = site["width_m"], site["height_m"]
     opx = max(site.get("px_m", 1.0), max(W_m, H_m) / max_px)
     ow, oh = int(round(W_m / opx)), int(round(H_m / opx))
-    # fit in metres on both sides so the smoothing (m^2) means the same thing on fine and coarse plates
     k = site["plate"]["fit"]["m_per_px"]
     if warp:
         tps_m = RBFInterpolator(np.array(warp["dst_m"]), np.array(warp["src_px"]) * k, kernel="thin_plate_spline",
                                 smoothing=site["plate"].get("warp_smoothing", 2000.0))
         tps = lambda q: tps_m(q) / k
-    else:  # plain fit: invert the affine (ground = M [u-u0, -(v-v0)] + t)
+    else:
         a = site["plate"]["fit"]["affine"]
         Minv = np.linalg.inv(np.array([[a[0], a[1]], [a[2], a[3]]]))
         u0, v0 = site["plate"]["fit"]["u0v0"]
@@ -136,8 +134,6 @@ def load_dem(sdir, bbox, w, h):
     if not (dem_sources.source_for_bbox(bbox) or dem_sources.static_source_for_bbox(bbox)):
         return None, False
     dem_cache = os.path.join(sdir, "dem.npy")
-    # the cached DEM, mask and imagery belong to one box: a moved or resized box (specs/site_boxes.json) refetches all
-    # three (before this check a rebuilt Cahokia kept its old 800 m relief under the new 2400 m corners)
     box_path = os.path.join(sdir, "dem_box.json")
     key = [round(v, 7) for v in bbox] + [w, h]
     if os.path.exists(dem_cache) and (json.load(open(box_path)) if os.path.exists(box_path) else None) != key:
@@ -158,10 +154,8 @@ def load_dem(sdir, bbox, w, h):
             return None, False
         np.save(dem_cache, z)
         json.dump(key, open(box_path, "w"))
-    # a source that answers outside its coverage with zeros or nodata leaves a blank relief (2026-10-10: 18 Welsh and
-    # French sites were on the globe with an all-zero DEM): no LiDAR here
     if (np.isfinite(z) & (z != 0)).mean() < 0.5:
-        os.remove(dem_cache)  # not cached: a source added later should get its chance
+        os.remove(dem_cache)
         return None, False
     return z, fetched
 
@@ -185,17 +179,14 @@ def drawings(sid, has_plate=False, root=None):
     return n + int(bool(has_plate))
 
 
-# How far a map series' lines sit from today's ground, in metres: an estimate per series, not measured per site.
-# Ethan 2026-10-10: "Cassini ... is so old that it's not even accurate at all ... versus the Etat-major map, that's
-# actually pretty accurate, it still lines up quite well". Fitted drawings use their own fit residuals instead.
 SERIES_ERR_M = {
-    "Ordnance Survey six-inch": 8,  # 1:10,560, surveyed by chain and theodolite
-    "Etat-major": 40,               # 1:40,000 field minutes
-    "Topographic and Military Map of the Netherlands": 40,  # TMK 1:50,000
-    "Cassini": 250,                 # 1:86,400, triangulated frame but the detail sketched in between
-    "Roy's Military Survey": 250,   # 1747-55 sketch survey, 1:36,000
+    "Ordnance Survey six-inch": 8,
+    "Etat-major": 40,
+    "Topographic and Military Map of the Netherlands": 40,
+    "Cassini": 250,
+    "Roy's Military Survey": 250,
 }
-PLATE_ERR_M = 10  # a Squier & Davis plate fitted to the LiDAR walls (control residuals where measured)
+PLATE_ERR_M = 10
 
 
 def overlays(sid, plate=None, root=None):
@@ -261,13 +252,12 @@ def set_drawings(sid=None, root=None):
 def write_entry(entry, root=None):
     marks(entry, root)
     index_path = os.path.join(_root(root), "web", "data", "sites.json")
-    # several build_catalog workers run at once and the page reads this file live: lock, then replace atomically
     with open(index_path + ".lock", "w") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX)
         index = json.load(open(index_path)) if os.path.exists(index_path) else {"sites": []}
         index["sites"] = [s for s in index["sites"] if s["id"] != entry["id"]] + [entry]
         index["sites"].sort(key=lambda s: s["name"])
-        aw.save_json(index_path, index)  # atomic (tmp file + os.replace)
+        aw.save_json(index_path, index)
 
 
 def drop(sid):
@@ -297,12 +287,10 @@ def main(path, refresh_imagery=False, no_imagery=False, aerial_ok=False):
 
     import dem_sources
     z, fetched = load_dem(sdir, bbox, w, h)
-    refresh_imagery = refresh_imagery or fetched  # a moved or resized box drops the cached DEM: the imagery copy goes too
+    refresh_imagery = refresh_imagery or fetched
     if z is None:
         if not aerial_ok:
             raise RuntimeError("no LiDAR data in this box (no source, or the DEM is mostly empty or zero)")
-        # Ethan 2026-10-10: no need to rely on LiDAR alone; an old map fitted to roads, churches and field edges that are
-        # still there is worth seeing on the aerial photograph. No relief, no block diagram: the page shows the photo only.
         for f in ("relief.jpg", "block_h.png", "block_top.jpg", "imagery.jpg"):
             if os.path.exists(os.path.join(out, f)):
                 os.remove(os.path.join(out, f))
@@ -311,8 +299,6 @@ def main(path, refresh_imagery=False, no_imagery=False, aerial_ok=False):
         write_entry(entry)
         print(sid, "aerial only (no LiDAR here)")
         return "aerial"
-    # what the block caption credits: worked out when the DEM is fetched (a STATIC read names its own survey) and kept
-    # beside the cached DEM, since the source outline alone can name the wrong survey (Burnswark: EA's outline, Scotland's data)
     credit_path = os.path.join(sdir, "dem_credit.json")
     if not site.get("lidar_credit"):
         if not fetched and os.path.exists(credit_path):
@@ -329,12 +315,11 @@ def main(path, refresh_imagery=False, no_imagery=False, aerial_ok=False):
     Image.fromarray(duotone(img).astype(np.uint8)).save(os.path.join(out, "relief.jpg"), quality=84, optimize=True)
     entry_block = build_block(z, px_m, out, ignore)
 
-    # USGS imagery is US-only; the page shows live aerial tiles anyway, this copy is for offline checks
     imagery = os.path.join(out, "imagery.jpg")
     if dem_sources.source_for_bbox(bbox) == "usgs" and (refresh_imagery or not os.path.exists(imagery)) and not no_imagery:
         try:
             aw.fetch_imagery(bbox, min(w, 4096), min(h, 4096)).save(imagery, quality=80, optimize=True)
-        except Exception as e:  # a convenience copy (the page draws live aerial tiles); never fail the build on it
+        except Exception as e:
             print("  no imagery.jpg:", str(e)[:100])
 
     entry = entry_of(site, bbox)
@@ -346,7 +331,7 @@ def main(path, refresh_imagery=False, no_imagery=False, aerial_ok=False):
         for f in ("plate_ink.png", "plate_paper.jpg", "plate_ink.webp", "plate_paper.webp"):
             if os.path.exists(os.path.join(out, f)):
                 os.remove(os.path.join(out, f))
-        if True:  # every plate becomes a sheet aligned to the site box (rubber-sheeted when it has a warp)
+        if True:
             sheet = warp_plate(scan, p.get("warp"), site)
             ink = plate_ink(sheet.convert("RGB"), inside=np.asarray(sheet)[..., 3] > 0)
             a = np.minimum(np.asarray(ink)[..., 3], np.asarray(sheet)[..., 3])

@@ -106,8 +106,6 @@ def test_check_staged_three_states(tmp_path, monkeypatch, capsys):
         p.write_text(text, encoding="utf-8")
         return str(p)
 
-    # the canonical files with this module's staged rows removed: the pre-merge state of ITS keys/sites
-    # on any checkout (the other sources' merged rows are untouched, the guards do not care about them)
     files_pre = [json.dumps(r, ensure_ascii=False) for r in src_us_birdseye._load(src_us_birdseye.FILES_CANONICAL)
                  if (r.get("site"), r.get("title")) not in skeys]
     extras_pre = [json.dumps(r, ensure_ascii=False) for r in src_us_birdseye._load(src_us_birdseye.EXTRAS)
@@ -130,7 +128,6 @@ def test_check_staged_three_states(tmp_path, monkeypatch, capsys):
     staged_site_lines = [json.dumps(s, ensure_ascii=False) for s in staged_sites]
     evidence_line = f"evidence: {len(staged_files)} rows, {len(staged_files)} pass, 0 fail, 0 no-tie"
 
-    # (a) pre-merge: the staged rows are not in the canonical files yet
     point(files_pre, extras_pre)
     code = src_us_birdseye.check_staged()
     out = capsys.readouterr().out
@@ -138,7 +135,6 @@ def test_check_staged_three_states(tmp_path, monkeypatch, capsys):
     assert "join:" not in out, out
     assert evidence_line in out, out
 
-    # (b) the 236c merge ran: every staged row is in the canonical files with identical content
     point(files_pre + staged_file_lines, extras_pre + staged_site_lines)
     code = src_us_birdseye.check_staged()
     out = capsys.readouterr().out
@@ -146,7 +142,6 @@ def test_check_staged_three_states(tmp_path, monkeypatch, capsys):
     assert "join:" not in out, out
     assert evidence_line in out, out
 
-    # (c1) the same (site, title) key held by a DIFFERENT row: the pre-merge conflict protection still fires
     victim = staged_files[0]
     k = (victim["site"], victim["title"])
     other = dict(victim, name="a different row holds this key")
@@ -181,8 +176,6 @@ def test_shared_table_and_staged_rows():
         "Q62": ("san-francisco-q62", "San Francisco"),
         "Q23197": ("nashville-q23197", "Nashville"),
     }
-    # batches 1 and 2 of the new cities: the hand-verified SITES table (slug rule, P625 points, aerial
-    # ground)
     assert {qid: s["id"] for qid, s in src_us_birdseye.SITES.items()} == {
         "Q100": "boston-q100", "Q1345": "philadelphia-q1345", "Q5092": "baltimore-q5092",
         "Q1342": "pittsburgh-q1342", "Q43196": "cincinnati-q43196",
@@ -191,8 +184,7 @@ def test_shared_table_and_staged_rows():
         "Q34404": "new-orleans-q34404"}
     for s in src_us_birdseye.SITES.values():
         assert s["region"] == "United States" and s["kind"] == "town" and s["named"]
-        assert s["note"]  # the staged view's apparent angle, for 236c/the matcher's fit order
-    # _shared_site cross-checks 236a's staged file (read-only) and fails loud on drift:
+        assert s["note"]
     for qid, (sid, named) in src_us_birdseye.SHARED_SITES.items():
         s = src_us_birdseye._shared_site(qid)
         assert s["id"] == sid and s["named"] == named and s["qid"] == qid
@@ -205,7 +197,7 @@ def test_shared_table_and_staged_rows():
         "pittsburgh-q1342": "Q1342", "cincinnati-q43196": "Q43196",
         "louisville-q43668": "Q43668", "st-louis-q38022": "Q38022", "chicago-q1297": "Q1297",
         "detroit-q12439": "Q12439", "milwaukee-q37836": "Q37836", "kansas-city-q41819": "Q41819",
-        "new-orleans-q34404": "Q34404"}  # the four owner cities' sites come from 236a's file, not this task's
+        "new-orleans-q34404": "Q34404"}
     assert all(s["region"] == "United States" and s["kind"] == "town" and s["aerial_ok"] is True for s in extras)
 
     files = src_us_birdseye._load(src_us_birdseye.FILES_BIRDS)
@@ -238,8 +230,6 @@ def test_shared_table_and_staged_rows():
              "File:Milwaukee, Wis. LOC 76693067.jpg": 1872,
              "File:Bird's eye view of Kansas City, Missouri. Jan'y. 1869. LOC 73693480.jpg": 1869,
              "File:Bird's eye view of New Orleans (NYPL Hades-118746-54871).tif": 1851}
-    # the 236a site points (verified there) and the new-cities' P625s (verified here): the stored
-    # evidence point must be the site's own point
     points = {"new-york-q60": (-74.006111, 40.712778), "washington-q61": (-77.036667, 38.895),
               "san-francisco-q62": (-122.40289, 37.79213), "nashville-q23197": (-86.78152, 36.16529),
               "boston-q100": (-71.057778, 42.360278), "philadelphia-q1345": (-75.163611, 39.952778),
@@ -264,14 +254,12 @@ def test_shared_table_and_staged_rows():
         assert (r["evidence"]["place_lon"], r["evidence"]["place_lat"]) == points[r["site"]]
         assert r["evidence"]["dist_m"] == 0.0
     by_title = {r["title"]: r for r in files}
-    # the known-drawing-date swap (the Zwolle precedent): the page value kept as date_commons
     cent = by_title["File:Tennessee Centennial Exposition, Nashville, Tennessee, 1897. LOC 77696328.jpg"]
     assert cent["date"] == "1897" and cent["date_commons"] == "1896"
-    # the 1854 Bill sheet: the file page is undated (the drawing's year comes from the title)
     bill = by_title["File:San Francisco. 1854 (published for the History of the world) - DPLA - Original.jpg"]
     assert bill["date"] == "" and bill["year"] == 1854
     for r in files:
-        assert r["license"] == "Public domain"  # the collection is public domain, per-file verified
+        assert r["license"] == "Public domain"
 
 
 def test_evidence_offline_and_negative_control(tmp_path):
@@ -289,7 +277,7 @@ def test_evidence_offline_and_negative_control(tmp_path):
     bachmann = next(r for r in src_us_birdseye._load(src_us_birdseye.FILES_BIRDS)
                     if r["title"].startswith("File:New York - drawn by J. Bachmann"))
     bad = dict(bachmann)
-    bad["evidence"] = dict(bachmann["evidence"], place_lon=12.33, place_lat=45.44, dist_m=0.0)  # Venice
+    bad["evidence"] = dict(bachmann["evidence"], place_lon=12.33, place_lat=45.44, dist_m=0.0)
     f = tmp_path / "bad_new_york.jsonl"
     f.write_text(json.dumps(bad, ensure_ascii=False) + "\n", encoding="utf-8")
     code, text = evidence.check(str(f), src_us_birdseye.NO_BOOKS, catalog=src_us_birdseye.EXTRAS_BIRDS)
@@ -297,7 +285,7 @@ def test_evidence_offline_and_negative_control(tmp_path):
     line = next(l for l in text.splitlines() if l.startswith("FAIL"))
     assert "new-york-q60" in line and "does not reproduce (6680986 m)" in line, line
     assert "evidence: 1 rows, 0 pass, 1 fail, 0 no-tie" in text, text
-    assert bachmann["evidence"]["place_lon"] == -74.006111  # the staged row is untouched by the control
+    assert bachmann["evidence"]["place_lon"] == -74.006111
 
 
 def test_golden_sample_matches_staged_rows():

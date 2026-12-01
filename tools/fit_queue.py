@@ -55,8 +55,6 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-# Self-inserted on purpose: runpy.run_path (the test's guard) does not put this script's
-# directory on sys.path, so the imports below would fail without the inserts.
 sys.path.insert(0, str(ROOT / "tools"))
 sys.path.insert(0, str(ROOT / "fit"))
 
@@ -64,7 +62,6 @@ import right_place  # noqa: E402
 import review  # noqa: E402
 import propose as _propose  # noqa: E402  (fit/ has no __init__.py: the site_done.py convention)
 
-# The row's named fields, in web/data/plans.json column order (the page's openPlan reads them).
 ROW_FIELDS = ("id", "book", "ia", "file", "title", "label", "size", "map_box",
               "sites", "cite", "url", "view", "ref")
 
@@ -371,7 +368,7 @@ def build(root):
         if sid not in cands or sid in no_lidar:
             continue
         e = _entry(sid, name, cands[sid])
-        p = _entry_propose(root, sid, e["best"]["plan"])  # the key lands after "candidates" (the page's order)
+        p = _entry_propose(root, sid, e["best"]["plan"])
         if p is not None:
             e["propose"] = p
         entries.append(e)

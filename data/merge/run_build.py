@@ -43,7 +43,7 @@ def marks_of(sid):
 def run(sid, force=False):
     log(f"=== {sid} start {ts()} ===")
     cmd = [VENV, "pipeline/build_catalog.py", "--ids", sid]
-    if force:  # only affects build_catalog's already-built skip guard
+    if force:
         cmd.append("--force")
     r = subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True)
     for line in (r.stdout or "").strip().splitlines():

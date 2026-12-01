@@ -63,7 +63,6 @@ def test_check_staged_files_join_and_pass(capsys):
     files = num._load(num.FILES)
     assert len(files) == 1
     r = files[0]
-    # the image-path convention (commons.local): <sha1(title)[:16]>.jpg in the site's data/raw/commons dir
     assert os.path.basename(num._image_path()) == \
         hashlib.sha1(r["title"].encode()).hexdigest()[:16] + ".jpg" == "0fa271e2444f7bfc.jpg"
     cls = num._load(num.CLASSIFIED)
@@ -87,8 +86,6 @@ def test_check_staged_three_states(tmp_path, monkeypatch, capsys):
         p.write_text(text, encoding="utf-8")
         return str(p)
 
-    # the canonical files with this module's staged row removed: the pre-merge state of ITS key, on any
-    # checkout (the other sources' merged rows are untouched, the guard does not care about them)
     files_pre = [json.dumps(r, ensure_ascii=False) for r in num._load(num.FILES_CANONICAL)
                  if (r.get("site"), r.get("title")) != skey]
     staged_line = json.dumps(staged[0], ensure_ascii=False)
@@ -96,7 +93,6 @@ def test_check_staged_three_states(tmp_path, monkeypatch, capsys):
     def point(files_rows):
         monkeypatch.setattr(num, "FILES_CANONICAL", write("files.jsonl", "\n".join(files_rows) + "\n"))
 
-    # (a) pre-merge: the staged row is not in the canonical files yet
     point(files_pre)
     code = num.check_staged()
     out = capsys.readouterr().out
@@ -104,7 +100,6 @@ def test_check_staged_three_states(tmp_path, monkeypatch, capsys):
     assert "join:" not in out, out
     assert "evidence: 1 rows, 1 pass, 0 fail, 0 no-tie" in out, out
 
-    # (b) the 211 merge ran: the staged row is in the canonical files with identical content
     point(files_pre + [staged_line])
     code = num.check_staged()
     out = capsys.readouterr().out
@@ -112,8 +107,7 @@ def test_check_staged_three_states(tmp_path, monkeypatch, capsys):
     assert "join:" not in out, out
     assert "evidence: 1 rows, 1 pass, 0 fail, 0 no-tie" in out, out
 
-    # (c) the same (site, title) key held by a DIFFERENT row: the pre-merge conflict protection still fires
-    altered = dict(staged[0], year=staged[0]["year"] + 1)  # same key, different content
+    altered = dict(staged[0], year=staged[0]["year"] + 1)
     point(files_pre + [json.dumps(altered, ensure_ascii=False)])
     code = num.check_staged()
     out = capsys.readouterr().out
@@ -153,9 +147,9 @@ def test_evidence_offline_and_negative_control(tmp_path):
 
     bad = dict(row)
     ev = dict(bad["evidence"])
-    ev["place_lon"], ev["place_lat"] = 3.9525, 50.4547  # Mons: the name-search trap
+    ev["place_lon"], ev["place_lat"] = 3.9525, 50.4547
     d = evidence.hav_m(ev["site_lon"], ev["site_lat"], ev["place_lon"], ev["place_lat"])
-    ev["dist_m"] = round(d, 1)  # the stored distance reproduces: the failure is the distance itself
+    ev["dist_m"] = round(d, 1)
     bad["evidence"] = ev
     f = tmp_path / "bad_row.jsonl"
     f.write_text(json.dumps(bad, ensure_ascii=False) + "\n", encoding="utf-8")
@@ -164,7 +158,7 @@ def test_evidence_offline_and_negative_control(tmp_path):
     line = next(l for l in text.splitlines() if l.startswith("FAIL"))
     assert f"named place is {d / 1000:.0f} km from the site (the trap), not a tie" in line, line
     assert "evidence: 1 rows, 0 pass, 1 fail, 0 no-tie" in text, text
-    assert num._load(num.FILES)[0]["evidence"] == row["evidence"]  # the staged row is untouched
+    assert num._load(num.FILES)[0]["evidence"] == row["evidence"]
 
 
 def test_golden_sample_matches_staged_rows():
@@ -176,7 +170,7 @@ def test_golden_sample_matches_staged_rows():
     assert golden["count"] == {"files": 1, "classified": 1}
     assert golden["files"] == num._norm(num._load(num.FILES))
     assert golden["classified"] == num._norm(num._load(num.CLASSIFIED))
-    ev = golden["files"][0]["evidence"]  # the evidence specifics, pinned
+    ev = golden["files"][0]["evidence"]
     assert ev["kind"] == "caption_coords" and ev["named_place"] == "Numancia"
     assert ev["place_qid"] == "Q623407" and ev["place_label"] == "Numantia"
     assert (ev["dist_m"], ev["checked"]) == (26.1, "0000-00-00")

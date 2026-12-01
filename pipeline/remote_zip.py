@@ -25,7 +25,7 @@ class HttpFile(io.RawIOBase):
         self.url, self.pos, self.block, self.cache = url, 0, block, {}
         req = urllib.request.Request(url, method="HEAD", headers=aw.UA)
         with urllib.request.urlopen(req, timeout=60) as r:
-            self.url = r.geturl()  # follow Zenodo's redirect once
+            self.url = r.geturl()
             self.size = int(r.headers["Content-Length"])
 
     def readable(self):
@@ -56,7 +56,7 @@ class HttpFile(io.RawIOBase):
         if n < 0:
             n = self.size - self.pos
         n = max(0, min(n, self.size - self.pos))
-        if n > 4 * self.block:  # big reads (member data) go straight through
+        if n > 4 * self.block:
             data = self._range(self.pos, self.pos + n)
         else:
             out = bytearray()

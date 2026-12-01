@@ -59,31 +59,22 @@ import urllib.request
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
-# The source (docs/lead_numancia.md §1): every value below was verified live 2026-10-12 and is asserted
-# by --sweep (drift fails loud).
-ITEM = "memoriasdelareal009real"  # IA item: RAH Memorias tomo IX (1879), BPL 2012 scan
+ITEM = "memoriasdelareal009real"
 META_URL = f"https://archive.org/metadata/{ITEM}"
 PDF_URL = f"https://archive.org/download/{ITEM}/{ITEM}.pdf"
 PDF_SIZE = "37664978"
 DJVU_URL = f"https://archive.org/download/{ITEM}/{ITEM}_djvu.txt"
 DJVU_SIZE = "1979917"
 ITEM_PAGE = f"https://archive.org/details/{ITEM}"
-LEAF = 507           # LÁMINA IV (eye-confirmed 2026-10-12, lead doc §2; the djvu page order is not the PDF's)
-LEAF_COUNT = 766     # the scan's leaf count (page_numbers.pages, 1:1 with the PDF pages)
-# The one printed line that identifies the plan: the ÍNDICE DE LAS LÁMINAS (leaf 497) names it "en el
-# sitio de Numancia en 1853" (the plate caption says 1855 - the discrepancy is inside the volume). The
-# djvu OCR doubles spaces and mangles the LÁMINA numbering (LAMINA IV prints twice as "LAMINA 3."), so
-# the sweep asserts this whitespace-collapsed line and never a plate number.
+LEAF = 507
+LEAF_COUNT = 766
 DJVU_LINE = "Plano de las excavaciones hechas en el sitio de Numancia en 1853"
 
-SITE = "numancia"  # the existing catalog site (data/catalog/extras.jsonl; already built - no new row)
-QID = "Q623407"    # Numantia: the item the site row implicitly is (labels en "Numantia" / es "Numancia")
+SITE = "numancia"
+QID = "Q623407"
 TITLE = ("Plano de las excavaciones hechas en el sitio de Numancia "
          "(Lám. IV, fig. 5, Saavedra 1879; excavations of 1853/1855)")
-W, H = 6713, 2709  # the 300 ppi render of leaf 507 (the image bytes re-derive byte-identically)
-# The evidence specifics (lead doc §3): Q623407's P625 and the site row's point (catalog extras.jsonl).
-# "printed 1879" (not "Published 1879") keeps commons.PUBLISHED from firing on the desc, so year_of
-# takes the row's own date field; title/desc carry both name forms (Numancia/Numantia) for the check.
+W, H = 6713, 2709
 DESC = ("Lám. IV (leaf 507) of Eduardo Saavedra, 'Descripción de la vía romana de Úxama á Augustóbriga', "
         "RAH Memorias de la Real Academia de la Historia tomo IX, printed 1879, Madrid; rendered locally "
         "from the Internet Archive volume scan (item memoriasdelareal009real, 300 ppi) - the item has no "
@@ -97,17 +88,17 @@ DESC = ("Lám. IV (leaf 507) of Eduardo Saavedra, 'Descripción de la vía roman
         "d. c. 1902; the IA item carries no license field.")
 ARTIST = "Eduardo Saavedra (lith. J. Domm., Madrid)"
 LICENSE = "public domain (1879, author d. c. 1902; the IA item carries no license field)"
-PLACE_LON, PLACE_LAT = -2.444447, 41.809392  # Q623407's P625
-SITE_LON, SITE_LAT = -2.4443, 41.8096        # the catalog row's point (re-verified by --check)
+PLACE_LON, PLACE_LAT = -2.444447, 41.809392
+SITE_LON, SITE_LAT = -2.4443, 41.8096
 
 FILES = os.path.join(ROOT, "data", "commons", "files_numancia.jsonl")
 CLASSIFIED = os.path.join(ROOT, "data", "commons", "classified_numancia.jsonl")
 FILES_CANONICAL = os.path.join(ROOT, "data", "commons", "files.jsonl")
 EXTRAS_CANONICAL = os.path.join(ROOT, "data", "catalog", "extras.jsonl")
 SITES_WEB = os.path.join(ROOT, "web", "data", "sites.json")
-NO_BOOKS = os.path.join(ROOT, "data", "books", ".no-books")  # never exists: check() skips an absent books file
-UA = {"User-Agent": "ancient-works research agent (task 210)"}  # IA /download/ needs a UA (bare: 0 bytes)
-PDFTOPPM = "/usr/bin/pdftoppm"  # poppler-utils, present on this machine (PITFALLS)
+NO_BOOKS = os.path.join(ROOT, "data", "books", ".no-books")
+UA = {"User-Agent": "ancient-works research agent (task 210)"}
+PDFTOPPM = "/usr/bin/pdftoppm"
 
 
 def now():
@@ -162,8 +153,6 @@ def _ia_get(url, tries=3, timeout=600, range_end=None):
     raise SystemExit(f"IA GET of {url} failed after {tries} tries: {last!r}")
 
 
-# ---------------------------------------------------------------- the working phase (network)
-
 def render():
     """The plate image, re-derived (the only one this row can have - the item has no fetchable per-leaf
     image): download the IA PDF, render leaf 507 at 300 ppi quality 85 (the session-3 recipe; the output
@@ -179,7 +168,6 @@ def render():
     open(pdf, "wb").write(data)
     out = _image_path()
     os.makedirs(os.path.dirname(out), exist_ok=True)
-    # -singlefile: one <prefix>.jpg with no page-number suffix (the only page rendered)
     subprocess.run([PDFTOPPM, "-jpeg", "-r", "300", "-jpegopt", "quality=85",
                     "-f", str(LEAF), "-l", str(LEAF), "-singlefile", pdf, out + ".part"], check=True)
     im = Image.open(out + ".part")
@@ -198,8 +186,6 @@ def sweep():
     (its absence only reminds to run --render)."""
     from PIL import Image
     fails = []
-    # (a) the item's metadata: the leaf count, the two files at their recorded sizes, the license state,
-    # not borrow-only
     _, body = _ia_get(META_URL)
     d = json.loads(body)
     md = d.get("metadata") or {}
@@ -219,8 +205,6 @@ def sweep():
         fails.append("the item is now borrow-only (was not in 2026-10-12)")
     print(f"  license field: {md.get('license')!r} / licenseurl {md.get('licenseurl')!r} "
           f"(None = none on the item; the 1879 work is PDM, lead doc §1)")
-    # (b) the djvu text carries the printed index line of the plan (whitespace-collapsed: the OCR doubles
-    # spaces; the plate numbers are mangled, so only this line is asserted)
     _, body = _ia_get(DJVU_URL)
     text = re.sub(r"\s+", " ", body.decode("utf-8", "replace"))
     if DJVU_LINE not in text:
@@ -228,13 +212,11 @@ def sweep():
                      "(re-identify the plate - it may have moved)")
     else:
         print(f"  djvu text: the plate's index line is present")
-    # (c) the PDF is downloadable (a Range GET with the %PDF magic; the /download/ backend is flaky)
     status, head = _ia_get(PDF_URL, range_end=65535)
     if status not in (200, 206) or head[:4] != b"%PDF":
         fails.append(f"the PDF range GET came back {status} without the %PDF magic")
     else:
         print(f"  PDF: range GET {status} (206 = ranged OK) with the %PDF magic")
-    # (d) the local render, when present: a valid non-blank 6713x2709 JPEG
     p = _image_path()
     if os.path.exists(p):
         try:
@@ -257,14 +239,12 @@ def sweep():
     return 0
 
 
-# ---------------------------------------------------------------- staging (this task's files only)
-
 def _row(checked):
     """The one staged file row, exactly as pinned (the hand-over of 2026-10-12): every field audited -
     year 1879 passes commons.keep()'s 1925 cut, the NO regex is clean on title and desc, the date field
     (not the desc's prose) carries the year, no thumb (nothing fetchable could repopulate the image).
     The evidence field is filled LAST, with the distance computed, never guessed."""
-    import evidence  # lazy: commons -> aw needs numpy (absent from the system python3)
+    import evidence
     row = {"site": SITE, "qid": QID, "title": TITLE, "year": 1879, "wd_plan": False, "cat": None,
            "name": "Numancia, excavation plan, Saavedra 1879 (excavations of 1853/1855)",
            "by": "fit/src_numancia.py", "url": ITEM_PAGE, "w": W, "h": H, "mime": "image/jpeg",
@@ -355,7 +335,7 @@ def check_staged():
     canonical = {}
     for r in _load(FILES_CANONICAL):
         k = (r.get("site"), r.get("title"))
-        if k not in canonical:  # first row wins, as in the 211 merge
+        if k not in canonical:
             canonical[k] = _canon_norm(r)
     seen = set()
     for r in files:
@@ -365,8 +345,6 @@ def check_staged():
         if k in canonical and canonical[k] != _canon_norm(r):
             problems.append(f"staged title already in the canonical files.jsonl: {k}")
         seen.add(k)
-    # the image-path convention (commons.local): <sha1(title)[:16]>.jpg in the site's data/raw/commons
-    # dir. The file is worktree-local (gitignored): never fail on its absence, validate it when present.
     p = _image_path()
     r = files[0] if files else {}
     h = hashlib.sha1((r.get("title") or "").encode()).hexdigest()[:16]

@@ -28,11 +28,10 @@ EXTRAS = os.path.join(ROOT, "data", "catalog", "extras.jsonl")
 SITES = os.path.join(ROOT, "data", "sites")
 WEB = os.path.join(ROOT, "web", "data")
 
-# site box (ground metres) by kind of work; a box is square
 BOX = [("hillfort", 1600), ("enclosure", 1600), ("fort", 1600), ("camp", 1600), ("oppidum", 2400), ("henge", 1000),
        ("group", 1600), ("complex", 2000), ("dyke", 2000), ("linear", 2000), ("field", 1600), ("motte", 800),
        ("platform", 1000), ("effigy", 1200), ("mound", 800), ("barrow", 800), ("tumul", 800),
-       ("castle", 800), ("town", 2000), ("garden", 1600)]  # walled towns as Van Deventer drew them; Kip's houses with their avenues
+       ("castle", 800), ("town", 2000), ("garden", 1600)]
 
 
 def box_m(entry):
@@ -58,7 +57,6 @@ def wiki_summary(entry):
         m = re.match(r"https?://(\w+)\.wikipedia\.org/wiki/(.+)", url)
         if not m:
             continue
-        # quote what is not already %-escaped: a raw é in the title made urllib fail ("'ascii' codec can't encode", Kervédan)
         api = f"https://{m.group(1)}.wikipedia.org/api/rest_v1/page/summary/{urllib.parse.quote(m.group(2), safe='%/:()_,')}"
         try:
             with urllib.request.urlopen(urllib.request.Request(api, headers=aw.UA), timeout=30) as r:
@@ -71,8 +69,6 @@ def wiki_summary(entry):
     return None, None
 
 
-# one key per line: a new region from a later source task is an additive one-line edit (merge-safe);
-# 214's audit test (tests/test_region.py) fails on a staged region missing here (it would silently display as "US")
 REGION_NAME = {
     "us": None,
     "england": "England",
@@ -96,11 +92,11 @@ REGION_NAME = {
 
 def place_of(entry):
     a = entry.get("admin") or {}
-    if isinstance(a, dict):  # catalog.py: {parish, county, district, state, departement, province, ...}
+    if isinstance(a, dict):
         parts = [a.get(k) for k in ("parish", "municipality", "commune", "county", "departement", "province", "state")]
     else:
         parts = [a]
-    parts = [p for p in parts if p] or [entry.get("place")]  # extras rows carry their own place ("Watford", "Greenup County, Kentucky")
+    parts = [p for p in parts if p] or [entry.get("place")]
     parts = [p for p in parts if p]
     seen = []
     for p in parts:
@@ -115,7 +111,6 @@ def place_of(entry):
 def make_site(entry):
     sid = re.sub(r"[^a-z0-9_-]+", "-", str(entry["id"]).lower()).strip("-")
     m = entry.get("box_m") or box_m(entry)
-    # hand-set box when the record's point or the kind's default box misses the works (specs/site_boxes.json)
     box = json.load(open(os.path.join(ROOT, "specs", "site_boxes.json"))).get(sid, {})
     m = box.get("m", m)
     text, url = wiki_summary(entry)
@@ -160,7 +155,7 @@ def main():
                 scores[d["id"]] = d["clef_p"]
         rows = [r for r in rows if scores.get(r["id"], 0) >= a.min_p]
     alias = json.load(open(os.path.join(ROOT, "specs", "aliases.json")))
-    rows = [r for r in rows if r["id"] not in alias]  # same place as a hand-built site
+    rows = [r for r in rows if r["id"] not in alias]
     if a.top:
         rows = rows[:a.top]
     built = {s["id"] for s in json.load(open(os.path.join(WEB, "sites.json")))["sites"]}
@@ -173,12 +168,10 @@ def main():
         if sid in built and not a.force:
             continue
         if float(entry["lon"]).is_integer() and float(entry["lat"]).is_integer():
-            skipped.append((sid, "coordinate rounded to whole degrees: not a place"))  # Bibrax: 3.0, 49.0
+            skipped.append((sid, "coordinate rounded to whole degrees: not a place"))
             continue
         bbox = aw.site_bbox(site["lon"], site["lat"], site["width_m"], site["height_m"])
         src = dem_sources.source_for_bbox(bbox) or dem_sources.static_source_for_bbox(bbox)
-        # no LiDAR: still worth a site when an old map of the place may fit the aerial photograph (Ethan 2026-10-10), or
-        # when the record says so ("aerial_ok": a town or garden that comes with its own old plan)
         old_map = (entry.get("aerial_ok") or nls.covers(site["lon"], site["lat"])
                    or any(depict.covers(L, site["lon"], site["lat"]) and L["year"] <= newest for L in depict.LAYERS.values()))
         if src is None and not old_map:
@@ -191,9 +184,8 @@ def main():
             path = os.path.join(sdir, "site.json")
             json.dump(site, open(path, "w"), indent=1)
             ground = build_site.main(path, aerial_ok=old_map)
-            # no USGS topographic quads: they show roads and fields, not the works (Ethan 2026-10-10)
             maps = depict.build(site)
-            nls.build(path)  # no-op outside Britain and Ireland
+            nls.build(path)
             if ground == "aerial" and not entry.get("aerial_ok"):
                 dp = os.path.join(WEB, "sites", sid, "depictions.json")
                 if not (os.path.exists(dp) and json.load(open(dp))["depictions"]):

@@ -72,27 +72,17 @@ ROOT = Path(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 CHROME = os.environ.get("AW_CHROME", "/opt/google/chrome/chrome")
 NODE_MODULES = os.environ.get("AW_NODE_MODULES", "/home/agent/tools/shot/node_modules")
 
-# 813 (the 242 family, the pinned-snapshot regime): the ten docs/site_flow/307d_*.png are a
-# committed snapshot. An ordinary run (the driver's plain pytest command) never sets REFRESH
-# and never touches the ten; AW_OWNER_REFRESH=1 re-renders all ten from the A and B runs of
-# one invocation into docs/site_flow/ (811's one-time refresh, then a future re-pin). Named
-# here and in the test docstrings.
 SNAPSHOT_VIEWS = ("1-card", "2-placed", "3-gestured", "4-saved", "5-reload")
 REFRESH = bool(os.environ.get("AW_OWNER_REFRESH"))
 
-AT = "2026-10-12T00:00:00.000Z"  # the done-map timestamp 307bb's card runs seed with
+AT = "2026-10-12T00:00:00.000Z"
 
-# The page's own filter and default pick (web/index.html): surveys only at 150 years or older,
-# then the auto depiction is the first drawing or the LAST map.
 SURVEY_KINDS = frozenset({"map", "aerial", "topo"})
 DRAWING_KINDS = frozenset({"plan", "drawing", "view"})
-MIN_AGE_YEARS = 150  # pipeline/depict.py
+MIN_AGE_YEARS = 150
 
-# The page's marker tiers (web/index.html)
 TIERS = [(2.5, "t4"), (1.6, "t3"), (1.2, "t2"), (0.01, "t1")]
 
-# The subprocess guard: every socket dies loudly, then the server runs exactly as
-# `server/serve.py --port 0` would (copied from tests/test_fit_queue.py: 235 owns that file).
 GUARD = r"""
 import runpy
 import socket
@@ -204,7 +194,6 @@ def _picker():
     for i, e in enumerate(q["entries"]):
         if not e.get("propose") or i + 1 >= len(q["entries"]):
             continue
-        # [] = line-eligible with NO uncovered rows: the no-batch path is the only path
         if _line_eligible(e, items.get(e["site"])) != []:
             continue
         auto = _auto_dep(e["site"])
@@ -572,7 +561,7 @@ def owner_served(tmp_path_factory):
     for d in ("server", "tools", "fit", "pipeline"):
         shutil.copytree(str(ROOT / d), str(tree / d))
 
-    def ignore(d, names):  # data/raw (book scans) and the gitignored elevation grids
+    def ignore(d, names):
         return [n for n in names if os.path.join(d, n) == str(ROOT / "data" / "raw")
                 or n.endswith((".npy", ".npz"))]
 
@@ -622,9 +611,6 @@ def _write_surface(picks):
     paths = list((ROOT / "data" / "db" / "platefits").glob("*.json")) + list((ROOT / "data" / "review").glob("*.json"))
     paths += [ROOT / "web" / "data" / "sites.json", ROOT / "web" / "data" / "review.json",
               ROOT / "web" / "data" / "fit_queue.json"]
-    # 813: the ten committed docs/site_flow/307d_*.png - the pinned snapshot an unflagged run
-    # must leave byte-identical (explicit list, not a glob: the directory holds other files
-    # the run never touches)
     paths += [ROOT / "docs" / "site_flow" / f"307d_{tag}_{n}.png" for tag in "AB" for n in SNAPSHOT_VIEWS]
     for tag in "AB":
         sd = ROOT / "web" / "data" / "sites" / picks[tag]["site"]
@@ -652,27 +638,24 @@ def _run_one(fx, tag, tmp_path_factory):
                           cwd=str(ROOT), env=dict(os.environ, NODE_PATH=NODE_MODULES),
                           capture_output=True, encoding="utf-8", errors="replace", timeout=600)
     (outdir / "owner_probe.log").write_text(proc.stdout + "\n=== stderr ===\n" + proc.stderr,
-                                            encoding="utf-8")  # survives the failure: the [eval] dump and RESULT line
+                                            encoding="utf-8")
     assert proc.returncode == 0 and "RESULT PASS" in proc.stdout, \
         (proc.returncode, proc.stdout[-4000:], proc.stderr[-2000:], out[-30:])
     data = next(json.loads(ln[len("[eval]"):]) for ln in proc.stdout.splitlines() if ln.startswith("[eval]"))
-    # the line runs in the server's worker thread, after the page already saw the overlay: wait
-    # for its finished report before slicing runlog, so runlog holds the run's complete output
     deadline = time.time() + 30
     while time.time() < deadline and not any(ln.strip() == f"one-site line for {site}: finished (exit 0)"
                                              for ln in out):
         time.sleep(0.2)
     runlog = out[n0:]
-    (outdir / "server_runlog.log").write_text("\n".join(runlog) + "\n", encoding="utf-8")  # survives a failure: check 7's exact-match asserts
+    (outdir / "server_runlog.log").write_text("\n".join(runlog) + "\n", encoding="utf-8")
 
-    # 1. the saved doc (read from the tree's store): by hand, exactly the placed pairs
     doc = data["doc"]
     assert doc is not None, "the doc was not written to the tree's store"
     assert doc["by"] == "hand", doc.get("by")
     assert doc["site"] == site and doc["plan"] == plan
     assert doc["ia"] == row["ia"] and doc["file"] == row["file"]
     assert doc["model"] == "similarity" and doc["src"] == "book" and doc["url"] is None and doc["ref"] is None
-    for k in ("label", "title", "book", "cite"):  # saveFit copies them verbatim from the row
+    for k in ("label", "title", "book", "cite"):
         assert doc[k] == row[k], (doc.get(k), row.get(k))
     assert doc["size"] == row["size"]
     mb, W, H = row.get("map_box"), row["size"][0], row["size"][1]
@@ -681,7 +664,6 @@ def _run_one(fx, tag, tmp_path_factory):
     assert doc["crop"] == want_crop, (doc["crop"], want_crop)
     assert re.match(r"^2026-\d\d-\d\dT\d\d:\d\d:\d\d", doc["at"]), doc["at"]
 
-    # 2. the doc's own fit puts the drawing's corners where the owner saw them at Save (3 screen px)
     f = _simfit([{"u": q[0], "v": q[1], "lon": q[2], "lat": q[3]} for q in doc["pairs"]])
     assert max(f["resid"]) < 2, max(f["resid"])
     lat0 = data["placedLL"][0][1]
@@ -693,8 +675,6 @@ def _run_one(fx, tag, tmp_path_factory):
         err = math.hypot((lon - ll[0]) * kx, (lat - ll[1]) * 111319.49)
         assert err <= 3 * data["mpp"] + 0.5, (err, data["mpp"])
 
-    # 3. the overlay (the tree's depictions.json): the same similarity, as webp, with the
-    #    hand-placed source line
     deps = json.loads((sd / "depictions.json").read_text())["depictions"]
     ov = next(d for d in deps if (d.get("fit") or {}).get("doc") == doc_id)
     assert ov["kind"] == "plan"
@@ -711,21 +691,15 @@ def _run_one(fx, tag, tmp_path_factory):
                                        (doc.get("book") or "") + " " + str(doc.get("label") or "")
                                        ).group(1))
     sys.path.insert(0, str(ROOT / "pipeline"))
-    import plan_fit  # the checkout's own source-line writer: the same string the build writes
+    import plan_fit
     m = math.ceil(max(f["resid"]))
     assert ov["source"] == plan_fit.source_line(doc, len(doc["pairs"]), m, "hand"), ov["source"]
 
-    # 4. the site's marker fields in the tree's sites.json: exactly what build_site's own marks()
-    #    recomputes from the tree's depictions (the line called set_drawings -> marks on this very
-    #    tree). The real functions, not a port: the old port assumed the counted set and it was the
-    #    source of the only remaining failure (session 249). Every assert below carries the full diag
-    #    (the entry, the recomputation, every depiction it saw, the page's marker classes), so a
-    #    failure names its own cause instead of dying with a bare AssertionError.
     entry = next(x for x in json.loads((tree / "web" / "data" / "sites.json").read_text())["sites"]
                  if x["id"] == site)
     before = p["sitesBefore"]
     sys.path.insert(0, str(ROOT / "pipeline"))
-    import build_site  # the line's own writer of these fields (pipeline/ imports numpy: .venv)
+    import build_site
     exp_ovs = build_site.overlays(site, entry.get("plate"), str(tree))
     exp = {
         "drawings": build_site.drawings(site, entry.get("plate"), str(tree)),
@@ -746,29 +720,17 @@ def _run_one(fx, tag, tmp_path_factory):
     assert entry["overlays"] == exp["overlays"], diag
     assert entry["oldest"] == exp["oldest"], diag
     t = _tier_of(entry["score"])
-    # the page sets 'marker <tier>' on the marker element, but MapLibre's own constructor adds
-    # maplibregl-marker / maplibregl-marker-anchor-* to elements it owns, so class membership, never full equality
     assert "marker" in (data["effects"]["markerClass"] or "").split() and t in (data["effects"]["markerClass"] or "").split(), diag
     assert "marker" in (data["reload"]["markerClass"] or "").split() and t in (data["reload"]["markerClass"] or "").split(), diag
 
-    # 5. the review item (the tree): resolved by the saved doc
     it = json.loads((tree / "data" / "review" / p["itemFile"]).read_text())
     assert it["resolved"] == {"doc": doc_id, "at": doc["at"]}, it.get("resolved")
 
-    # 6. the tree's review.json: this site left the open list (B's run leaves A's behind)
     open_sites = {x["site"] for x in json.loads((tree / "web" / "data" / "review.json").read_text())["items"]}
     gone = {p["site"]} if tag == "A" else {p["site"], fx["picks"]["A"]["site"]}
     want = set(fx["picks"]["reviewBefore"]) - gone
     assert open_sites == want, (sorted(open_sites ^ want))
 
-    # 7. the server log: the line's report and the line's own prints, exactly. The no-batch line
-    #    prints on every run: every candidate is the saved doc or an item candidate, so the
-    #    matcher (unreachable - sockets dead) is never called and the batch never runs.
-    #    _summary's per-picture lines are two-space indented (not 'fit  ' lines) and may say
-    #    'sent to the review queue' for the unfitted candidates - that is the line's own record.
-    #    The finished reports are filtered by their own shape, never by the phrase: the line's own
-    #    header (site_done: 'site <sid>: the one-site line (fit -> sync -> entry -> review)') also
-    #    contains the phrase and would join an in-substring filter.
     line_lines = [ln for ln in runlog if ln.startswith("  one-site line for ")]
     assert line_lines == [f"  one-site line for {site}: finished (exit 0)"], line_lines
     rows = _rows_naming(tree, site)
@@ -784,33 +746,23 @@ def _run_one(fx, tag, tmp_path_factory):
     assert not any(ln.startswith("sync ") and ("refused" in ln or "FAILED" in ln
                   or "sent to the review queue" in ln) for ln in runlog), runlog
 
-    # 8. the reload, as the page showed it, cross-checked against the tree
     assert data["reload"]["selectedDep"] == ov["file"]
     assert data["reload"]["aerial"] is True and data["reload"]["ink"] is True
     assert data["reload"]["depVis"] == "visible" and data["reload"]["depSrc"] == f"data/sites/{site}/{ov['ink']}"
     assert data["effects"]["drawings"] == entry["drawings"] and data["effects"]["score"] == entry["score"]
 
-    # the checkout (the shared store) is byte-identical around the run - the ten committed
-    # docs/site_flow/307d_*.png included (they are in _write_surface): an unflagged run
-    # never touches them
     assert _write_surface(fx["picks"]) == surface, "the run wrote into the checkout's shared store"
 
-    # 812: the in-run double shot proves the view was settled when the primary shot landed -
-    # a mid-transition regression fails here instead of dirtying the docs PNGs
     for name in SNAPSHOT_VIEWS:
         frac = _shot_diff(outdir / f"{name}.png", outdir / f"{name}b.png")
         assert frac < 0.005, (f"{tag} {name}: not settled at shot time "
                               f"({frac:.2%} of pixels differ between the in-run shots)")
 
-    # 813: the docs' ten PNGs are the pinned snapshot - an unflagged run leaves them
-    # byte-identical (the write-surface assert above); AW_OWNER_REFRESH=1 re-renders them
-    # from this run (A and B together, all ten) into docs/site_flow/
     if REFRESH:
         docs = ROOT / "docs" / "site_flow"
         for name in SNAPSHOT_VIEWS:
             shutil.copy2(outdir / f"{name}.png", docs / f"307d_{tag}_{name}.png")
     if tag == "A":
-        # B's run must not rewrite A's already-resolved item file (write-once): record the bytes
         fx["picks"]["A"]["itemBytes"] = _h(tree / "data" / "review" / p["itemFile"])
     return data
 

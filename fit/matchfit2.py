@@ -22,8 +22,8 @@ from PIL import Image
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import matchfit as mf  # noqa: E402
 
-COARSE_WINDOWS = (1.0, 0.5)           # stage 1: whole ground, and the centred half (matchfit's best two)
-LOCATED_FACTORS = (1.3, 1.8, 2.5)     # stage 2: window side = factor x plan footprint (ground px)
+COARSE_WINDOWS = (1.0, 0.5)
+LOCATED_FACTORS = (1.3, 1.8, 2.5)
 MAX_SIDE = 1024
 
 
@@ -93,7 +93,6 @@ def candidates(root, site, row, url=None):
                 hits.append((c["inliers"], st))
         if not hits:
             continue
-        # stage 2 from the best coarse hit: plan centre and footprint in ground px
         hits.sort(key=lambda h: -h[0])
         s, t = hits[0][1]
         zc = s * complex(pw / 2, ph / 2) + t

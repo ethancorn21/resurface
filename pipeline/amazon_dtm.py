@@ -22,10 +22,7 @@ import numpy as np
 from scipy import ndimage
 
 PX = 2.0
-WINDOWS = [3, 5, 9, 15, 25]  # opening sizes in cells (6-50 m)
-# metres, and metres per metre of half-window. 2026-10-10 on strip 0414: 0.4 / 0.25 let understory through (9% of
-# the swath >1 m above a 30 m opening, canopy blobs ranking as ring ditches); 0.25 / 0.06 leaves 2%, with the
-# geoglyph's ditch unchanged and its bank shaved under 0.5 m.
+WINDOWS = [3, 5, 9, 15, 25]
 DH, SLOPE = 0.25, 0.06
 
 
@@ -33,7 +30,6 @@ def ground_cells(zmin):
     """Boolean mask of cells whose lowest return is ground (progressive morphological filter)."""
     big = np.nanmax(zmin) + 100
     z = np.where(np.isfinite(zmin), zmin, big)
-    # isolated low outliers (multipath, birds below ground): more than 2 m under the 2nd-lowest of the 8 neighbours
     fp = np.ones((3, 3), bool); fp[1, 1] = False
     second = ndimage.rank_filter(z, 1, footprint=fp)
     z = np.where(z < second - 2.0, big, z)
@@ -52,7 +48,7 @@ def build(path, out_dir):
     crs = f.header.parse_crs()
     x, y, z = np.asarray(f.x), np.asarray(f.y), np.asarray(f.z, np.float32)
     cl = np.asarray(f.classification)
-    keep = cl != 7  # LAS class 7 = low noise, if a strip has it
+    keep = cl != 7
     x, y, z = x[keep], y[keep], z[keep]
     cx, cy = float(x.mean()), float(y.mean())
     sub = np.stack([x[::50] - cx, y[::50] - cy])

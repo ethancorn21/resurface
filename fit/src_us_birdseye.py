@@ -47,20 +47,14 @@ sys.path.insert(0, os.path.join(ROOT, "pipeline"))
 
 SITES_JSONL = os.path.join(ROOT, "data", "catalog", "sites.jsonl")
 EXTRAS = os.path.join(ROOT, "data", "catalog", "extras.jsonl")
-EXTRAS_US_CITIES = os.path.join(ROOT, "data", "catalog", "extras_us_cities.jsonl")  # 236a's file: READ ONLY
+EXTRAS_US_CITIES = os.path.join(ROOT, "data", "catalog", "extras_us_cities.jsonl")
 EXTRAS_BIRDS = os.path.join(ROOT, "data", "catalog", "extras_us_birdseye.jsonl")
 FILES_BIRDS = os.path.join(ROOT, "data", "commons", "files_us_birdseye.jsonl")
 CLASSIFIED_BIRDS = os.path.join(ROOT, "data", "commons", "classified_us_birdseye.jsonl")
 FILES_CANONICAL = os.path.join(ROOT, "data", "commons", "files.jsonl")
 WEB_SITES = os.path.join(ROOT, "web", "data", "sites.json")
-NO_BOOKS = os.path.join(ROOT, "data", "books", ".no-books")  # never exists: check() skips an absent books file
+NO_BOOKS = os.path.join(ROOT, "data", "books", ".no-books")
 
-# The four owner-named cities 236a staged (data/catalog/extras_us_cities.jsonl, read-only here):
-# QID -> (236a's site id, the short name the file captions print). The staged file rows must carry
-# 236a's site id - never a second site for one QID (the catalog slug rule) - and this table is
-# cross-checked against 236a's rows in every run: a drift (236c rebuilt the site under another id,
-# 236a's row vanished) fails loud. The point and the full name come from 236a's row (verified there,
-# --verify re-checks the QID against Wikidata too).
 SHARED_SITES = {
     "Q60": ("new-york-q60", "New York"),
     "Q61": ("washington-q61", "Washington"),
@@ -68,20 +62,7 @@ SHARED_SITES = {
     "Q23197": ("nashville-q23197", "Nashville"),
 }
 
-# New cities this task stages (only cities 236a does not stage - check data/catalog/
-# extras_us_cities.jsonl on main before adding one): hand-verified site facts, the pipeline/sources.py
-# slug rule (id = slug + "-" + qid-lower, pipeline/catalog.py:slug), region "United States" (REGION_NAME
-# in pipeline/build_catalog.py carries the display name), kind "town" = 2000 m box, aerial_ok true
-# (aerial-photograph ground: no open LiDAR over a built-up city, bare-earth LiDAR erases the streets).
-# The note records the staged view's apparent angle so 236c/the matcher can order oblique views (the
-# task Notes). Batch 1 (verified live 2026-10-14, --verify re-checks; per-view STAGED/DROP verdicts in
-# docs/lead_us_birdseye.md): Boston, Philadelphia, Baltimore, Pittsburgh, Cincinnati. Batch 2 (checked
-# live 2026-10-14): Louisville, St. Louis, Chicago, Detroit, Milwaukee. Batch 3 (checked live
-# 2026-10-14): Kansas City, New Orleans. >= 25 cities total with the four shared above, the remaining
-# batches as they are added.
 SITES = {
-    # Q100: P625 (-71.057778, 42.360278) = downtown (the old town center / Faneuil Hall); P131 Suffolk
-    # County; enwiki "Boston"; no name-search trap (the first search hit with coordinates is the city).
     "Q100": dict(id="boston-q100", name="Boston", named="Boston",
                  lon=-71.057778, lat=42.360278,
                  place="Suffolk County, Massachusetts", region="United States", kind="town",
@@ -92,8 +73,6 @@ SITES = {
                       "grid dense and legible, a printed key of landmarks) spanning the whole city far "
                       "beyond the 2000 m town box, so its fit is likely to end a review item (the 236a "
                       "NY-1811 / DC-ring precedent)"),
-    # Q1345: P625 (-75.163611, 39.952778) = downtown (Center City); P131 Philadelphia County; enwiki
-    # "Philadelphia"; no name-search trap.
     "Q1345": dict(id="philadelphia-q1345", name="Philadelphia", named="Philadelphia",
                   lon=-75.163611, lat=39.952778,
                   place="Philadelphia County, Pennsylvania", region="United States", kind="town",
@@ -104,9 +83,6 @@ SITES = {
                        "view staged for the city, drawn from the Schuylkill side with the grid legible to "
                        "the northern suburbs, spanning well beyond the 2000 m town box, so its fit is "
                        "likely to end a review item (the 236a NY-1811 / DC-ring precedent)"),
-    # Q5092: P625 (-76.615, 39.286389) = downtown (the Inner Harbour / old town); P131 Maryland (the city
-    # is no county of its own - unlike Philadelphia, the place is written "Baltimore City, Maryland" from
-    # P373 + the state); enwiki "Baltimore"; no name-search trap.
     "Q5092": dict(id="baltimore-q5092", name="Baltimore", named="Baltimore",
                   lon=-76.615, lat=39.286389,
                   place="Baltimore City, Maryland", region="United States", kind="town",
@@ -117,12 +93,6 @@ SITES = {
                        "the south with the Inner Harbour in the foreground, spanning the whole city beyond "
                        "the 2000 m town box, so its fit is likely to end a review item (the 236a NY-1811 / "
                        "DC-ring precedent)"),
-    # Q1342: P625 (-80.0, 40.441667) = downtown (downtown at the confluence); P131 Allegheny County;
-    # enwiki "Pittsburgh". NAME-SEARCH TRAP (the Barnard-Castle class, the 236a Q60 note): the first
-    # "Pittsburgh" search hit WITH coordinates is Q235034 University of Pittsburgh (-79.953274,
-    # 40.444565, ~4.0 km east of the city point) - within the 50 km flag so --verify does not flag it,
-    # but a record --live caption route would store the university's point, not the city's. The staged
-    # rows hand-record the city's P625 instead (dist 0).
     "Q1342": dict(id="pittsburgh-q1342", name="Pittsburgh", named="Pittsburgh",
                   lon=-80.0, lat=40.441667,
                   place="Allegheny County, Pennsylvania", region="United States", kind="town",
@@ -134,8 +104,6 @@ SITES = {
                        "spanning the whole city beyond the 2000 m town box, so its fit is likely to end a "
                        "review item (the 236a NY-1811 / DC-ring precedent); the name-search trap above "
                        "applies to this city"),
-    # Q43196: P625 (-84.5125, 39.1) = downtown (the Old City / riverfront); P131 Hamilton County; enwiki
-    # "Cincinnati"; no name-search trap.
     "Q43196": dict(id="cincinnati-q43196", name="Cincinnati", named="Cincinnati",
                    lon=-84.5125, lat=39.1,
                    place="Hamilton County, Ohio", region="United States", kind="town",
@@ -147,9 +115,6 @@ SITES = {
                         "beyond the 2000 m town box, so its fit is likely to end a review item (the 236a "
                         "NY-1811 / DC-ring precedent)"),
 
-    # ---- batch 2 (checked live 2026-10-14; per-view STAGED/DROP verdicts in docs/lead_us_birdseye.md) ----
-    # Q43668: P625 (-85.751389, 38.256111) = downtown (the riverfront / Old Louisville); P131 Jefferson
-    # County; enwiki "Louisville, Kentucky"; no name-search trap.
     "Q43668": dict(id="louisville-q43668", name="Louisville", named="Louisville",
                    lon=-85.751389, lat=38.256111,
                    place="Jefferson County, Kentucky", region="United States", kind="town",
@@ -161,9 +126,6 @@ SITES = {
                         "steep near-vertical whole-city view below, the Ohio in the foreground and the "
                         "grid dense and legible - spanning the whole city beyond the 2000 m town box, so "
                         "its fit is likely to end a review item (the 236a NY-1811 / DC-ring precedent)"),
-    # Q38022: P625 (-90.199444, 38.626389) = downtown (the Central Business District); P131 carries only
-    # Missouri (the city is an independent city, no county of its own - like Baltimore, the place is
-    # written "St. Louis City, Missouri" from P373 + the state); enwiki "St. Louis"; no name-search trap.
     "Q38022": dict(id="st-louis-q38022", name="St. Louis", named="St. Louis",
                    lon=-90.199444, lat=38.626389,
                    place="St. Louis City, Missouri", region="United States", kind="town",
@@ -175,12 +137,6 @@ SITES = {
                         "to the suburbs and the levee and its shipping in the foreground, spanning well "
                         "beyond the 2000 m town box, so its fit is likely to end a review item (the 236a "
                         "NY-1811 / DC-ring precedent)"),
-    # Q1297: P625 (-87.627778, 41.881944) = downtown (the Loop / financial district); P131 Cook County;
-    # enwiki "Chicago". NAME-SEARCH TRAP (the Barnard-Castle class, the 236a Q60 note): the first
-    # "Chicago" search hit WITH coordinates is Q131252 University of Chicago (-87.599722, 41.789722,
-    # ~10.5 km south of the city point) - within the 50 km flag so --verify does not flag it, but a
-    # record --live caption route would store the university's point, not the city's. The staged rows
-    # hand-record the city's P625 instead (dist 0).
     "Q1297": dict(id="chicago-q1297", name="Chicago", named="Chicago",
                   lon=-87.627778, lat=41.881944,
                   place="Cook County, Illinois", region="United States", kind="town",
@@ -192,8 +148,6 @@ SITES = {
                        "printed index, spanning the whole city beyond the 2000 m town box, so its fit is "
                        "likely to end a review item (the 236a NY-1811 / DC-ring precedent); the "
                        "name-search trap above applies to this city"),
-    # Q12439: P625 (-83.0475, 42.331667) = downtown (the financial district at the river); P131 Wayne
-    # County; enwiki "Detroit"; no name-search trap.
     "Q12439": dict(id="detroit-q12439", name="Detroit", named="Detroit",
                    lon=-83.0475, lat=42.331667,
                    place="Wayne County, Michigan", region="United States", kind="town",
@@ -205,9 +159,6 @@ SITES = {
                         "its shipping in the foreground, spanning the central city beyond the 2000 m town "
                         "box, so its fit is likely to end a review item (the 236a NY-1811 / DC-ring "
                         "precedent)"),
-    # Q37836: P625 (-87.95, 43.05) = downtown (the lakefront / financial district); P131 Milwaukee
-    # County (the city also touches the Washington and Waukesha county lines - the point sits in
-    # Milwaukee County); enwiki "Milwaukee"; no name-search trap.
     "Q37836": dict(id="milwaukee-q37836", name="Milwaukee", named="Milwaukee",
                    lon=-87.95, lat=43.05,
                    place="Milwaukee County, Wisconsin", region="United States", kind="town",
@@ -219,17 +170,6 @@ SITES = {
                         "landmarks, spanning the whole city beyond the 2000 m town box, so its fit is "
                         "likely to end a review item (the 236a NY-1811 / DC-ring precedent)"),
 
-    # ---- batch 3 (checked live 2026-10-14; per-view STAGED/DROP verdicts in docs/lead_us_birdseye.md) ----
-    # Q41819: P625 (-94.583333, 39.05) is the city's ONLY normal-rank value (1/60-deg precision; the raw
-    # claims dump carries 50 more suppressed-rank 30 m values that the API hides) - the point sits in the
-    # city's southern part, but the 1869 sheet's drawn extent covers the 2000 m town box, so no
-    # refinement. P131 = FOUR counties (Q127238 Jackson / Q485204 Cass / Q484474 Clay / Q489897 Platte,
-    # all Missouri - the city straddles all four; the point sits in Jackson County); P373 is the STRING
-    # "Kansas City, Missouri" (a Wikidata quirk, not a country entity - the place is written from the
-    # county + the state anyway); enwiki "Kansas City, Missouri". The name search has NO trap (the first
-    # hit with P625 is Q41819 itself, dist 0); the second hit is the twin city Q486472 Kansas City,
-    # Kansas (Wyandotte County, P625 (-94.676389, 39.106667)) - 10.2 km away (8.0 km west and 6.3 km
-    # north of the city's point, measured 2026-10-14).
     "Q41819": dict(id="kansas-city-q41819", name="Kansas City", named="Kansas City",
                    lon=-94.583333, lat=39.05,
                    place="Jackson County, Missouri", region="United States", kind="town",
@@ -241,17 +181,6 @@ SITES = {
                         "steamboats in the foreground, the grid dense and legible out to the rural "
                         "outskirts, spanning the whole city beyond the 2000 m town box, so its fit is "
                         "likely to end a review item (the 236a NY-1811 / DC-ring precedent)"),
-    # Q34404: P625 (-90.078333, 29.976111) is the city's ONLY normal-rank value (30 m precision) - the
-    # point sits in the city's northern part (the City Park area, a few km north of the downtown core);
-    # the 1851 sheet's drawn extent covers the 2000 m town box, so no refinement. P131 = Q486231 Orleans
-    # Parish (SINGLE - New Orleans is a consolidated city-parish); P373 is the STRING "New Orleans"
-    # (a Wikidata quirk, not a country entity - the place is written from the parish + the state);
-    # P17 = Q30 United States; enwiki "New Orleans". The name search has NO trap (the first hit with
-    # P625 is Q34404 itself, dist 0); the other P625 hits are the second hit Q1474157 "LSU New
-    # Orleans" (P625 (-90.0671, 30.0275), 5.8 km away - 1.1 km east and 5.7 km north, bearing 11 deg,
-    # within the 50 km flag, not a trap) and the BUILDING Q2522995 "New Orleans (Rotterdam)"
-    # (4.487222, 51.904722) - 7725 km away (7943 km east and 2432 km north of the city's point,
-    # bearing 73 deg, measured 2026-10-14).
     "Q34404": dict(id="new-orleans-q34404", name="New Orleans", named="New Orleans",
                    lon=-90.078333, lat=29.976111,
                    place="Orleans Parish, Louisiana", region="United States", kind="town",
@@ -268,205 +197,92 @@ SITES = {
                         "its fit is likely to end a review item (the 236a NY-1811 / DC-ring precedent)"),
 }
 
-# New York (checked live 2026-10-14; per-file STAGED/DROP verdicts in docs/lead_us_birdseye.md). The
-# 1674 Vardel view is a genuine bird's-eye view but outside the collection's 1847-1929 range (recorded,
-# not staged). The 1907 Ohman view is metro-wide: its sheet spans far beyond the 2000 m town box, so
-# its fit is likely to end a review item (the NY 1811 / DC ring precedent).
 BACHMANN_1874 = [
-    # the classic near-vertical harbour view of the island, "NEW YORK" printed on the sheet
     ("File:New York - drawn by J. Bachmann ; print by G. Schlegel, 97 William St. N.Y. LCCN98508526.jpg",
      "Q60", "New York", dict()),
 ]
 TAYLOR_1879 = [
-    # the whole island in portrait with the full street grid, drawn by Will L. Taylor, published by
-    # Galt & Hoy; File:Taylor map of New York.jpg (12901x22870, the DPLA scan) is the SAME sheet - one
-    # row per sheet (the Ratzer precedent), the higher-id LOC scan is staged
     ("File:The city of New York. LOC 75694818.jpg", "Q60", "New York", dict()),
 ]
 OHMANN_1907 = [
-    # metro-wide view (Manhattan, the Bronx, Brooklyn, Jersey City) - the sheet spans far beyond the
-    # 2000 m town box: a review item (the 1811-sheet precedent), noted on the site's 236a row
     ("File:View of the city of New York and vicinity LOC 78692903.jpg", "Q60", "New York", dict()),
 ]
 
-# Washington DC (checked live 2026-10-14). DROPS with reasons (lead doc): the 1871 Sachse
-# "View of Washington City" (LOC 90683459) - a pictorial view, the Capitol the subject, the city a
-# painted background with no surveyed grid at fit scale; the 1861 Bohn "seat of war on the Potomac"
-# (LOC 88694227) - a regional view in which Washington is a small part of the frame; the 1866
-# "Capitol East Front" - a building close-up, not a city view; the 1861 balloon view (1536x1040) -
-# too small to fit (the Butler precedent).
 SACHSE_1883 = [
-    # the city plus Georgetown, the title printed on the sheet
     ("File:The national capital, Washington City, D.C. LOC 75694904.jpg", "Q61", "Washington", dict()),
 ]
 WARNER_1886 = [
-    # prepared by A. G. Gedney for B. H. Warner & Co., copyrighted and published 1st July 1886: the
-    # whole city and suburbs, the diagonal avenues and the block-by-block grid
     ("File:B.H. Warner & Co.'s Map showing a bird's-eye view of the city of Washington and suburbs - "
      "locating the public buildings and places of interest LOC 87693417.jpg", "Q61", "Washington", dict()),
 ]
 OLSEN_1921 = [
-    # the whole city, the title printed on the sheet (the latest of the collection's DC views staged)
     ("File:Washington, the beautiful capital of the nation LOC 78695113.jpg", "Q61", "Washington", dict()),
 ]
 
-# San Francisco (checked live 2026-10-14). DROPS with reasons (lead doc): the 1850 hilltop view
-# (LCCN2006677456) and the 1884 Bosqui "Yerba Buena in 1846-7" - pictorial views, the city small in
-# the frame; the 1906 earthquake aerials (Chadwick/Lawrence) - photographs, not drawings (236a's HABS
-# photo precedent); the 1878 Burgess oil on canvas - a painting. The IA Goddard scan and the NYPL
-# scan are the SAME sheet as LOC 75693101; the LCCN90715988 pair and the two DPLA/Geographicus Bill
-# scans are smaller scans of their staged sheet - one row per sheet each.
 BILL_1854 = [
-    # the oldest staged view of the city: drawn in 1852 (the sheet says "Drawn according to Act of
-    # Congress in the year 1852"), the sheet titled "SAN FRANCISCO. 1854", published for the History
-    # of the world by Henry Bill, New York - the oblique hilltop view, the old town a third of the
-    # frame, the street grid legible inside the built-up mass; staged from the largest scan (DPLA,
-    # 7000x4156; the two Geographicus scans are the same sheet)
     ("File:San Francisco. 1854 (published for the History of the world) - DPLA - Original.jpg",
      "Q62", "San Francisco", dict()),
 ]
 GODDARD_1868 = [
-    # the classic 1868 Goddard view from the hills: the whole peninsula and the bay, drawn by George
-    # H. Goddard, lith. Britton & Rey, published by Snow & May; the IA and NYPL scans are the same
-    # sheet (one row)
     ("File:(Bird's eye view of San Francisco) LOC 75693101.jpg", "Q62", "San Francisco", dict()),
 ]
 PARSONS_1878 = [
-    # from the bay looking south-west, drawn by C. F. Parsons, published by Currier & Ives
     ("File:The city of San Francisco. Birds eye view from the bay looking south-west. LOC 75693104.jpg",
      "Q62", "San Francisco", dict()),
 ]
 PETER_1914 = [
-    # the pre-1915-exposition whole peninsula, dense grid plus an index, drawn by C. Merriman Peter
     ("File:1914 San Francisco Birds Eye Map by Peter.jpg", "Q62", "San Francisco", dict()),
 ]
 
-# Nashville (checked live 2026-10-14): the thinnest city. The 1897 exposition view (Schreiner Park,
-# the Capitol at the left) depicts PART of the city - the park and its approaches, not a street grid
-# - so its fit leans on the Capitol hill, the park bounds and the approach roads; it is the only
-# Nashville bird's-eye view that survived the gate. The three Fletcher 1864 Fort Negley views
-# (LCCN2003655670/89/90) are DROPS: fort close-ups with no city grid, and 236a found no fort-only
-# plan, so no fort site exists to attach them to (their record is in the lead doc).
 CENTENNIAL_1897 = [
-    # the Tennessee Centennial Exposition in Schreiner Park, 1897, printed by The Henderson Litho.
-    # Co., Cincinnati; the sheet's banner says 1897 but the Commons page dates the copyright 1896,
-    # so the known drawing/publication year is on the row and the page value kept as date_commons
-    # (the Zwolle precedent)
     ("File:Tennessee Centennial Exposition, Nashville, Tennessee, 1897. LOC 77696328.jpg",
      "Q23197", "Nashville", dict(date="1897")),
 ]
 
-# Batch 1 new cities (checked live 2026-10-14; per-view STAGED/DROP verdicts in docs/lead_us_birdseye.md).
-# One row per city: the steepest, best-scanned view of the collection; the shallower same-genre views
-# and the non-view pool (street-car maps, fort close-ups, pictorials, photographs) are DROPS recorded
-# in the lead doc (the four-cities precedent).
 BOSTON_1902 = [
-    # steep near-vertical whole-city view (Geo. H. Walker & Co., 1902, LC Panoramic 279.1): the grid
-    # dense and legible, a printed key of numbered landmarks, the harbour in the foreground; the page
-    # date (1902) matches the drawing's year, no swap
     ("File:Bird's eye view of Boston. LOC 75694559.jpg", "Q100", "Boston", dict()),
 ]
 PHILADELPHIA_1872 = [
-    # the steepest view staged for the city (Theodore R. Davis, the Harper's Weekly supplement of
-    # June 15, 1872, 1872, LC Panoramic 828): near-vertical, drawn from the Schuylkill side, the grid
-    # legible from the old town to the northern suburbs; the 10173x7287 non-LOC scan is the same sheet
-    # (one row per sheet, the LOC scan staged)
     ("File:Bird's eye view of Philadelphia. LOC 75694509.jpg", "Q1345", "Philadelphia", dict()),
 ]
 BALTIMORE_1880 = [
-    # steep oblique from the south (C.R. Parsons, Currier & Ives, 1880): the whole city, the Inner
-    # Harbour in the foreground, the dense grid, a printed key of landmarks
     ("File:The City of Baltimore - sketched and drawn by C.R. Parsons. LCCN90715972.jpg",
      "Q5092", "Baltimore", dict()),
 ]
 PITTSBURGH_1902 = [
-    # steep oblique from the south (T.M. Fowler for James Moyer, 1902, LC Panoramic 833): the whole
-    # city at the confluence, the rivers and bridges in the foreground, a printed index of landmarks;
-    # the two non-LOC 1902 Fowler scans are the same sheet (one row per sheet, the LOC scan staged)
     ("File:Pittsburgh, Pennsylvania 1902. LOC 75696521.jpg", "Q1342", "Pittsburgh", dict()),
 ]
 CINCINNATI_1900 = [
-    # steep from the south (John L. Trout, Henderson Lithographing Co., 1900, LC Panoramic 685): the
-    # whole city, the Ohio in the foreground, the hillside blocks dense and legible; the DPLA
-    # 10000x6459 scan is the same sheet (one row per sheet, the larger LOC scan staged)
     ("File:Panoramic view, city of Cincinnati, U.S.A. 1900. LOC 75694914.jpg", "Q43196", "Cincinnati", dict()),
 ]
 
-# Batch 2 new cities (checked live 2026-10-14; per-view STAGED/DROP verdicts in
-# docs/lead_us_birdseye.md). One row per city: the steepest, best-scanned view of the collection; the
-# shallower same-genre views and the non-view pool (railway sheets, exposition close-ups, photographs,
-# search noise) are DROPS recorded in the lead doc (the batch-1 precedent).
 LOUISVILLE_1883 = [
-    # two-panel sheet drawn from the river front (the Kentucky side): the 1883 International Exposition
-    # of Agriculture, Manufactures and Implements hall above, the steep near-vertical whole-city view
-    # below (the Ohio in the foreground, the grid dense and legible, a small "Map of Louisville" inset)
-    # - W. F. Clarke, M. P. Levyau & Co., 1883, LC Panoramic 237; the 10757x6905 non-LOC scan
-    # (File:Birdseye-southernexpo.jpg) is the same sheet (one row per sheet, the LOC scan staged)
     ("File:Birds-eye view of Louisville from the river front and Southern Exposition, 1883. LOC 75693235.jpg",
      "Q43668", "Louisville", dict()),
 ]
 STLOUIS_1858 = [
-    # the steepest and oldest view staged for the city: the near-vertical whole-city view drawn from
-    # the high ground east of the Mississippi (the levee and the steamboats in the foreground) - James
-    # T. Palmatary, 1858; the seven "(... detail).jpg" high-resolution tiles of the same sheet, the DPLA
-    # mirrors (No restrictions, not Public domain) and the two book-print photographs are DROPS (lead
-    # doc)
     ("File:Bird's-Eye View of St. Louis, MO. (full view).jpg",
      "Q38022", "St. Louis", dict()),
 ]
 CHICAGO_1892 = [
-    # steep near-vertical whole-city view drawn from the lake (Peter Roy, 1892, LC Panoramic 151): the
-    # grid dense and legible to the horizon, Lake Michigan in the foreground, a numbered index at the
-    # bottom and a "VIEW OF CHICAGO IN 1832" scroll inset; the 1893 chromolithograph (LOC 97686545,
-    # "Copyright, 1892, by Peter Roy") is the same view in colors (one row per view, the larger
-    # 1892 sheet staged)
     ("File:Bird's eye view of Chicago, 1892. LOC 75693206.jpg",
      "Q1297", "Chicago", dict()),
 ]
 DETROIT_1889 = [
-    # steep oblique view drawn from the Detroit River (Calvert Lithographing Co., 1889, LC Panoramic
-    # 342): "about three miles square of the central portion of the city," the grid dense and legible,
-    # the river and its shipping in the foreground; four further scans of the same sheet (the 10657x6108
-    # LCCN2003666422 copy, the 6312x4132 Adam Cuerden .jpg/.png pair, the 5999x3676 "Map image
-    # detroit.jpg" and the LOC .tif twin) - one row per sheet, the LOC scan staged
     ("File:Birds eye view-showing about three miles square-of the central portion of the city of Detroit, "
      "Michigan. LOC 76693077.jpg",
      "Q12439", "Detroit", dict()),
 ]
 MILWAUKEE_1872 = [
-    # steep near-vertical whole-city view drawn from the lake (H. H. Bailey, Milwaukee Lithographing &
-    # Engraving Co., published by Holzapfel & Eskuche, 1872, LC Panoramic 1045): the grid dense and
-    # legible, Lake Michigan in the lower right, a printed key of 69 landmarks; two further scans of
-    # the same sheet (the 11952x8416 "Milwaukee 1872.jpg" and the 9999x6650 LOC g4124m-pm010450 copy)
-    # - one row per sheet, the LOC 76693067 scan staged
     ("File:Milwaukee, Wis. LOC 76693067.jpg",
      "Q37836", "Milwaukee", dict()),
 ]
 
-# Batch 3 new cities (checked live 2026-10-14; per-view STAGED/DROP verdicts in
-# docs/lead_us_birdseye.md). One row per city: the steepest, best-scanned view of the collection; the
-# non-view pool (district close-ups, too-small scans, railway sheets, other-city sheets, gate/keep
-# rejects) are DROPS recorded in the lead doc (the batch-1 precedent).
 KANSASCITY_1869 = [
-    # the only whole-city view of the city through the gate: steep oblique drawn from high ground
-    # across the Missouri (looking south over the city), the river and its rail bridges and steamboats
-    # in the foreground, the grid dense and legible out to the rural outskirts, the "KANSAS CITY /
-    # MISSOURI / 1869" cartouche with a landmark index at the bottom, "DRAWN BY A. RUGER", "PHOTOGRAPHED
-    # BY A. C. CHRISTY" (Merchant's Lithographing Company / Ruger & Stoner, LC Panoramic maps (2nd
-    # ed.), 428); the 8752x6912 .tif is the same-sheet twin (one row per sheet, the .jpg staged); the
-    # page date 1869 matches the drawing (no Zwolle-style swap)
     ("File:Bird's eye view of Kansas City, Missouri. Jan'y. 1869. LOC 73693480.jpg",
      "Q41819", "Kansas City", dict()),
 ]
 BACHMAN_1851 = [
-    # the OLDEST staged view of the whole project (1851, before the SF 1854 Bill view): steep oblique
-    # whole-city view drawn from the river side (the west/southwest of the city) looking east/northeast
-    # - inside the frame "DRAWN FROM NATURE ON STONE BY J. BACHMAN." and "PRINTED BY J. BACHMAN", the
-    # banner "BIRDS EYE VIEW OF NEW-ORLEANS / PUBLISHED BY THE AGENTS A. GUERBER & Co, 160 Pearl St.
-    # New York."; the LOC's own copy's standard summary is "with the Mississippi River in the
-    # foreground"; the levee and its steamboat fleet in the foreground, the grid dense and legible out
-    # to the rural outskirts, the delta and the Gulf of Mexico toward the lower right of the sheet and
-    # Lake Pontchartrain upper left; the page date 1851 matches the drawing (no Zwolle-style swap)
     ("File:Bird's eye view of New Orleans (NYPL Hades-118746-54871).tif",
      "Q34404", "New Orleans", dict()),
 ]
@@ -526,7 +342,7 @@ def now():
 
 
 def _commons():
-    import commons  # lazy: commons -> aw needs numpy (absent from the system python3)
+    import commons
     return commons
 
 
@@ -595,7 +411,7 @@ def verify_qids():
     enwiki title, and the first name-search hit with coordinates (what record --live would resolve for the
     caption route). The four shared QIDs were first verified by 236a (docs/lead_us_cities.md); this is the
     re-check that 236b's own table stands on."""
-    import evidence  # hav_m (the fit/ sibling; needs numpy, run under .venv)
+    import evidence
     c = _commons()
     table = _site_table()
     qids = sorted(table)
@@ -604,7 +420,7 @@ def verify_qids():
     ents = d.get("entities", {})
     p131s = sorted({i for q in qids for i in _ids(ents.get(q, {}).get("claims", {}).get("P131", []))})
     labels = {}
-    for i in range(0, len(p131s), 50):  # wbgetentities takes at most 50 ids per call
+    for i in range(0, len(p131s), 50):
         d2 = c.get(c.WD, {"action": "wbgetentities", "ids": "|".join(p131s[i:i + 50]), "props": "labels",
                           "languages": "en"})
         labels.update({k: v.get("labels", {}).get("en", {}).get("value") for k, v in d2.get("entities", {}).items()})
@@ -651,7 +467,7 @@ def evidence_for(qid, site, title, m):
     place named is the site's own short name as the file caption prints it, and the stored coordinates
     are the verified site point (record --live would take the first name-search hit instead). None when
     the caption does not print the name - the stage fails loud, never a guessed tie."""
-    import books_match  # lazy: the module top stays stdlib-only
+    import books_match
     named = site.get("named") or site["name"]
     if books_match.norm(named) not in books_match.norm(title + " " + (m.get("desc") or "")):
         return None
@@ -698,7 +514,7 @@ def stage(dry=False):
         for title, qid, label, *extra in src["rows"]:
             x = extra[0] if extra else {}
             if qid in SHARED_SITES:
-                site = _shared_site(qid)  # fails loud on drift; the point comes from 236a's row
+                site = _shared_site(qid)
             elif qid in SITES:
                 site = dict(SITES[qid], qid=qid)
             else:
@@ -715,9 +531,6 @@ def stage(dry=False):
                 raise SystemExit(f"not on Commons (title changed?): {title}")
             want = x.get("date")
             if want and c.year_of(title, m) != c.year_of(title, {"date": want}):
-                # the known drawing/publication date on the row, the page value kept as date_commons
-                # (the Zwolle precedent: sources.py and src_van_deventer.py swap before the keep() gate,
-                # so the drawing's year - not the copyright/upload year - is what keep() judges)
                 m = dict(m, date=want, date_commons=m.get("date"))
             if not c.keep(title, m):
                 raise SystemExit(f"commons.keep() would drop {title!r}: fix the table or record the drop "
@@ -760,27 +573,24 @@ def check_staged():
     files = _load(FILES_BIRDS)
     sites = _load(EXTRAS_BIRDS)
     cls = _load(CLASSIFIED_BIRDS)
-    known = known_sites()  # includes 236a's file: the four shared ids are "existing" sites
+    known = known_sites()
     problems = []
     staged_ids = {s["id"] for s in sites}
-    known_ids = {}  # id -> the set of known QIDs that hold it
+    known_ids = {}
     for qid, sid in known.items():
         known_ids.setdefault(sid, set()).add(qid)
-    # after 236c's merge the module's own staged sites sit in the canonical extras (known): a staged
-    # id/QID is a problem only when it resolves to a DIFFERENT site (the pre-merge clash protection);
-    # a self reference (the same site via the catalog, or its own merged row) is a no-op
     clash = {s["id"] for s in sites if known_ids.get(s["id"], set()) - {s.get("qid")}}
     if clash:
         problems.append(f"staged site ids collide with existing sites: {sorted(clash)}")
     for s in sites:
         if s.get("qid") in known and known[s["qid"]] != s["id"]:
             problems.append(f"staged site {s['id']} re-uses existing QID {s['qid']} ({known[s['qid']]})")
-    pics = {s["id"]: 0 for s in sites}  # the no-picture check applies to NEW sites only
-    valid = set(pics) | set(known.values())  # the shared cities' ids come from known (236a's file)
+    pics = {s["id"]: 0 for s in sites}
+    valid = set(pics) | set(known.values())
     seen, canonical = set(), {}
     for r in _load(FILES_CANONICAL):
         k = (r.get("site"), r.get("title"))
-        if k not in canonical:  # first row wins, as in the 236c merge
+        if k not in canonical:
             canonical[k] = _canon_norm(r)
     for r in files:
         sid = r.get("site")

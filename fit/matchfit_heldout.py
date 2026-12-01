@@ -33,8 +33,8 @@ import propose  # noqa: E402
 import inkfit_heldout as ih  # noqa: E402
 import matchfit as mf  # noqa: E402
 
-VARIANT = os.environ.get("MF_VARIANT", "")      # "" = matchfit's centred windows; "located" = fit/matchfit2.py
-TAG = os.environ.get("MF_TAG", "")              # e.g. "roma" when MATCHER_URL points at another model
+VARIANT = os.environ.get("MF_VARIANT", "")
+TAG = os.environ.get("MF_TAG", "")
 HOLDOUT = os.path.join(ROOT, "data", "matchfit", "heldout" + ("_" + VARIANT if VARIANT else "") + ("_" + TAG if TAG else ""))
 RESULTS = os.path.join(HOLDOUT, "results.json")
 if VARIANT == "located":

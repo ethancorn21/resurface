@@ -28,11 +28,10 @@ import s3  # noqa: E402
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 RAW = os.path.join(ROOT, "data", "raw", "lidar_scot")
 BUCKET, REGION = "srsp-open-data", "eu-west-2"
-pyproj.datadir.append_data_dir(os.path.join(ROOT, "data", "tilecache", "proj"))  # OSTN15 (dem_sources.py fetches it), so OSGB36 <-> WGS84 is exact
+pyproj.datadir.append_data_dir(os.path.join(ROOT, "data", "tilecache", "proj"))
 LETTERS = "ABCDEFGHJKLMNOPQRSTUVWXYZ"
 GDAL = {"GDAL_DISABLE_READDIR_ON_OPEN": "EMPTY_DIR", "CPL_VSIL_CURL_ALLOWED_EXTENSIONS": ".tif", "GDAL_HTTP_MAX_RETRY": "4",
         "GDAL_HTTP_RETRY_DELAY": "3", "VSI_CACHE": "TRUE"}
-# prefix, label, finest cell in m, survey year (the newest wins among equally fine sets that cover the box)
 DATASETS = [
     ("lidar/hes/hes-2016/", "HES 2016", 0.25, 2016), ("lidar/hes/hes-2016-2017/", "HES 2016-17", 0.25, 2017), ("lidar/hes/hes-2017/", "HES 2017", 0.25, 2017),
     ("lidar/hes/hes-2017sp3/", "HES 2017 (Orkney)", 0.5, 2017), ("lidar/hes/hes-2010s10/", "HES 2010 (Orkney)", 0.5, 2010), ("lidar/hes/hes_2010/", "HES 2010", 0.5, 2010),
@@ -55,7 +54,7 @@ def tile_bounds(name):
     if not m:
         return None
     e0, n0 = square_origin(m.group(1), m.group(2))
-    if m.group(4):  # 1 km: letters + 4 digits
+    if m.group(4):
         x, y, size = e0 + int(m.group(3)) * 1000, n0 + int(m.group(4)) * 1000, 1000
     else:
         x, y, size = e0 + int(m.group(3)[0]) * 10000, n0 + int(m.group(3)[1]) * 10000, 10000
@@ -129,7 +128,7 @@ def candidates(lon, lat, width_m, height_m):
             b = t["bounds"]
             cov |= ((gx >= b[0]) & (gx < b[2]))[None, :] & ((gy >= b[1]) & (gy < b[3]))[:, None]
         out.append({"set": pref, "label": tiles[0]["label"], "cell_m": tiles[0]["cell_m"], "tiles": tiles, "coverage": round(float(cov.mean()), 3)})
-    out.sort(key=lambda c: (c["coverage"] >= 0.95, -c["cell_m"], YEAR[c["set"]]), reverse=True)  # full cover, then finest, then newest
+    out.sort(key=lambda c: (c["coverage"] >= 0.95, -c["cell_m"], YEAR[c["set"]]), reverse=True)
     return out
 
 
@@ -153,8 +152,8 @@ def _sample(src, bbox, w, h, step=16):
     pad = np.full((r1 - r0, c1 - c0), np.nan)
     pad[rr0 - r0:rr1 - r0, cc0 - c0:cc1 - c0] = a
     z = map_coordinates(pad, [R - r0, C - c0], order=1, cval=np.nan, prefilter=False)
-    edge = np.isnan(z)  # a sample half a pixel past a tile's last row/column has a NaN neighbour: take the nearest pixel instead,
-    if edge.any():      # or every 1 km tile boundary shows up as a dashed gap
+    edge = np.isnan(z)
+    if edge.any():
         z0 = map_coordinates(pad, [R - r0, C - c0], order=0, cval=np.nan, prefilter=False)
         z[edge] = z0[edge]
     return z
@@ -171,7 +170,7 @@ def read_dem(bbox, w, h, lon=None, lat=None):
         raise aw.NoLidar("no Scottish LiDAR tiles on this box")
     z = np.full((h, w), np.nan)
     info = []
-    for c in cands:  # best dataset first, the others fill what it lacks
+    for c in cands:
         got = 0
         for t in c["tiles"]:
             with rasterio.Env(**GDAL), rasterio.open(s3.url(BUCKET, t["key"], REGION)) as src:

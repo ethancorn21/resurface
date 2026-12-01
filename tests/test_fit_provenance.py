@@ -67,13 +67,10 @@ import pytest
 
 ROOT = Path(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 SID = "stonehenge-q39671"
-SEED_PLAN = "c_022604d2be0becdc"  # one of the 7 golden Stonehenge pattern documents
+SEED_PLAN = "c_022604d2be0becdc"
 LINECHECK_DOCS = ROOT / "tests" / "golden" / "stonehenge_linecheck_docs"
 GOLDEN_SHA = ROOT / "tests" / "golden" / "hand_fit_docs.sha256"
 
-# The subprocess guard: every socket dies loudly, then the copied command runs exactly
-# as `tools/site_done.py <site>` would (the copied code runs on the copied data, never on
-# this checkout - see tests/test_site_done.py).
 GUARD = r"""
 import runpy
 import socket
@@ -135,8 +132,6 @@ def _doc_bytes(doc):
     return json.dumps(doc, indent=1).encode("utf-8")
 
 
-# The line under test, loaded from this checkout (its own sys.path inserts make batch_us,
-# build_site, plan_fit and review import exactly as they do in the subprocess).
 def _load_site_done():
     spec = importlib.util.spec_from_file_location("site_done_under_test", ROOT / "tools" / "site_done.py")
     mod = importlib.util.module_from_spec(spec)
@@ -190,10 +185,6 @@ def get_json(url, timeout=10):
         return r.status, json.loads(r.read())
 
 
-# ---------------------------------------------------------------------------
-# a. the repo's store
-# ---------------------------------------------------------------------------
-
 def test_every_doc_carries_provenance():
     """Every document in data/db/platefits/ says who placed it (or at least carries the batch's
     own auto mark); the hand set is exactly the golden's 22 entries, byte-for-byte."""
@@ -216,23 +207,18 @@ def test_every_doc_carries_provenance():
             if by == "hand":
                 hand.add(str(f.relative_to(ROOT)))
         elif doc.get("auto"):
-            unmarked_auto += 1  # a pre-migration batch document: the store self-heals it
+            unmarked_auto += 1
         else:
             pytest.fail(f"{f.name}: no 'by' and not the batch's own auto - the line cannot place it "
                         f"(page saves write hand; agent paths write agent)")
     golden_files = set(platefit_entries)
     assert hand == golden_files, \
         f"hand set drifted from the golden: extra {sorted(hand - golden_files)}, missing {sorted(golden_files - hand)}"
-    # the golden is byte-for-byte: no hand fit's pairs were ever moved
     p = subprocess.run(["sha256sum", "-c", str(GOLDEN_SHA)], cwd=ROOT,
                        capture_output=True, text=True)
     assert p.returncode == 0, p.stdout[-2000:] + p.stderr[-500:]
-    assert unmarked_auto >= 0  # (no assertion: the count legitimately changes as 203b's docs are stamped)
+    assert unmarked_auto >= 0
 
-
-# ---------------------------------------------------------------------------
-# b. the line refuses an unmarked non-auto document (end to end)
-# ---------------------------------------------------------------------------
 
 def _preconditions_b():
     """Fail loudly if the repo state this test seeds has drifted (before anything is copied)."""
@@ -254,7 +240,6 @@ def _preconditions_b():
         pytest.fail(f"the line's fabrication check no longer fires on golden doc {SEED_PLAN}: the check drifted")
     if plan_fit.who_placed({k: v for k, v in doc.items() if k != "auto"}) is not None:
         pytest.fail("the seed (the golden doc with its auto mark stripped) is not unplaced anymore: the premise is void")
-    # every plans.json row of the site is an item candidate (the count grows with new pictures)
     if {r["id"] for r in _rows(ROOT)} != item_plans:
         pytest.fail(f"plans.json's {SID} rows and the item's candidates differ: the no-batch-run precondition is void")
     rr = json.loads((ROOT / "web" / "data" / "review.json").read_text())
@@ -276,8 +261,6 @@ def _build_tree_b(tmp_path, seed):
         shutil.copy2(ROOT / "web" / "data" / name, wd / name)
     shutil.copytree(ROOT / "web" / "data" / "sites" / SID, wd / "sites" / SID)
     shutil.copytree(ROOT / "data" / "review", tree / "data" / "review")
-    # 309's right-place check names its unbuilt right sites from the catalog: the line's
-    # export reads it (an absent store would warn on those items, and this test asserts no warnings)
     cd = tree / "data" / "catalog"
     cd.mkdir()
     shutil.copy2(ROOT / "data" / "catalog" / "sites.jsonl", cd / "sites.jsonl")
@@ -286,8 +269,7 @@ def _build_tree_b(tmp_path, seed):
     for f in sorted((ROOT / "data" / "db" / "platefits").iterdir()):
         if f.is_file():
             shutil.copy2(f, pf / f.name)
-    _save_json(pf / f"{SID}.{SEED_PLAN}.json", seed)  # the seed: unmarked non-auto
-    # the commons row store: the refused entry records the 200 evidence field from here
+    _save_json(pf / f"{SID}.{SEED_PLAN}.json", seed)
     cd = tree / "data" / "commons"
     cd.mkdir(parents=True)
     shutil.copy2(ROOT / "data" / "commons" / "files.jsonl", cd / "files.jsonl")
@@ -320,8 +302,6 @@ def test_line_refuses_unmarked_non_auto_doc(tmp_path):
     assert err == "", err
     lines = out.splitlines()
 
-    # the whole run, line by line: the unmarked non-auto document is refused - refused
-    # precedes everything (no build, no delete, no fabrication check)
     assert lines[0] == f"site {SID}: the one-site line (fit -> sync -> entry -> review)"
     assert lines[1] == (f"fit  {n_item} candidate picture(s): 1 fitted (doc), "
                         f"{n_item - 1} in the review item -> no batch run needed")
@@ -331,7 +311,6 @@ def test_line_refuses_unmarked_non_auto_doc(tmp_path):
     n_total = len(list((ROOT / "data" / "review").glob("*.json")))
     assert lines[4] == (f"review {item_name}: {n_item} candidate(s), resolved by {resolved}; "
                         f"page now has {n_open - 1} open of {n_total} items")
-    # the per-picture report: every candidate picture named, and only the line's own lines exist
     expected = []
     for row in sorted(_rows(ROOT), key=lambda r: r["id"]):
         pid, title = row["id"], row.get("title") or row.get("label") or row["id"]
@@ -346,38 +325,28 @@ def test_line_refuses_unmarked_non_auto_doc(tmp_path):
     assert lines[5 + len(expected)] == "done"
     assert len(lines) == 5 + len(expected) + 1
 
-    # the document is kept byte-identical: no stamp, no delete (a good hand fit that lost its
-    # mark is not destroyed)
     seed_path = tree / "data" / "db" / "platefits" / f"{SID}.{SEED_PLAN}.json"
     assert seed_path.is_file()
     assert seed_path.read_bytes() == _doc_bytes(seed)
-    # nothing was built: the site dir is still exactly the repo's (2 survey maps, 0 drawings)
     site = tree / "web" / "data" / "sites" / SID
     assert {f.name for f in site.iterdir() if f.name.startswith("plan_")} == set()
     assert (site / "depictions.json").read_bytes() == (ROOT / "web" / "data" / "sites" / SID / "depictions.json").read_bytes()
     assert (tree / "web" / "data" / "sites.json").read_bytes() == (ROOT / "web" / "data" / "sites.json").read_bytes()
-    # the review item: still at its own path (the lead is a book row, so the upsert kept the
-    # name); the refused candidate is exactly what the line's own _provenance_entry builds -
-    # why is plan_fit.NO_PROVENANCE verbatim, not the fabrication check's reason
     item_tree = tree / "data" / "review" / item_name
     assert item_tree.is_file()
     it = json.loads(item_tree.read_text())
     assert it["site"] == SID
-    assert it["resolved"] == {"doc": resolved, "at": seed.get("at")}  # 201's derived resolution, write-once
+    assert it["resolved"] == {"doc": resolved, "at": seed.get("at")}
     got = next(c for c in it["candidates"] if c["plan"] == SEED_PLAN)
     assert got == SITE_DONE._provenance_entry(seed, str(tree))
     assert got["why"] == plan_fit.NO_PROVENANCE
     assert (got["why"] or "").startswith("line check:") is False
     assert [c for c in it["candidates"] if c["plan"] != SEED_PLAN] == \
-        [c for c in item["candidates"] if c["plan"] != SEED_PLAN]  # the other 12, in place
+        [c for c in item["candidates"] if c["plan"] != SEED_PLAN]
     assert len(it["candidates"]) == n_item
-    # the page: the item left the open list (a refused document resolves its item by 201's
-    # contract) - everything else on the page is exactly the repo's
     repo_open = json.loads((ROOT / "web" / "data" / "review.json").read_text())["items"]
     tr = json.loads((tree / "web" / "data" / "review.json").read_text())
     assert tr["items"] == [e for e in repo_open if e["site"] != SID]
-    # a one-site run touches only that site's files: every other item and every other document
-    # (the site's own item is the one file the line rewrote - checked above, in content and shape)
     for name in sorted(set(os.listdir(tree / "data" / "review")) | set(os.listdir(ROOT / "data" / "review"))):
         if name == item_name:
             continue
@@ -385,12 +354,10 @@ def test_line_refuses_unmarked_non_auto_doc(tmp_path):
     for name in sorted(set(os.listdir(tree / "data" / "db" / "platefits")) |
                       set(os.listdir(ROOT / "data" / "db" / "platefits"))):
         if name == f"{SID}.{SEED_PLAN}.json":
-            continue  # the seed exists only in the tree; its bytes were checked above
+            continue
         assert _h(tree / "data" / "db" / "platefits" / name) == _h(ROOT / "data" / "db" / "platefits" / name), name
-    assert _hash_all(checkout) == before  # and the checkout itself is untouched
+    assert _hash_all(checkout) == before
 
-    # a second run: the refusal is idempotent - identical lines, and nothing changes but the
-    # review page's timestamp
     hashes = _hash_all([site, tree / "web" / "data" / "sites.json", tree / "web" / "data" / "review.json",
                         tree / "data" / "review", tree / "data" / "db" / "platefits"])
     proc2 = _run(tree)
@@ -405,10 +372,6 @@ def test_line_refuses_unmarked_non_auto_doc(tmp_path):
     assert tr2["items"] == tr["items"]
     assert _hash_all(checkout) == before
 
-
-# ---------------------------------------------------------------------------
-# c. an unmarked auto document is an agent fit (never hand, never refused)
-# ---------------------------------------------------------------------------
 
 def _call_sync(tree, sid, plan, doc):
     """The one document's sync, in-process (its prints captured): (action, detail, printed line)."""
@@ -434,15 +397,12 @@ def _mini_tree(base, doc, overlay):
 
 
 def test_unmarked_auto_doc_is_an_agent(tmp_path):
-    # the documented truth table, the module's own function
     assert plan_fit.who_placed({}) is None
     assert plan_fit.who_placed({"auto": True}) == "agent"
     assert plan_fit.who_placed({"by": "hand"}) == "hand"
-    assert plan_fit.who_placed({"by": "hand", "auto": True}) == "hand"  # the page's save is the owner's word
+    assert plan_fit.who_placed({"by": "hand", "auto": True}) == "hand"
     assert plan_fit.who_placed({"by": "agent", "auto": True}) == "agent"
 
-    # (i) the 301 pattern document, unmarked auto: treated as agent - never refused; sent to
-    # the item with the check's reason and deleted (the e2e twin of this is test_site_done_line)
     doc = _golden_doc(SEED_PLAN)
     assert doc.get("auto") and doc.get("by") not in ("hand", "agent")
     pattern = plan_fit.fabrication_pattern(doc["pairs"])
@@ -455,9 +415,7 @@ def test_unmarked_auto_doc_is_an_agent(tmp_path):
     item = json.loads((t1 / "data" / "review" / f"{SID}.{SEED_PLAN}.json").read_text())
     assert item["candidates"] == [SITE_DONE._pattern_entry(doc, pattern, str(t1))]
 
-    # (ii) an unmarked auto document with a current overlay: stamped by: agent into its file,
-    # then skipped (network-free: the overlay is current, so nothing is downloaded or rebuilt)
-    non_pattern = [[13.4, 22.6], [27.9, 55.1], [88.2, 60.8], [121.7, 134.3]]  # dodge every clause
+    non_pattern = [[13.4, 22.6], [27.9, 55.1], [88.2, 60.8], [121.7, 134.3]]
     assert plan_fit.fabrication_pattern(non_pattern) is None, "the test coordinates must stay non-pattern"
     doc2 = {"site": "prov-fake-q1", "plan": "c_f00d000000000001",
             "at": "2026-10-11T00:00:00+00:00", "auto": True, "score": 12.5,
@@ -467,17 +425,12 @@ def test_unmarked_auto_doc_is_an_agent(tmp_path):
     assert (action, detail) == ("skipped", None)
     assert line == f"sync {doc2['plan']}: skipped: overlay already current (at {doc2['at']})"
     p2 = t2 / "data" / "db" / "platefits" / f"prov-fake-q1.{doc2['plan']}.json"
-    assert p2.read_bytes() == _doc_bytes({**doc2, "by": "agent"})  # key last, indent=1, no trailing newline
-    # a second pass reads the file back: the mark is there, so no re-stamp (byte-stable)
+    assert p2.read_bytes() == _doc_bytes({**doc2, "by": "agent"})
     doc2b = json.loads(p2.read_text())
     action2, _, _ = _call_sync(t2, "prov-fake-q1", doc2["plan"], doc2b)
     assert action2 == "skipped"
     assert p2.read_bytes() == _doc_bytes({**doc2, "by": "agent"})
 
-    # (iii) the hand exemption, the same pattern document with a current overlay: marked
-    # by: hand it is skipped (a pattern document returns "skipped" ONLY if the check did not
-    # fire - the check polices the batch model, never a human's drag); marked by: agent it is
-    # sent and deleted. One mark apart.
     for mark, expect in (("hand", "skipped"), ("agent", "sent")):
         doc3 = {**doc, "by": mark}
         t3 = _mini_tree(tmp_path / f"t3_{mark}", doc3, overlay=True)
@@ -485,17 +438,13 @@ def test_unmarked_auto_doc_is_an_agent(tmp_path):
         if mark == "hand":
             assert (action, detail) == ("skipped", None)
             assert (t3 / "data" / "db" / "platefits" / f"{SID}.{SEED_PLAN}.json").read_bytes() == _doc_bytes(doc3)
-            assert not list((t3 / "data" / "review").glob("*.json"))  # no candidate upserted: the check never ran
+            assert not list((t3 / "data" / "review").glob("*.json"))
         else:
             assert (action, detail) == ("sent", pattern)
             assert not (t3 / "data" / "db" / "platefits" / f"{SID}.{SEED_PLAN}.json").exists()
             item3 = json.loads((t3 / "data" / "review" / f"{SID}.{SEED_PLAN}.json").read_text())
             assert item3["candidates"] == [SITE_DONE._pattern_entry(doc3, pattern, str(t3))]
 
-
-# ---------------------------------------------------------------------------
-# d. the page's save writes hand (the real server, ephemeral port, no sweep)
-# ---------------------------------------------------------------------------
 
 def _serve(tmp_path):
     """serve.py against a temp tree with no pipeline/ (the fit worker dies on import: no
@@ -524,7 +473,6 @@ def test_page_save_stamps_hand(tmp_path):
         doc = {"site": "provtest-p1", "plan": "c_aaaabbbbccccdddd", "crop": [0, 0, 100, 100],
                "pairs": [[13.4, 22.6, -2.9756073, 53.2282398], [827.0, 570.0, -2.974283, 53.2272404]],
                "at": "2026-10-11T00:00:00+00:00", "title": "a fit saved from the page"}
-        # a page save without the mark: the server stamps by: hand (key lands last)
         st, body = put_json(base + f"/api/db/platefits/{doc_path}", doc)
         assert st == 200 and json.loads(body) == {"ok": True}
         st, got = get_json(base + f"/api/db/platefits/{doc_path}")
@@ -532,8 +480,6 @@ def test_page_save_stamps_hand(tmp_path):
         assert got == {**doc, "by": "hand"}
         f = tree / "data" / "db" / "platefits" / (doc_path + ".json")
         assert f.read_bytes() == _doc_bytes({**doc, "by": "hand"})
-        # a later save carrying a stale by (a batch or a session wrote it first): the owner's
-        # word wins, overwritten in place (the key keeps its position)
         doc2 = {"site": doc["site"], "by": "agent", "plan": doc["plan"], "crop": doc["crop"],
                 "pairs": doc["pairs"], "at": doc["at"], "title": doc["title"]}
         st, body = put_json(base + f"/api/db/platefits/{doc_path}", doc2)
@@ -542,15 +488,12 @@ def test_page_save_stamps_hand(tmp_path):
         assert st == 200
         assert got == {**doc, "by": "hand"}
         assert f.read_bytes() == _doc_bytes({**doc2, "by": "hand"})
-        # every other collection passes through raw: no stamp, the bytes are the request's
         st, body = put_json(base + "/api/db/awtest303/t1", {"a": 1, "b": 2})
         assert st == 200
         st, got = get_json(base + "/api/db/awtest303/t1")
         assert st == 200 and got == {"a": 1, "b": 2}
         assert (tree / "data" / "db" / "awtest303" / "t1.json").read_bytes() == \
             _doc_bytes({"a": 1, "b": 2})
-        # no sweep: the worker died on import (no pipeline/ in the tree) - nothing outside
-        # the two collections' store slots was ever written
         files = {str(p.relative_to(tree)) for p in tree.rglob("*") if p.is_file() and "__pycache__" not in p.parts}
         assert files == {"server/serve.py", "server/relief_tiles.py", "server/aibox/clef_server.py",
                          f"data/db/platefits/{doc_path}.json", "data/db/awtest303/t1.json"}, files
@@ -561,10 +504,6 @@ def test_page_save_stamps_hand(tmp_path):
         except subprocess.TimeoutExpired:
             proc.kill()
 
-
-# ---------------------------------------------------------------------------
-# e. the source line states the book's year once (task 219)
-# ---------------------------------------------------------------------------
 
 @pytest.fixture
 def no_net(monkeypatch):
@@ -594,7 +533,7 @@ def _source_tree(tmp, doc):
     data/raw/commons/big/<plan>.jpg; book: data/raw/books/<ia>/full/<file>), and a copy of
     the real sites.json (the build's final build_site.set_drawings reads it; overlays and
     drawings tolerate a bare site dir)."""
-    t = Path(tmp) / f"src-{doc['site']}.{doc['plan']}"  # one tree per doc: a test may build two
+    t = Path(tmp) / f"src-{doc['site']}.{doc['plan']}"
     (t / "web" / "data" / "sites" / doc["site"]).mkdir(parents=True)
     if doc.get("src") == "commons":
         (t / "data" / "raw" / "commons" / "big").mkdir(parents=True)
@@ -662,4 +601,4 @@ def test_commons_yeared_title_drops_the_repeated_year(tmp_path, no_net):
                    "https://commons.wikimedia.org/wiki/File:Strasbourg_plan_1870.jpg. "
                    "Fitted automatically by the batch on 8 matching points; one rotation and scale "
                    "fits them within 1 m (gate score 8.7 m)")
-    assert " (1870)" not in src  # the label's parenthesis must not follow a title that states the year
+    assert " (1870)" not in src

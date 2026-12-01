@@ -84,30 +84,20 @@ def _fit(root, sid):
     item_cands)."""
     rows = batch_us.candidates(sid, batch_us._plans_rows(str(root)))
     docs = dict(batch_us.pre_docs(str(root), sid))
-    # review items are keyed by their `site` field, not the file name (data/review/README.md)
     item_path, item = review._find_item(str(root), sid)
     item_cands = {c.get("plan"): c for c in (item.get("candidates") or [])} if item else {}
     uncovered = [r for r in rows if r["id"] not in docs and r["id"] not in item_cands]
-    # the pretrained matcher first (fit/matchfit.py): a fit it is sure of becomes a document here; the rest go on
-    # to the review item with their recorded reason (the lead 2026-10-11: two model-free/vision-model fits
-    # failed, the matcher placed the hand-fit plans it was sure of within 26-76 m)
-    # every picture without a document is settled, review-item ones too: a confident matcher fit resolves the
-    # item, a refusal records its reason on the item entry
     results = []
     if any(r["id"] not in docs for r in rows) and matchfit.reachable():
         for path in matchfit.run(str(root), [sid], results=results):
             print(f"fit  matcher: fit written ({Path(path).name})")
         docs = dict(batch_us.pre_docs(str(root), sid))
         uncovered = [r for r in rows if r["id"] not in docs and r["id"] not in item_cands]
-    # the record per picture still without a document: the matcher's per-candidate verdict when it ran
-    # (it settles every doc-less candidate), else the environment fact that it did not run at all
     reasons = ({e["plan"]: e["why"] for e in results if e["outcome"] == "refused"}
                if results else {r["id"]: "no matcher on this machine" for r in uncovered})
     need_fit = bool(uncovered) or (not rows and not batch_us.is_pre_fit(str(root), sid) and item is None)
     if need_fit:
         rec = batch_us.run_sites(str(root), [sid], reasons=reasons)[sid]
-        # the batch runs the whole site and its upsert replaces each entry whole: put the already
-        # covered pictures' entries (line check reasons, gate scores, pairs) back as they were
         new_ids = {r["id"] for r in uncovered}
         keep = [c for p, c in item_cands.items() if p not in new_ids]
         if keep:
@@ -119,7 +109,7 @@ def _fit(root, sid):
             title = (rows_by_id.get(plan) or {}).get("title") or plan
             if d.get("outcome") == "skip":
                 print(f"fit  {title}: skipped: already fitted (doc {sid}.{plan})")
-            else:  # "item": the batch's upsert recorded it in the review item
+            else:
                 print(f"fit  {title}: sent to the review queue ({d.get('why')})")
         if rec.get("no_picture"):
             print("fit  no picture found: the site's review item records that")
@@ -132,7 +122,6 @@ def _fit(root, sid):
             print("fit  already fitted (a fit document or plate fit existed) -> no batch run needed")
         else:
             print("fit  no candidate pictures and the review item already records that -> no batch run needed")
-    # re-read after the run: new documents may exist and the item's entries may have changed
     docs = dict(batch_us.pre_docs(str(root), sid))
     item_path, item = review._find_item(str(root), sid)
     item_cands = {c.get("plan"): c for c in (item.get("candidates") or [])} if item else {}
@@ -207,8 +196,6 @@ def _sync_doc(root, sid, plan, doc):
     title = doc.get("title") or plan
     who = plan_fit.who_placed(doc)
     if who is None:
-        # an unmarked non-auto doc: the line does not guess what it is (it may be a good hand fit
-        # that lost its mark) - refuse: no build, no delete; the item is the record
         review.upsert_item(str(root), sid, [_provenance_entry(doc, root)])
         print(f"sync {title}: refused ({plan_fit.NO_PROVENANCE})")
         return "refused", plan_fit.NO_PROVENANCE
@@ -216,9 +203,6 @@ def _sync_doc(root, sid, plan, doc):
         _stamp_agent(root, sid, plan, doc)
     if who != "hand":
         if doc.get("fitter") == "matcher":
-            # matcher points sit on the matcher's coarse grid and trip the batch-model ladder clause (Castle Neroche
-            # 2026-10-11); the failure that matters for them is a near-line of points that leaves the scale free
-            # (Aesica), so they get the spread check instead (fit/matchfit.spread)
             ratio, sd = matchfit.spread(doc.get("pairs") or [])
             pattern = None if ratio >= matchfit.SPREAD_MIN_RATIO and sd >= matchfit.SPREAD_MIN_SD_PX else (
                 f"matcher points nearly on a line (spread {ratio:.2f}, {sd:.0f} px): the scale is not pinned")
@@ -264,7 +248,7 @@ def _sync(root, sid, docs):
         elif action == "refused":
             refused[plan] = detail
     if sent:
-        plan_fit.prune(root, sid)  # drop the overlays the deleted pattern documents left behind
+        plan_fit.prune(root, sid)
     return failed, sent, refused
 
 
@@ -334,8 +318,6 @@ def main(argv=None):
         json.loads((Path(a.root) / "web" / "data" / "sites.json").read_text())) if s["id"] == a.site)
     failed, sent, refused = _sync(a.root, a.site, docs)
     _entry(a.root, a.site, before)
-    # the sync may have added candidates to the item (a pattern document): re-read it, so the
-    # published count, the derived resolution and the per-picture report all see the new entries
     item_path, item = review._find_item(a.root, a.site)
     item_cands = {c.get("plan"): c for c in (item.get("candidates") or [])} if item else {}
     resolved = review.resolved_doc(item, str(a.root)) if item else None

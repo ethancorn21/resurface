@@ -60,8 +60,8 @@ import sources  # noqa: E402  (the hand-checked file -> QID tables)
 CATALOG_SITES = os.path.join(ROOT, "data", "catalog", "sites.jsonl")
 CATALOG_EXTRAS = os.path.join(ROOT, "data", "catalog", "extras.jsonl")
 REC = "evidence/1"
-DIST_TOL_M = 50e3  # "the coordinates agree": the same place or near it, never another county
-R = 6371008.8  # earth mean radius, as pipeline/finder_common.py hav_m
+DIST_TOL_M = 50e3
+R = 6371008.8
 
 
 def hav_m(lon1, lat1, lon2, lat2):
@@ -120,8 +120,6 @@ def source_tables():
     return out
 
 
-# ---------------------------------------------------------------- the check
-
 def check_commons(row, cats):
     """Verdict for one commons row, from stored fields only. Returns (verdict, kind, reason)."""
     ev = row.get("evidence")
@@ -170,13 +168,13 @@ def check_category(row, ev):
 
 def check_depicts(row, ev):
     prop, val = ev.get("property"), ev.get("value")
-    if prop == "P180":  # the file's own item (Q or local M) says it depicts the site's item
+    if prop == "P180":
         if not ev.get("file_qid"):
             return False, "no file item recorded"
         if val != row.get("qid"):
             return False, f"depicts {val}, not the site's {row.get('qid')}"
         return True, ""
-    if prop in ("P3311", "P18"):  # the site's item lists this file as its plan / image
+    if prop in ("P3311", "P18"):
         if val != row.get("title"):
             return False, "the site's claim does not name this file"
         if ev.get("site_qid") != row.get("qid"):
@@ -232,9 +230,6 @@ def check_sheet(row, ev):
     named = ev.get("named_place")
     if not named:
         return False, "no place named"
-    # the candidate is a glued run of the title/description's own words (e.g. "York Castle" out of
-    # "New York. Castle Garden") that a plain norm-substring would miss, so re-run the extractor: the
-    # stored candidate must still be derivable from the row's printed text
     if named not in sheet_candidates(row.get("title"), row.get("desc")):
         return False, f"the title/description no longer yields the candidate {named!r}"
     try:
@@ -325,7 +320,7 @@ def check(files, books, catalog=CATALOG_SITES):
     out, n, cnt = [], 0, {"PASS": 0, "FAIL": 0, "NONE": 0}
     for r in (load_jsonl(files) if os.path.exists(files) else []):
         if not r.get("title"):
-            continue  # a sentinel row records a site with no old files, not a picture
+            continue
         n += 1
         v, kind, reason = check_commons(r, cats)
         cnt[v] += 1
@@ -343,8 +338,6 @@ def check(files, books, catalog=CATALOG_SITES):
 def _line(v, kind, key, reason):
     return f"{v:4s} {kind:15s} {key}" + (f"  {reason}" if reason else "")
 
-
-# ---------------------------------------------------------------- the record
 
 def record_commons_row(row):
     """Offline evidence for a commons row: the hand-tied sources rows; None otherwise (needs --live)."""
@@ -418,8 +411,6 @@ def record(files, books, live=False, only=None, redo_none=False):
     return n_hand + n_book + n_live
 
 
-# live fetching for the remaining commons rows (paced via commons.get; run with `record --live`)
-
 def fetch_file_cats(titles):
     """{file title: [category names]} in batches of 50."""
     out = {}
@@ -487,10 +478,10 @@ def fetch_file_entities(page_ids):
                 continue
             t, pid = by_mid[mid]
             g = e.get("normalized", {}).get("item")
-            if g:  # the page has a global Wikidata item instead of a local one
+            if g:
                 global_of[g] = t
                 continue
-            st = e.get("statements", e.get("claims", {}))  # the local wiki returns "statements"
+            st = e.get("statements", e.get("claims", {}))
             out[t] = {"item": f"M{pid}",
                       "p180": [x["mainsnak"]["datavalue"]["value"]["id"] for x in st.get("P180", [])
                                if x.get("mainsnak", {}).get("snaktype") == "value"
@@ -547,18 +538,8 @@ def named_places_in(row, site):
     return out
 
 
-# ---------------------------------------------------------------- the sheet-mention extractor (task 801)
-
-# The capitalized-word candidates of a map's own place list (an OS sheet's description enumerates every place
-# on the map): NFKD-normalize, strip the "File:" prefix, truncate the description to a word boundary at 600,
-# split on non-letters AND case/digit boundaries, keep capitalized words (never digits, never all-caps
-# acronyms, never the STOP list - mined from the 354 no-tie rows' capitalized-word frequencies), merge a lone
-# "St" with the next kept word ("St. Louis" -> "St Louis"), and read the runs of adjacent kept words (a comma,
-# a lowercase word of len>=3 or a digit between them breaks a run) into, per run: 2-word pairs, then 3-word
-# phrases, then singles. The STOP list only cuts cost: the 50 km distance guard is the mechanism, a person name
-# or a mis-resolved place simply does not pass it.
 TOKEN = re.compile(r"[A-Z]+(?=[A-Z][a-z])|[A-Z]?[a-z]+|[A-Z]+|[0-9]+")
-REAL_WORD = re.compile(r"[a-z]{3,}")  # a lowercase word of len>=3 between kept words breaks a run
+REAL_WORD = re.compile(r"[a-z]{3,}")
 STOP = set("""file book this that all image images page pages title year years author authors identifier
 subjects subject publisher catalog catalogs catalogue viewer digitizing sponsor contributing library
 libraries collection collections about entry description describes includes volume volumes edition
@@ -591,23 +572,20 @@ def sheet_candidates(title, desc):
     Deterministic over the stored text, so check_sheet re-runs it to re-verify a stored candidate."""
     d = (desc or "")[:600]
     if len(desc or "") > 600 and " " in d:
-        d = d[:d.rfind(" ")]  # word boundary: never present a cut-off word as a candidate
+        d = d[:d.rfind(" ")]
     text = unicodedata.normalize("NFKD", (title or "") + " " + d).encode("ascii", "ignore").decode()
     if text.startswith("File:"):
         text = text[5:]
     toks = TOKEN.findall(text)
     spans = [(m.start(), m.end()) for m in TOKEN.finditer(text)]
-    kept = []  # (tok, is_first_token, orig_tok_index)
+    kept = []
     for i, t in enumerate(toks):
         if t.upper() == "ST" and len(t) <= 2:
-            kept.append(("St", i == 0, i))  # merge marker: "St. Louis" -> "St Louis"
+            kept.append(("St", i == 0, i))
             continue
-        # a digit is never kept (it leaked into v2 and formed junk pairs: barcodes, year ranges, hex fragments)
         if (t[0].isalpha() and len(t) >= 3 and not t.islower()
                 and not (t == t.upper() and t.isalpha()) and t.lower() not in STOP):
             kept.append((t, i == 0, i))
-    # merge a lone "St" with the next kept word ("St. Louis" -> "St Louis"): only when no comma, no lowercase
-    # word and no digit sits between them (else "St" would swallow an unrelated word)
     merged, skip = [], set()
     for j, (t, first, oi) in enumerate(kept):
         if j in skip:
@@ -622,7 +600,7 @@ def sheet_candidates(title, desc):
         merged.append((t, first, oi))
     kept = merged
     if len(kept) == 1 and kept[0][1]:
-        kept = []  # a lone leading word is a heading, not a place
+        kept = []
     runs, run = [], []
     prev_i = None
     for j, (t, first, oi) in enumerate(kept):
@@ -637,7 +615,7 @@ def sheet_candidates(title, desc):
         runs.append(run)
     out = []
     for r in runs:
-        for L in (2, 3):  # pairs first, then 3-word phrases, then singles
+        for L in (2, 3):
             for i in range(len(r) - L + 1):
                 out.append(" ".join(r[i:i + L]))
         out += r
@@ -708,7 +686,7 @@ def part_route(row, site, claims, part_coords):
     for p in part_hits(row, site):
         qid = p.get("qid")
         lon, lat = (part_coords or {}).get(qid, (None, None))
-        if lon is None:  # the part has no coordinates: the site's own point (0 m, always a pass)
+        if lon is None:
             lon, lat, src_qid = slon, slat, site.get("qid")
         else:
             src_qid = qid

@@ -64,27 +64,25 @@ import surveyfit as sf  # noqa: E402
 
 FIXTURE = os.path.join(ROOT, "data", "surveyfit", "fixture_match.json")
 
-# ---------------------------------------------------------------- the synthetic world (frozen)
-
-LAT0, LON0 = 50.0, 2.0          # the site
-SIZE_M = 2000.0                 # the site box (square, so the sheet's a_s is exactly real)
-SHEET = 400                     # the sheet image, px (both sides)
-PLAN = 320                      # the plan panel, px (both sides; the doc's size frame)
-M_PX = 4.0                      # the plan's true scale: ground metres per plan px (size frame)
-SHEET_R = 3.5                   # the sheet glyphs' radius, px
-K0 = aw.ground_scale(LAT0)      # ground metres per Mercator metre at the site latitude
+LAT0, LON0 = 50.0, 2.0
+SIZE_M = 2000.0
+SHEET = 400
+PLAN = 320
+M_PX = 4.0
+SHEET_R = 3.5
+K0 = aw.ground_scale(LAT0)
 SITE_ID = "synthetic-site-304"
 PLAN_ID = "c_synthfit304"
 SITE = {"id": SITE_ID, "lon": LON0, "lat": LAT0, "size_m": [SIZE_M, SIZE_M]}
 ROW = {"id": PLAN_ID, "size": [PLAN, PLAN]}
-JUNK_SEED = 304777              # the stub's junk match pairs (one fixed seeded set)
-JITTER_SEED = 304778            # the stub's per-glyph quality wobble (a separate fixed set)
-JITTER_PX_PER_DEG = 0.6         # the stub's match-quality degradation, px per degree of error
-WOBBLE_PX = 0.25                # the stub's intrinsic matcher noise, px (sub-pixel keypoint precision)
-CENTER = np.array([0.5 * PLAN, 0.5 * PLAN])     # the panel centre (the sweep rotates about it)
-CANDIDATE_THETAS = [2.0 * i for i in range(180)]  # the stub's rotation-resolution candidates
-HIT_PX = 2.0                    # a glyph counts as "seen" within this many px of its expected spot
-ORIENTED_MIN = 8                # >= this many seen glyphs: the image is a real (rotated) plan
+JUNK_SEED = 304777
+JITTER_SEED = 304778
+JITTER_PX_PER_DEG = 0.6
+WOBBLE_PX = 0.25
+CENTER = np.array([0.5 * PLAN, 0.5 * PLAN])
+CANDIDATE_THETAS = [2.0 * i for i in range(180)]
+HIT_PX = 2.0
+ORIENTED_MIN = 8
 
 
 def sheet_corners():
@@ -217,8 +215,6 @@ def build_world(theta_d):
             "junk_plan": junk_plan_centers(), "junk_p0": jp, "junk_p1": jq}
 
 
-# ---------------------------------------------------------------- the stub matcher
-
 def _ink(im):
     return (np.asarray(im) < 128).any(axis=2)
 
@@ -227,7 +223,6 @@ def _centroids(ink):
     lab, n = ndi.label(ink, structure=np.ones((3, 3)))
     if not n:
         return np.zeros((0, 2))
-    # scipy 1.18: with an index array, one (cy, cx) tuple per label, not per axis
     com = ndi.center_of_mass(ink, lab, np.arange(1, n + 1))
     return np.array([(c[1], c[0]) for c in com], float)
 
@@ -246,7 +241,7 @@ def _resolve_theta(world, cents):
     expected glyph positions best match the measured component centroids.
     -> (theta or None when the image is not a recognisable rotated plan, the per-glyph
     measured centroids for the resolved theta)."""
-    if cents.shape[0] == 0:      # a panel with no ink: nothing to resolve
+    if cents.shape[0] == 0:
         return None, {}
     best = None
     for th in CANDIDATE_THETAS:
@@ -281,7 +276,7 @@ def _sheet_state(world, ink1):
                     ink1[max(0, iy - 1):iy + 2, max(0, ix - 1):ix + 2].any():
                 n += 1
         return n
-    if seen(orig) >= SHEET_R * 4:      # 14 real glyphs: >= 12 seen -> the real sheet
+    if seen(orig) >= SHEET_R * 4:
         return "real"
     if len(shifted) and seen(shifted) == len(shifted):
         return "shifted"
@@ -442,8 +437,6 @@ def _placement_error_m(result, theta_d):
     return abs(ar - a) * K0, abs(br - b) * K0
 
 
-# ---------------------------------------------------------------- the tests
-
 def test_fixed_rotation_recovers_known_placement(tmp_path):
     """The sign-convention lock: a plan drawn with its north 42 deg clockwise of page-up, fit
     with rot=+42 (the method's own prior would fix the rotation here), recovers the true
@@ -530,7 +523,6 @@ def test_recorded_match_response_reproduces_ransac_and_score():
     s = sf.score(int(mask.sum()), len(p0), rms)
     rec = fx["ransac"]
     assert a is not None, "the fixture response must yield a similarity"
-    # float tolerance, not ==: the last bit differs between the Mac (arm64) and the VM (x86)
     close = lambda u, v: abs(u - v) <= 1e-9 * max(1.0, abs(v))
     assert close(a.real, rec["a"][0]) and close(a.imag, rec["a"][1]), "ransac a drifted"
     assert close(b.real, rec["b"][0]) and close(b.imag, rec["b"][1]), "ransac b drifted"
@@ -548,8 +540,6 @@ def test_matcher_unavailable_is_a_method_reason(tmp_path):
     assert r["placement"] is None and r["objective"] is None
     assert state["calls"] == [], "no /match call may be attempted once /health fails"
 
-
-# ---------------------------------------------------------------- fixture generation (run once, commit)
 
 def _ideal_response(theta_d):
     """The fixed synthetic /match response for the fixture: the ideal true pairs (no

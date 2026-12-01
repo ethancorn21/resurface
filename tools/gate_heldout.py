@@ -36,15 +36,8 @@ import aw  # noqa: E402
 import fit_gate  # noqa: E402
 import plan_fit  # noqa: E402
 
-SEED = 20260108  # the registered winning seed (docs/gate.md section 3)
+SEED = 20260108
 
-# The sets registered in docs/gate.md section 3 (names only). They are the frozen set: the
-# one-shot proof is about exactly these 20 names, not whatever is in data/db/platefits/.
-# Documents added after the registration are excluded from the proof - the batch's automatic
-# output ("auto": true) and any new hand fit, which stays subject to the production fit gate
-# (fit_gate.gate) at fit time; both only ever ADD names. If a registered name stops being a
-# non-automatic document (renamed, deleted, or gained "auto": true) the registered partition is
-# void: fail loudly instead of scoring a silently different set.
 REGISTERED = {
     "held": [
         "arbor-low-q630312.earthworkenglan01allcgoog_n0597_1",
@@ -90,7 +83,7 @@ def partition(platefits_dir=None):
         platefits_dir = os.path.join(ROOT, "data", "db", "platefits")
     non_auto = [os.path.basename(p)[:-5]
                 for p in sorted(glob.glob(os.path.join(platefits_dir, "*.json")))
-                if not json.load(open(p)).get("auto")]  # a doc without the field is a hand fit
+                if not json.load(open(p)).get("auto")]
     registered = set(REGISTERED["held"]) | set(REGISTERED["dev"])
     missing = sorted(registered - set(non_auto))
     if missing:
@@ -139,8 +132,8 @@ def placements(name, doc, site_ids, sites):
     a, b = plan_fit.similarity(pairs)[:2]
     k = aw.ground_scale(float(p[:, 3].mean()))
     w = p[:, 0] - 1j * p[:, 1]
-    c_m = (a * w + b).mean()  # placement centroid, Mercator metres
-    c = k * c_m               # placement centroid, ground metres
+    c_m = (a * w + b).mean()
+    c = k * c_m
     r10 = np.exp(1j * math.radians(10))
     next_sid = site_ids[(site_ids.index(sid) + 1) % len(site_ids)]
     return {

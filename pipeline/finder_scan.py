@@ -23,9 +23,7 @@ import finder_osm  # noqa: E402
 from finder_common import AREAS, ROOT, terrain_class  # noqa: E402
 
 TILE_M, PAD_M, PX_M = 4000.0, 560.0, 2.0
-RING_MIN_SNR = 1.5  # small rings below this are not kept on disk (the old scan kept everything: 25 MB of noise);
-# big rings (r >= 60 m) are kept down to snr 0.3: the known great circles score 0.85-1.0
-
+RING_MIN_SNR = 1.5
 
 def boxes_path(name):
     return os.path.join(ROOT, "data", "scan", name, "area.json")
@@ -100,11 +98,9 @@ class AreaScan:
         if z is None:
             return None
         r, c = (int(round(v)) for v in self.lonlat_to_px(ty, tx, lon, lat))
-        if not valid[r, c] and not mask[r, c]:  # water or no data (masked modern ground is kept)
+        if not valid[r, c] and not mask[r, c]:
             return None
         return terrain_class(z, PX_M, r, c)
-
-    # ------------------------------------------------------------------ detection
 
     def detect_tile(self, ty, tx, rings=True):
         out_p = os.path.join(self.d, "det", f"{ty}_{tx}.json")
@@ -180,7 +176,7 @@ class AreaScan:
             return [(ty, tx) for ty in range(self.ny) for tx in range(self.nx)]
         from PIL import Image, ImageDraw
         d = json.load(open(poly_path))
-        S = 8  # raster cells per tile
+        S = 8
         im = Image.new("L", (self.nx * S, self.ny * S), 0)
         dr = ImageDraw.Draw(im)
         for f in d["features"]:
@@ -197,7 +193,7 @@ class AreaScan:
 
     def run(self, rings=True, poly=None):
         tiles = self.tiles_in(poly)
-        mod = os.environ.get("TILE_MOD")  # "n,i": only tiles whose row % n == i (parallel runs)
+        mod = os.environ.get("TILE_MOD")
         if mod:
             n, i = map(int, mod.split(","))
             tiles = [t for t in tiles if t[0] % n == i]
@@ -237,7 +233,7 @@ class AreaScan:
                 p = os.path.join(self.d, "det", f"{ty}_{tx}.json")
                 if not os.path.exists(p):
                     continue
-                for _ in range(5):  # a ring re-run may be rewriting the file
+                for _ in range(5):
                     try:
                         r = json.load(open(p))
                         break
@@ -283,7 +279,7 @@ if __name__ == "__main__":
     if a[1] == "run":
         box = tuple(map(float, a[3:7])) if len(a) >= 7 else None
         AreaScan(a[2], box).run(rings=os.environ.get("RINGS", "1") != "0", poly=os.environ.get("POLY"))
-    elif a[1] == "rings":  # recompute the ring stage only, keeping the mound detections
+    elif a[1] == "rings":
         sc = AreaScan(a[2])
         for ty, tx in sc.tiles_in(os.environ.get("POLY")):
             p = os.path.join(sc.d, "det", f"{ty}_{tx}.json")
@@ -298,7 +294,7 @@ if __name__ == "__main__":
             r["rings_v"] = 2
             aw.save_json(p, r)
             print(f"  rings {ty},{tx}: {len(r['rings'])} in {time.time() - t0:.0f}s", flush=True)
-    elif a[1] == "fetch":  # DEM + mask tiles only (no detection): lets held-out areas be prepared unseen
+    elif a[1] == "fetch":
         sc = AreaScan(a[2], tuple(map(float, a[3:7])) if len(a) >= 7 else None)
         for ty, tx in sc.tiles_in(os.environ.get("POLY")):
             if True:

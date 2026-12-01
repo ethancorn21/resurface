@@ -38,11 +38,7 @@ WEB = os.path.join(ROOT, "web", "data", "sites")
 BUCKET = "mapseries-tilesets"
 CREDIT = "Maps: National Library of Scotland (maps.nls.uk), Ordnance Survey"
 
-# family -> how its sets are named on S3 and how they are labelled. The dates are the NLS/OS ranges for the edition, not per sheet.
-# Which edition a set holds was read off the maps (side-by-side tiles at Amesbury, Newgrange): "inferred" labels are marked so.
 FAMILIES = {
-    # surveyed county by county, northern counties in the 1840s-60s, southern ones as late as the 1880s (Wiltshire's Silbury sheet
-    # is c. 1880: about 145 years old); NLS's sheet dates were not reachable, so the edition range is what the label says
     "six-inch-1st": dict(kind="map", scale="1:10,560", years="surveyed 1840s-1880s by county", year=1842, maxz=17, inferred=True,
                          label="Ordnance Survey six-inch map, England and Wales, 1st edition"),
     "scotland-6-first": dict(kind="map", scale="1:10,560", years="1st edition, 1843-1882", year=1843, maxz=17, sets=["os/6inchfirst"],
@@ -54,7 +50,7 @@ FAMILIES = {
     "roy": dict(kind="map", scale="c. 1:36,000", years="1747-1755", year=1750, maxz=14, sets=["roy/lowlands", "roy/highlands"],
                 label="Roy's Military Survey of Scotland"),
 }
-MIN_AGE_YEARS = 150  # a family whose edition starts later than this many years ago is not built
+MIN_AGE_YEARS = 150
 IRISH = ("antrim armagh carlow cavan clare cork donegal down dublin fermanagh galway kerry kildare kilkenny kings leitrim limerick "
          "londonderry longford louth mayo meath monaghan queens roscommon sligo tipperary tyrone waterford westmeath wexford wicklow").split()
 SKIP_25 = ("key", "parishes", "holes", "blue", "govan", "edinburgh_1914", "additions", "addition", "correction", "Shrop", "wales")
@@ -105,7 +101,7 @@ def tile(path, z, x, y):
             return None
         try:
             return Image.open(cache).convert("RGBA")
-        except Exception:  # a download that was cut off: fetch it again
+        except Exception:
             os.remove(cache)
     os.makedirs(os.path.dirname(cache), exist_ok=True)
     u = s3.url(BUCKET, f"{path}/{z}/{x}/{y}.png")
@@ -116,7 +112,7 @@ def tile(path, z, x, y):
             open(cache, "wb").close()
             return None
         raise
-    img = Image.open(io.BytesIO(body)).convert("RGBA")  # raises on a truncated body, before it is cached
+    img = Image.open(io.BytesIO(body)).convert("RGBA")
     tmp = f"{cache}.{os.getpid()}.part"
     with open(tmp, "wb") as f:
         f.write(body)
@@ -128,7 +124,7 @@ def has_tile(path, lon, lat, z):
     mx, my = aw.to_merc(lon, lat)
     px, py = world_px(mx, my, z)
     t = tile(path, z, int(px // 256), int(py // 256))
-    return t is not None and bool((np.asarray(t)[..., 3] > 8).any())  # counties return transparent tiles beyond their edge
+    return t is not None and bool((np.asarray(t)[..., 3] > 8).any())
 
 
 def mosaic(path, bbox, z, ow, oh):
@@ -161,13 +157,13 @@ def merge_counties(layers, px_m, window_m=100):
     for arr in layers:
         got = arr[..., 3] > 8
         d = uniform_filter(aw.ink_mask(arr[..., :3], got).astype(np.float32), k)
-        dens.append(np.where(got, d + 1e-6, -1.0))  # +1e-6: any data beats none; ties go to the first set
+        dens.append(np.where(got, d + 1e-6, -1.0))
     pick = np.argmax(np.stack(dens), axis=0)
     return np.take_along_axis(np.stack(layers), pick[None, ..., None], 0)[0]
 
 
 def covers(lon, lat):
-    return -10.7 <= lon <= 1.9 and 49.8 <= lat <= 61.0  # the NLS sets cover Britain and Ireland only
+    return -10.7 <= lon <= 1.9 and 49.8 <= lat <= 61.0
 
 
 def build(site_path, px=1.5, families=None, list_only=False):
@@ -182,9 +178,9 @@ def build(site_path, px=1.5, families=None, list_only=False):
     deps = json.load(open(dep_path)) if os.path.exists(dep_path) else {"depictions": []}
     sets = set_names()
     probe = [(fam, p) for fam in FAMILIES if not families or fam in families for p in sets.get(fam, [])]
-    with cf.ThreadPoolExecutor(16) as ex:  # one tile per set says whether the set covers the site (counties are separate sets)
+    with cf.ThreadPoolExecutor(16) as ex:
         hit = set(fp for fp, ok in zip(probe, ex.map(lambda fp: has_tile(fp[1], site["lon"], site["lat"], min(15, FAMILIES[fp[0]]["maxz"])), probe)) if ok)
-    skip = set(site.get("skip_maps", []))  # layers a person looked at and rejected for this site (data/catalog/candidates.json "skip_maps")
+    skip = set(site.get("skip_maps", []))
     newest = time.gmtime().tm_year - MIN_AGE_YEARS
     for fam, meta in FAMILIES.items():
         if (families and fam not in families) or fam in skip or meta["year"] > newest:
@@ -197,17 +193,17 @@ def build(site_path, px=1.5, families=None, list_only=False):
             print(sid, fam, "->", paths)
             continue
         name = f"{fam.replace('scotland-', 'scot-')}.webp"
-        fpx = max(min(px, meta.get("px", px)), max(site["width_m"], site["height_m"]) / 3200)  # a family may ask for finer pixels; never more than 3200 a side
+        fpx = max(min(px, meta.get("px", px)), max(site["width_m"], site["height_m"]) / 3200)
         ow, oh = int(site["width_m"] / fpx), int(site["height_m"] / fpx)
         layers, used = [], []
-        for p in paths:  # a site near a county line takes both counties' sets
+        for p in paths:
             m, share = mosaic(p, bbox, z, ow, oh)
             if m is None:
                 continue
             arr = np.asarray(m)
             got = arr[..., 3] > 8
             if meta["kind"] == "map" and got.any() and aw.ink_share(arr[..., :3], got) < aw.MIN_INK:
-                continue  # the neighbouring county's sheet margin: blank paper that would hide the real map
+                continue
             layers.append(arr)
             used.append(p)
         paths = used
@@ -218,7 +214,7 @@ def build(site_path, px=1.5, families=None, list_only=False):
         if cover < 0.2:
             print(sid, fam, "covers only %.0f%% of the site box: skipped" % (100 * cover))
             continue
-        if meta["kind"] == "map" and aw.ink_share(arr[..., :3], have) < aw.MIN_INK:  # e.g. the 1st-edition sheet that stops short of the site
+        if meta["kind"] == "map" and aw.ink_share(arr[..., :3], have) < aw.MIN_INK:
             print(sid, fam, "the part of the sheet inside the box is blank paper: skipped")
             continue
         img.save(os.path.join(out_dir, name), quality=80, method=6)
@@ -233,7 +229,7 @@ def build(site_path, px=1.5, families=None, list_only=False):
     if not list_only:
         deps["depictions"].sort(key=lambda d: d.get("year", 0))
         aw.save_json(dep_path, deps)
-        import depict  # the page's survey-red "ink" version of every old map (aerials are left alone)
+        import depict
         depict.add_ink(sid)
 
 

@@ -120,7 +120,7 @@ def main(limit=None):
             if i % 25 == 0:
                 print(f"  {i + 1}/{len(todo)} {s['id']} res={rec.get('best_res_m')} valid={rec.get('valid_frac')} "
                       f"hf={rec.get('hf_std_cm')} {time.time() - t0:.0f}s", flush=True)
-            time.sleep(0.5)  # throttle: one entry at a time, half a second between
+            time.sleep(0.5)
     keep = ("id", "ok", "lidar_1m", "best_res_m", "best_title", "acquired", "valid_frac", "hf_std_cm", "relief_m")
     with open(OUT, "w") as f:
         for s in us:

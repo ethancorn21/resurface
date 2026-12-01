@@ -16,7 +16,7 @@ import aw  # noqa: E402
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 FD = os.path.join(ROOT, "data", "finder")
 
-AREAS = {  # name: (lon0, lat0, lon1, lat1, role)
+AREAS = {
     "ross": (-83.12, 39.24, -82.88, 39.42, "tune"),
     "newark": (-82.53, 39.97, -82.33, 40.09, "heldout"),
     "fortancient": (-84.29, 39.30, -84.06, 39.43, "heldout"),

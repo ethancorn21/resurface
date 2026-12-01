@@ -40,16 +40,13 @@ EXTRAS = os.path.join(ROOT, "data", "catalog", "extras_van_deventer.jsonl")
 FILES = os.path.join(ROOT, "data", "commons", "files_van_deventer.jsonl")
 CLASSIFIED = os.path.join(ROOT, "data", "commons", "classified_van_deventer.jsonl")
 FILES_CANONICAL = os.path.join(ROOT, "data", "commons", "files.jsonl")
-# The canonical files 211 consolidates into (module-level so a test can point them at a temp copy):
 EXTRAS_CANONICAL = os.path.join(ROOT, "data", "catalog", "extras.jsonl")
 SITES_CATALOG = os.path.join(ROOT, "data", "catalog", "sites.jsonl")
 SITES_WEB = os.path.join(ROOT, "web", "data", "sites.json")
-NO_BOOKS = os.path.join(ROOT, "data", "books", ".no-books")  # never exists: check() skips an absent books file
+NO_BOOKS = os.path.join(ROOT, "data", "books", ".no-books")
 
 CATALOG_PARENT = "Maps by Jacob van Deventer"
-CHAIN_FETCH_CAP = 60  # the --chain BFS's per-town fetch budget: measured chains are 3-5 hops and a few
-                      # dozen fetches, but a frontier the map tree does not close within 6 hops (a
-                      # disambiguated p373) explodes - the cap sends that town to the caption route
+CHAIN_FETCH_CAP = 60
 COLLECTIONS = [
     "Maps by Jacob van Deventer (Biblioteca Nacional de España)",
     "Maps by Jacob van Deventer (Nationaal Archief)",
@@ -57,28 +54,7 @@ COLLECTIONS = [
     "Atlas des villes des Pays-Bas : 73 places levées entre 1550 et 1565 sur les ordres de Charles Quint et de Philippe II",
 ]
 
-# The 66 town categories of CATALOG_PARENT (list_categories() asserts the live list against this table).
-# region: the catalog's lowercase value (build_catalog.REGION_NAME has netherlands/belgium/france; "luxembourg"
-# has no key yet - the display falls back to the raw value, the 213 "Italy" pattern before 214).
-# qid/label/lon/lat/p625/place/wikipedia/p373/date: recorded by the hand check after --verify prints the fact
-# sheet (discovery when qid is absent, re-verification when present). lon/lat is the old-town centre, not just
-# the municipality point (Gouda misses by up to 800 m; p625 records the municipality value). p373 is the exact
-# P373 category string (the category route's target and the staged row's "cat"). date is the known drawing date
-# used when the file page carries only an upload date (the Gouda/Zwolle precedent). done: the six already
-# hand-tied in pipeline/sources.py (never re-staged here). file: the one staged picture (the best full plan).
-# chain: the verified category chain (the file category's parents up to p373; the category evidence kind),
-# kept in the CHAINS table below (one place for the walked paths) and read through chain_of().
-# caption: the place string the file's title/desc actually prints (the caption route's named_place).
 TOWNS = {
-    # -- the Netherlands (19 categories: 16 to stage + the 3 done; "Groningen (province)" is a province map, a
-    # documented drop: it is not a town plan). QIDs hand-verified 2026-10-11 (--verify: label, P625, P373, enwiki;
-    # the P373 of every city item is its own town category - the category route's target). lon/lat is the
-    # old-town centre the plan is centred on; p625 records the municipality point (the Gouda 800 m case); the
-    # per-town distances are in docs/lead_van_deventer.md. file/date recorded 2026-10-11 from the live --files
-    # inventory (the 16 NL towns + the 4 collection categories): 13 of the 16 carry their one staged picture;
-    # the other 3 (Groningen (province), Leeuwarden, Middelburg) are documented drops, the reason in `note` and
-    # in docs/lead_van_deventer.md (Per town). date = the known drawing date used when the file page carries
-    # only its own (upload/scan) date: the row then keeps the page value as date_commons. --
     "Aardenburg": dict(region="netherlands", cat="Map of Aardenburg by Jacob van Deventer",
                        qid="Q955", label="Aardenburg", lon=3.4453, lat=51.2744, p625=(3.445278, 51.274444),
                        place="Sluis", wikipedia="https://en.wikipedia.org/wiki/Aardenburg", p373="Aardenburg",
@@ -98,8 +74,7 @@ TOWNS = {
     "Goes": dict(region="netherlands", cat="Map of Goes by Jacob van Deventer",
                  qid="Q81220", label="Goes", lon=3.885, lat=51.5043, p625=(3.883333, 51.5),
                  place="Goes", wikipedia="https://en.wikipedia.org/wiki/Goes", p373="Goes",
-                 file="File:Goes 1572 Bijkrt v Deventer.jpg"),  # the only Goes row in the c. 1545-1565 window
-                 # (page date 1560); the netkaart (1572/1575) is a later revision - lead doc
+                 file="File:Goes 1572 Bijkrt v Deventer.jpg"),
     "Groningen": dict(region="netherlands", cat="Map of Groningen (city) by Jacob van Deventer",
                       qid="Q749", label="Groningen", lon=6.571, lat=53.2197, p625=(6.5675, 53.218889),
                       place="Groningen (province)", wikipedia="https://en.wikipedia.org/wiki/Groningen",
@@ -117,8 +92,7 @@ TOWNS = {
                     place="North Holland", wikipedia="https://en.wikipedia.org/wiki/Haarlem", p373="Haarlem",
                     file="File:Kaart van de stad Haarlem, waarop de kerken, kloosters, stadspoorten en "
                          "invalswegen staan aangegeven kartografisch document door Jacobus van Deventer vervaardigd "
-                         "voor Filips II, Inventarisnummer NL-HlmNHA 1100 KNA006000046.JPG"),  # 1565, the Haarlem
-                    # municipal collection's scan of the drawing (lead doc)
+                         "voor Filips II, Inventarisnummer NL-HlmNHA 1100 KNA006000046.JPG"),
     "Leeuwarden": dict(region="netherlands", cat="Map of Leeuwarden by Jacob van Deventer",
                        qid="Q25390", label="Leeuwarden", lon=5.793, lat=53.2007, p625=(5.783333, 53.2),
                        place="Friesland", wikipedia="https://en.wikipedia.org/wiki/Leeuwarden", p373="Leeuwarden",
@@ -133,184 +107,117 @@ TOWNS = {
                         qid="Q2590944", label="Reimerswaal", lon=4.172486, lat=51.507539,
                         p625=(4.172486, 51.507539),
                         place="Zeeland", wikipedia="https://en.wikipedia.org/wiki/Reimerswaal_(city)",
-                        p373="Reimerswaal", file="File:Reimerswaal 1560 Minuut v Deventer.jpg"),  # the original
-                        # minuutkaart (3501x2541, 1560); the bijkaart/netkaart/1545-BNE copies not staged
+                        p373="Reimerswaal", file="File:Reimerswaal 1560 Minuut v Deventer.jpg"),
     "Rotterdam": dict(region="netherlands", cat="Maps of Rotterdam by Jacob van Deventer",
                       qid="Q34370", label="Rotterdam", lon=4.4745, lat=51.9155, p625=(4.48, 51.92),
                       place="South Holland", wikipedia="https://en.wikipedia.org/wiki/Rotterdam", p373="Rotterdam",
                       file="File:Map of Rotterdam around 1560s by Jacob van Deventer.jpg",
-                      date="circa 1560"),  # the page's year-only date is 1563 (one year of the drawing's 1558-1563
-                      # window); the row carries the known "circa 1560" (the title's own "around 1560s"), keeping
-                      # 1563 as date_commons - the Gouda/Zwolle precedent, lead doc
-    "Sluis": dict(region="netherlands", cat="Map of Sluis by Jacob van Deventer",  # the name search "Sluis"
-                  # resolves FIRST to Q2065987 (no enwiki, P625 8 km SW, P373 'Sluis (city)') - the trap, lead doc
+                      date="circa 1560"),
+    "Sluis": dict(region="netherlands", cat="Map of Sluis by Jacob van Deventer",
                   qid="Q10080", label="Sluis", lon=3.493, lat=51.347, p625=(3.5, 51.35),
                   place="Zeeland", wikipedia="https://en.wikipedia.org/wiki/Sluis", p373="Sluis",
                   file="File:Plattegrond van J. van Deventer, reproductie uit album Rijksdienst voor de Monumenten "
                        "Zorg te Zeist en Sint Anna ter Muiden - Sluis - 20201361 - RCE.jpg",
-                  date="circa 1545-1565"),  # the 1980 RCE album reproduction (the only full-plan candidate; the
-                  # Zwolle done-row precedent) - the known drawing window goes on the row, date_commons keeps 1980;
-                  # its category also holds 227 Damme.jpg (Damme's netkaart, misfiled here - lead doc)
+                  date="circa 1545-1565"),
     "The Hague": dict(region="netherlands", cat="Map of The Hague by Jacob van Deventer",
                       qid="Q36600", label="The Hague", lon=4.305, lat=52.079, p625=(4.31, 52.08),
                       place="South Holland", wikipedia="https://en.wikipedia.org/wiki/The_Hague", p373="The Hague",
-                      file="File:1558, Den Haag. Jacob van Deventer.jpg"),  # the same file (the autograph) is in
-                      # the Nationaal Archief collection category
+                      file="File:1558, Den Haag. Jacob van Deventer.jpg"),
     "Utrecht": dict(region="netherlands", cat="Maps of Utrecht (city) by Jacob van Deventer", search="Utrecht",
                     qid="Q803", label="Utrecht", lon=5.1185, lat=52.091, p625=(5.121667, 52.090833),
                     place="Utrecht (province)", wikipedia="https://en.wikipedia.org/wiki/Utrecht",
-                    p373="Utrecht (city)", file="File:Utrecht.jpg"),  # 1565-1570, the full plan; the three RCE
-                    # album reproductions (1955/1982) and the Buiten-Wittevrouwen suburb map are not staged
+                    p373="Utrecht (city)", file="File:Utrecht.jpg"),
     "Valkenburg": dict(region="netherlands", cat="Map of Valkenburg, Limburg by Jacob van Deventer",
                        qid="Q100076", label="Valkenburg", lon=5.83205, lat=50.86523, p625=(5.83205, 50.86523),
                        place="Limburg", p373="Valkenburg, Limburg",
                        file="File:Plattegrond van J. van Deventer, reproductie uit album Rijksdienst voor de "
                             "Monumenten Zorg te Zeist - Valkenburg - 20237999 - RCE.jpg",
-                       date="circa 1545-1565"),  # the 1980 RCE album reproduction (the only full-plan candidate;
-    # the same file is in the RCE category) - the known drawing window goes on the row, date_commons keeps 1980;
-    # the other nine files (detail crops, 346-944 px) are not staged (lead doc)
+                       date="circa 1545-1565"),
     "Gouda": dict(region="netherlands", cat="Map of Gouda by Jacob van Deventer", qid="Q84125", done=True),
     "Zwolle": dict(region="netherlands", cat="Map of Zwolle by Jacob van Deventer", qid="Q793", done=True),
     "Venlo": dict(region="netherlands", cat="Map of Venlo by Jacob van Deventer", qid="Q9777", done=True),
-    # -- Belgium (24 categories: 22 to stage + the 2 done; Le Rœulx joined from the prep's France list in
-    # iter 49 - its verified item sits in Hainaut, Belgium - and Beaumont joined in iter 52, its atlas plate
-    # showing the Sambre bisecting the town and the counts' chateau (Beaumont (Nord) has neither)). QIDs
-    # hand-verified 2026-10-11 in one --verify discovery run (transcript /tmp/vd_verify_be_iter45.txt;
-    # Beaumont re-verified in iter 52 - the first search hit WITH a P625 is Q128282 'Beaumont' (Texas),
-    # ~7000 km away, the trap; the recorded label, P373 and enwiki confirm Q95100): every label matches the
-    # town (Leuze's verified item carries the official disambiguated name 'Leuze-en-Hainaut'), every P373 is
-    # its exact recorded string, every P625 sits at the town; the site point is the P625 rounded (the hand
-    # check found no offset from the old-town centre, unlike the NL Gouda 800 m case). Five items carry a
-    # disambiguated P373 (Brussels 'Brussels (municipality)', Halle 'Halle (Belgium)', Mons 'Mons (Hainaut)',
-    # Leuze 'Leuze-en-Hainaut', Beaumont 'Beaumont (Hainaut)') - the category route targets that exact
-    # string, the chain walk must reach it. Mons was NOT in its search's top 5 (the French communes outrank
-    # it - the batch's biggest trap, found by a follow-up search at limit 20; lead doc). file/date recorded
-    # 2026-10-11 (iter 46) from the live --files inventory (transcript /tmp/vd_files_be_iter46.txt) plus a
-    # 1200 px thumb eye check of every ambiguous candidate; Le Rœulx's and Beaumont's file= came in iter 52
-    # (the 1545 BNE atlas plates; transcript /tmp/vd_files_fr_iter50.txt + the 1280 px eye check
-    # /tmp/vd_fr_thumbs/): 21 of the 22 carry their one staged picture (17 of the BNE atlas 1545 sheets +
-    # the Ostend plate, circa 1562 + the KBR Brussels and Mechelen autographs and the full, caption-dated
-    # Bruges plan); Aarschot is the documented drop (both files dated 1570, outside the c. 1545-1565 window
-    # - the reason in `note` and the lead doc). No BE QID is in the built catalog (the 12575-site check of
-    # 2026-10-11): all 22 get new catalog entries. --
     "Ath": dict(region="belgium", cat="Map of Ath by Jacob van Deventer",
                 qid="Q95096", label="Ath", lon=3.7769, lat=50.6311, p625=(3.776941, 50.631139),
                 place="Arrondissement of Ath", wikipedia="https://en.wikipedia.org/wiki/Ath", p373="Ath",
-                file="File:Ath - Deventer.jpg"),  # the 1545 BNE atlas plate (3438x2614; page date 1545 = the drawing's)
+                file="File:Ath - Deventer.jpg"),
     "Braine-le-Comte": dict(region="belgium", cat="Map of Braine-le-Comte by Jacob van Deventer",
                             qid="Q95129", label="Braine-le-Comte", lon=4.1361, lat=50.6097, p625=(4.136111, 50.609722),
                             place="Arrondissement of Soignies", wikipedia="https://en.wikipedia.org/wiki/Braine-le-Comte",
                             p373="Braine-le-Comte",
-                            file="File:Braine-le-Comte - Deventer.jpg"),  # the 1545 BNE atlas plate (1816x2614)
+                            file="File:Braine-le-Comte - Deventer.jpg"),
     "Bruges": dict(region="belgium", cat="Maps of Bruges by Jacob van Deventer",
                    qid="Q12994", label="Bruges", lon=3.2242, lat=51.2089, p625=(3.224167, 51.208889),
                    place="Arrondissement of Bruges", wikipedia="https://en.wikipedia.org/wiki/Bruges",
                    p373="Bruges", file="File:Map of Bruges by Jacob van Deventer.jpg",
-                   date="circa 1550"),  # the full plan (2770x4659): the page date 2013-01-17 12:04:47 is an upload
-                   # timestamp, but the sheet's own caption block (bottom edge, partly torn away) reads "en
-                   # omgeving omstreeks den jare 1550. Plattegrond in kleuren. Originalade Teckening van den
-                   # be-Keizerlijken..." - the drawing dates itself c. 1550, so the row carries the known date
-                   # and keeps the page value as date_commons (the Gouda/Zwolle precedent). Not staged: the five
-                   # detail crops (573-1180 px; their QS 'circa 1558' loses to the sheet's own caption) and
-                   # 'Plan Brugge Jacob van Deventer ca.1560.jpg' (1400x1867, a published reproduction per
-                   # C. Ruelen) - lead doc
+                   date="circa 1550"),
     "Brussels": dict(region="belgium", cat="Maps of Brussels by Jacob van Deventer",
                      qid="Q239", label="Brussels", lon=4.3517, lat=50.8467, p625=(4.351667, 50.846667),
                      place="Arrondissement of Brussels-Capital",
                      wikipedia="https://en.wikipedia.org/wiki/City_of_Brussels", p373="Brussels (municipality)",
                      file="File:Brussels map by Jacob van Deventer, Atlas des villes des Pays-Bas, 73 places levées, ca. 1555 (2) 01.png"),
-                     # the KBR autograph (8908x10941), page 'circa 1555' = the drawing's date, cleanly cropped.
-                     # Not staged: the same sheet WITH a TIFFEN colour-calibration strip ('(2).png', 9216x12288),
-                     # the '(2) 02' detail (5580x5478), the three small Brussel 1550/1555/1560 scans (470-1233 px;
-                     # the 1560 one is the 'minuut' per the desc) and Molenbeek.1550.jpg (378x565, Molenbeek +
-                     # the west of the 2e enceinte - a partial, the work list's 'Brussel, 1550 (westelijk gedeelte)')
     "Chimay": dict(region="belgium", cat="Map of Chimay by Jacob van Deventer",
                    qid="Q95380", label="Chimay", lon=4.3173, lat=50.0479, p625=(4.317334, 50.047927),
                    place="Arrondissement of Thuin", wikipedia="https://en.wikipedia.org/wiki/Chimay", p373="Chimay",
-                   file="File:Chimay - Deventer.jpg"),  # the 1545 BNE atlas plate (1816x2614)
+                   file="File:Chimay - Deventer.jpg"),
     "Chièvres": dict(region="belgium", cat="Map of Chièvres by Jacob van Deventer",
                      qid="Q95318", label="Chièvres", lon=3.8, lat=50.5833, p625=(3.8, 50.583333),
                      place="Arrondissement of Ath", wikipedia="https://en.wikipedia.org/wiki/Chièvres", p373="Chièvres",
-                     file="File:Chièvres - Deventer.jpg"),  # the 1545 BNE atlas plate (1816x2614)
+                     file="File:Chièvres - Deventer.jpg"),
     "Enghien": dict(region="belgium", cat="Map of Enghien by Jacob van Deventer",
                     qid="Q666238", label="Enghien", lon=4.0411, lat=50.6956, p625=(4.041111, 50.695556),
                     place="Arrondissement of Soignies", wikipedia="https://en.wikipedia.org/wiki/Enghien", p373="Enghien",
-                    file="File:Enghien - Deventer.jpg"),  # the 1545 BNE atlas plate (3425x2614)
+                    file="File:Enghien - Deventer.jpg"),
     "Ghent": dict(region="belgium", cat="Map of Ghent by Jacob van Deventer",
                   qid="Q1296", label="Ghent", lon=3.7253, lat=51.0536, p625=(3.725278, 51.053611),
                   place="East Flanders", wikipedia="https://en.wikipedia.org/wiki/Ghent", p373="Ghent",
-                  file="File:Ghent by Jacob Van Deventer, BN 1.jpg"),  # the 1545 BNE plate (4919x5046): the sheet
-                  # labelled 'Gande', the city between its two rivers. BN 2 (2834x3631, 1545) is a DIFFERENT
-                  # unlabelled sheet (a fortified town, no city label in the centre crop) - not staged; neither are
-                  # the 1559 Donato Buoni print (another cartographer) and the five small 2007-2012 scans/crops
-                  # (457-1510 px) - lead doc
-                  # Q1296 was already hand-verified in the prep (2026-10-11 01:32: label, P373, P625 at the city
-                  # centre, enwiki) - the only QID verified before the batch; the iter-45 run re-confirms it
+                  file="File:Ghent by Jacob Van Deventer, BN 1.jpg"),
     "Halle": dict(region="belgium", cat="Map of Halle by Jacob van Deventer",
                   qid="Q210003", label="Halle", lon=4.2372, lat=50.7361, p625=(4.237222, 50.736111),
                   place="Arrondissement of Halle-Vilvoorde",
                   wikipedia="https://en.wikipedia.org/wiki/Halle,_Belgium", p373="Halle (Belgium)",
-                  file="File:Halle - Deventer.jpg"),  # the 1545 BNE atlas plate (1816x2614; the desc names it 'Hal')
+                  file="File:Halle - Deventer.jpg"),
     "Kortrijk": dict(region="belgium", cat="Map of Kortrijk by Jacob van Deventer",
                      qid="Q12995", label="Kortrijk", lon=3.2658, lat=50.8275, p625=(3.265833, 50.8275),
                      place="Arrondissement of Kortrijk", wikipedia="https://en.wikipedia.org/wiki/Kortrijk",
-                     p373="Kortrijk", file="File:Kortrijk, map by Jacob van Deventer.JPG"),  # the 1545 BNE plate (3753x2614)
+                     p373="Kortrijk", file="File:Kortrijk, map by Jacob van Deventer.JPG"),
     "Lessines": dict(region="belgium", cat="Map of Lessines by Jacob van Deventer",
                      qid="Q667790", label="Lessines", lon=3.83, lat=50.7117, p625=(3.83, 50.7117),
                      place="Arrondissement of Soignies", wikipedia="https://en.wikipedia.org/wiki/Lessines",
-                     p373="Lessines", file="File:Lessines - Deventer.jpg"),  # the 1545 BNE atlas plate (1816x2614)
+                     p373="Lessines", file="File:Lessines - Deventer.jpg"),
     "Le Rœulx": dict(region="belgium", cat="Map of Le Rœulx by Jacob van Deventer",
                      qid="Q668861", label="Le Rœulx", lon=4.1116, lat=50.5036, p625=(4.1, 50.5),
                      place="Arrondissement of Soignies", wikipedia="https://en.wikipedia.org/wiki/Le_R%C5%93ulx",
                      p373="Le Roeulx",
-                     file="File:Le Rœulx - Deventer.jpg"),  # discovered in the FR batch (iter 49) and moved
-    # here: the item is in Hainaut, Belgium (the enwiki lead: "a city and municipality of Wallonia ... in the
-    # province of Hainaut, Belgium") - the prep's france region guess was wrong. The recorded item's P625
-    # (4.1, 50.5) is a rounded value; the site point is the precise P625 of its subdivision item Q21764574
-    # (4.11163, 50.50365) - the town centre. P373 is 'Le Roeulx' without the diaeresis. file= (iter 52,
-    # transcript /tmp/vd_files_fr_iter50.txt): the 1545 BNE atlas plate (1816x2614, desc 'Le Rœulx')
+                     file="File:Le Rœulx - Deventer.jpg"),
     "Leuze": dict(region="belgium", cat="Map of Leuze by Jacob van Deventer",
                   qid="Q667862", label="Leuze-en-Hainaut", lon=3.6167, lat=50.6, p625=(3.616667, 50.6),
                   place="Arrondissement of Tournai", wikipedia="https://en.wikipedia.org/wiki/Leuze-en-Hainaut",
                   p373="Leuze-en-Hainaut", file="File:Leuze - Deventer.jpg",
-                  caption="Leuze"),  # the 1545 BNE atlas plate (1816x2614, desc 'Leuze'): the caption route
-                  # names the town as the file prints it - the item's official label 'Leuze-en-Hainaut' is not in
-                  # the title/desc, so without caption= the caption check would fail
-                  # the verified item's label is the official disambiguated name (the search 'Leuze' first hits
-                  # the French Leuze (Aisne), Q326134 - the trap, lead doc)
+                  caption="Leuze"),
     "Mechelen": dict(region="belgium", cat="Map of Mechelen by Jacob van Deventer",
                      qid="Q162022", label="Mechelen", lon=4.4803, lat=51.0281, p625=(4.480278, 51.028056),
                      place="Arrondissement of Mechelen", wikipedia="https://en.wikipedia.org/wiki/Mechelen",
-                     p373="Mechelen", file="File:Mechelen, Belgium, Deventer, 1550.png"),  # the KBR autograph
-                     # (3558x3305; page date 1550 = the drawing's - the work list 'Mechelen, 1550' agrees;
-                     # the desc names the atlas the KBR bought in 1866)
+                     p373="Mechelen", file="File:Mechelen, Belgium, Deventer, 1550.png"),
     "Mons": dict(region="belgium", cat="Map of Mons by Jacob van Deventer",
                  qid="Q83407", label="Mons", lon=3.9525, lat=50.4547, p625=(3.9525, 50.454722),
                  place="County of Hainaut", wikipedia="https://en.wikipedia.org/wiki/Mons,_Belgium",
-                 p373="Mons (Hainaut)", file="File:Mons (2) - Deventer.jpg"),  # the 1545 BNE wide two-page sheet
-                 # (4393x2614) labelled 'Mons en Henault' (Ocidente/Oriens/Meridies/Septentrio); (1)
-                 # (1816x2614, 1545) is a portrait plate of the same fortified town - not staged (lead doc)
-                 # the search 'Mons' (limit 5) returns only the planetary term and French communes; the Belgian
-                 # city is 11th in the en results (4th in the fr) - found by a follow-up search at limit 20 (lead doc)
+                 p373="Mons (Hainaut)", file="File:Mons (2) - Deventer.jpg"),
     "Ostend": dict(region="belgium", cat="Map of Ostend by Jacob van Deventer",
                    qid="Q12996", label="Ostend", lon=2.9194, lat=51.2258, p625=(2.919444, 51.225833),
                    place="Arrondissement of Ostend", wikipedia="https://en.wikipedia.org/wiki/Ostend",
-                   p373="Ostend", file="File:Oostende map Jacob van Deventer.png"),  # the BNE plate (872x1255;
-                   # page 'circa 1562' = the drawing's date): the ONLY Ostend plan on Commons - staged despite
-                   # the <~1000 px width heuristic (the Aardenburg case; the caveat is in the lead doc)
+                   p373="Ostend", file="File:Oostende map Jacob van Deventer.png"),
     "Saint-Ghislain": dict(region="belgium", cat="Map of Saint-Ghislain by Jacob van Deventer",
                            qid="Q668950", label="Saint-Ghislain", lon=3.8167, lat=50.45, p625=(3.816667, 50.45),
                            place="Arrondissement of Mons", wikipedia="https://en.wikipedia.org/wiki/Saint-Ghislain",
-                           p373="Saint-Ghislain", file="File:Saint-Ghislain - Deventer.jpg"),  # the 1545 BNE plate (1816x2614)
+                           p373="Saint-Ghislain", file="File:Saint-Ghislain - Deventer.jpg"),
     "Soignies": dict(region="belgium", cat="Map of Soignies by Jacob van Deventer",
                      qid="Q462985", label="Soignies", lon=4.0667, lat=50.5667, p625=(4.066667, 50.566667),
                      place="Arrondissement of Soignies", wikipedia="https://en.wikipedia.org/wiki/Soignies",
-                     p373="Soignies", file="File:Soignies - Deventer.jpg"),  # the 1545 BNE atlas plate (1816x2614);
-                     # the two 2011 copies (a 'd'apres' redraw, 2362x2468, and a 291x298 scan) are not staged
+                     p373="Soignies", file="File:Soignies - Deventer.jpg"),
     "Tournai": dict(region="belgium", cat="Map of Tournai by Jacob van Deventer",
                     qid="Q173219", label="Tournai", lon=3.3881, lat=50.6056, p625=(3.388056, 50.605556),
                     place="Arrondissement of Tournai", wikipedia="https://en.wikipedia.org/wiki/Tournai",
-                    p373="Tournai", file="File:Tournai - Deventer.jpg"),  # the 1545 BNE atlas plate (3296x2608)
+                    p373="Tournai", file="File:Tournai - Deventer.jpg"),
     "Aarschot": dict(region="belgium", cat="Maps of Aarschot by Jacob van Deventer",
                      qid="Q273442", label="Aarschot", lon=4.8333, lat=50.9842, p625=(4.8333, 50.9842),
                      place="Arrondissement of Leuven", wikipedia="https://en.wikipedia.org/wiki/Aarschot",
@@ -323,197 +230,117 @@ TOWNS = {
                      qid="Q95100", label="Beaumont", lon=4.2383, lat=50.2355, p625=(4.2383115, 50.2355294),
                      place="Arrondissement of Thuin", wikipedia="https://en.wikipedia.org/wiki/Beaumont,_Belgium",
                      p373="Beaumont (Hainaut)",
-                     file="File:Beaumont - Deventer.jpg"),  # the 1545 BNE atlas plate (1816x2614, desc
-    # 'Beaumont'): a fortified town BISECTED by a river (the Sambre) with a bridge, the moated square chateau
-    # of the counts of Hainaut (the sheet's lower-left inset = that chateau; confirmed by the 1049x932
-    # '...detail - City and Chateau de Beaumont.jpg' - not staged, a detail crop) on the west bank and
-    # Charles V's new walled grid town on the east bank. Beaumont (Nord) has no river and no chateau: the
-    # drawing settles the Hainaut identification, so the region flipped france -> belgium in iter 52
-    # (lead doc). The Q128282 'Beaumont' (Texas) ~7000 km trap is the first P625 search hit (--verify
-    # Beaumont, iter 52); the recorded label, P373 and enwiki confirm Q95100
+                     file="File:Beaumont - Deventer.jpg"),
     "Oudenaarde": dict(region="belgium", cat="Maps of Oudenaarde by Jacob van Deventer",
                        qid="Q12992", label="Oudenaarde", lon=3.6, lat=50.85, p625=(3.6, 50.85),
                        place="Arrondissement of Oudenaarde", wikipedia="https://en.wikipedia.org/wiki/Oudenaarde",
                        p373="Oudenaarde",
-                       file="File:Oudenaarde, map by Jacob van Deventer, Version Madrid.JPG"),  # the 1545 BNE
-                       # plate (3368x2614; the page date 1545 is kept - the work list dates the netkaart 1564,
-                       # noted in the lead doc). Not staged: the detail (710x564, QS 'circa 1558'), the DI-676
-                       # copy (986x1000, uploaded 2005) and the Version Brussels copy (948x1070, uploaded 2012)
+                       file="File:Oudenaarde, map by Jacob van Deventer, Version Madrid.JPG"),
     "Damme": dict(region="belgium", cat="Map of Damme by Jacob van Deventer", qid="Q323408", done=True),
     "Binche": dict(region="belgium", cat="Map of Binche by Jacob van Deventer", qid="Q95121", done=True),
-    # -- France (22 categories: 21 to stage + the 1 done; Le Rœulx moved to the Belgium section above: its
-    # verified item sits in Hainaut, Belgium - the prep's france guess was wrong, iter 49 - and Beaumont
-    # moved there too, its atlas plate settling the Hainaut identification, iter 52). QIDs hand-verified
-    # 2026-10-11 (iter 49) in one --verify discovery run (transcript /tmp/vd_verify_fr_iter49.txt; the
-    # Luxembourg City and Beaumont follow-up: /tmp/vd_lu_iter49.txt): every label matches the town, every
-    # P373 is its exact recorded string, every P625 sits at the town (the site point is the P625 rounded -
-    # the BE convention), every item has an enwiki link. None of the 22 QIDs is in the built catalog (the
-    # 12575-site check of 2026-10-11): all get new entries. file= for the 21 recorded 2026-10-11 (iter 52)
-    # from the live --files inventory (transcript /tmp/vd_files_fr_iter50.txt) plus a 1280 px thumb eye
-    # check of every ambiguous candidate (/tmp/vd_fr_thumbs/): the 1545 BNE atlas plate is the pick in every
-    # category, but the five (1)/(2) pairs stage the (2) wide sheet (the full two-page drawing with the town
-    # label, shield, compass points and scale; (1) is a single page of the same drawing), the
-    # Aire/Thérouanne and Hesdin/Vieil-Hesdin double sheets stage once under the first-named town (each
-    # also gets its own standalone plan where one exists - Thérouanne, Vieil-Hesdin), and Thérouanne and
-    # Vieil-Hesdin carry the <~1000 px size caveat (the only plans of those towns on Commons). No date=
-    # swap is needed in this batch: every page date is 1545 = the drawing's (the Hesdin double sheet carries
-    # a French page note - year_of takes the min, 1545). --
     "Aire-sur-la-Lys": dict(region="france", cat="Map of Aire-sur-la-Lys by Jacob van Deventer",
                             qid="Q259903", label="Aire-sur-la-Lys", lon=2.3967, lat=50.6386, p625=(2.396667, 50.638611),
                             place="Pas-de-Calais", wikipedia="https://en.wikipedia.org/wiki/Aire-sur-la-Lys",
                             p373="Aire-sur-la-Lys",
-                            file="File:Aire-sur-la-Lys - Deventer.jpg"),  # the 1545 two-page spread (3395x2614,
-    # desc 'Aire-sur-la-Lys & Thérouanne'): RIGHT page = the full Aire plan (label 'Aire.', the town on its Lys
-    # peninsula, compass points, page no. 33); LEFT page = two framed insets, 'Terwan' (the Thérouanne
-    # pentagon) and a second small settlement. Staged ONCE under Aire; Thérouanne gets its own standalone row
-    # (iter 52, eye check /tmp/vd_fr_thumbs/, lead doc). Not staged: the two SVG redraws (900x768, 2540x2677)
-    # and the 992x800 '...Plan de Deventer.jpg' (QS 1550-1565, a grainy halftone book reproduction - redundant
-    # with this sheet)
+                            file="File:Aire-sur-la-Lys - Deventer.jpg"),
     "Arras": dict(region="france", cat="Map of Arras by Jacob van Deventer",
                   qid="Q131329", label="Arras", lon=2.78, lat=50.2892, p625=(2.78, 50.289167),
                   place="Pas-de-Calais", wikipedia="https://en.wikipedia.org/wiki/Arras", p373="Arras",
-                  file="File:Arras (2) - Deventer.jpg"),  # the wide sheet (3184x2614): the full two-page
-    # drawing with the town label, shield, compass points and scale; (1) (1816x2614) is a single page of the
-    # same drawing (the old town cut off at the right edge) - not staged (the Mons (1)/(2) precedent; iter 52)
+                  file="File:Arras (2) - Deventer.jpg"),
     "Avesnes-sur-Helpe": dict(region="france", cat="Map of Avesnes-sur-Helpe by Jacob van Deventer",
                               qid="Q217178", label="Avesnes-sur-Helpe", lon=3.9327, lat=50.1224, p625=(3.932676, 50.122394),
                               place="Nord", wikipedia="https://en.wikipedia.org/wiki/Avesnes-sur-Helpe",
                               p373="Avesnes-sur-Helpe",
-                              file="File:Avesnes-sur-Helpe - Deventer.jpg"),  # the 1545 BNE atlas plate (1816x2614)
+                              file="File:Avesnes-sur-Helpe - Deventer.jpg"),
     "Bapaume": dict(region="france", cat="Map of Bapaume by Jacob van Deventer",
                     qid="Q317235", label="Bapaume", lon=2.8511, lat=50.1036, p625=(2.851111, 50.103611),
                     place="Pas-de-Calais", wikipedia="https://en.wikipedia.org/wiki/Bapaume", p373="Bapaume",
-                    file="File:Bapaume - Deventer.jpg"),  # the 1545 BNE atlas plate (1816x2614)
+                    file="File:Bapaume - Deventer.jpg"),
     "Bavay": dict(region="france", cat="Map of Bavay by Jacob van Deventer",
                   qid="Q477176", label="Bavay", lon=3.7981, lat=50.2975, p625=(3.798056, 50.2975),
                   place="Nord", wikipedia="https://en.wikipedia.org/wiki/Bavay", p373="Bavay",
-                  file="File:Bavay - Deventer.jpg"),  # the 1545 BNE atlas plate (1816x2614)
+                  file="File:Bavay - Deventer.jpg"),
     "Bouchain": dict(region="france", cat="Map of Bouchain by Jacob van Deventer",
                      qid="Q632348", label="Bouchain", lon=3.3169, lat=50.2842, p625=(3.316944, 50.284167),
                      place="Nord", wikipedia="https://en.wikipedia.org/wiki/Bouchain", p373="Bouchain",
-                     file="File:Bouchain - Deventer.jpg"),  # the 1545 BNE atlas plate (1816x2614)
+                     file="File:Bouchain - Deventer.jpg"),
     "Béthune": dict(region="france", cat="Map of Béthune by Jacob van Deventer",
                     qid="Q207145", label="Béthune", lon=2.6393, lat=50.531, p625=(2.639326, 50.53095),
                     place="Pas-de-Calais", wikipedia="https://en.wikipedia.org/wiki/B%C3%A9thune", p373="Béthune",
-                    file="File:Béthune - Deventer.jpg"),  # the 1545 wide sheet (3442x2614); the two SVG
-    # redraws (656x687, 2585x2477) are not staged
+                    file="File:Béthune - Deventer.jpg"),
     "Cambrai": dict(region="france", cat="Map of Cambrai by Jacob van Deventer",
                     qid="Q181285", label="Cambrai", lon=3.2347, lat=50.1758, p625=(3.234722, 50.175833),
                     place="Nord", wikipedia="https://en.wikipedia.org/wiki/Cambrai", p373="Cambrai",
-                    file="File:Cambrai - Deventer.jpg"),  # the 1545 wide sheet (3722x2614)
+                    file="File:Cambrai - Deventer.jpg"),
     "Condé-sur-l'Escaut": dict(region="france", cat="Map of Condé-sur-l'Escaut by Jacob van Deventer",
                                search="Condé-sur-l'Escaut",
                                qid="Q494533", label="Condé-sur-l'Escaut", lon=3.5906, lat=50.4492,
                                p625=(3.590556, 50.449167),
                                place="Nord", wikipedia="https://en.wikipedia.org/wiki/Cond%C3%A9-sur-l%27Escaut",
                                p373="Condé-sur-l'Escaut",
-                               file="File:Condé-sur-l'Escaut - Deventer.jpg"),  # the 1545 wide sheet (3529x2614)
+                               file="File:Condé-sur-l'Escaut - Deventer.jpg"),
     "Douai": dict(region="france", cat="Map of Douai by Jacob van Deventer",
                   qid="Q193826", label="Douai", lon=3.0792, lat=50.3708, p625=(3.079167, 50.370833),
                   place="Nord", wikipedia="https://en.wikipedia.org/wiki/Douai", p373="Douai",
-                  file="File:Douai (2) - Deventer.jpg"),  # the wide sheet (3665x2614): the full two-page
-    # drawing (the town label, shield, compass points and scale); (1) (1816x2614) is the drawing on its own
-    # page (larger scale, no label/compass) - not staged (iter 52). P131 also carries the historical
-    # 'County of Flanders' (the c. 1550 context of the drawing); the row's place is the modern department
-    # (lead doc)
+                  file="File:Douai (2) - Deventer.jpg"),
     "Gravelines": dict(region="france", cat="Map of Gravelines by Jacob van Deventer",
                        qid="Q323399", label="Gravelines", lon=2.1275, lat=50.9864, p625=(2.1275, 50.986389),
                        place="Nord", wikipedia="https://en.wikipedia.org/wiki/Gravelines", p373="Gravelines",
-                       file="File:Gravelines - Deventer.jpg"),  # the 1545 BNE atlas plate (1816x2614)
+                       file="File:Gravelines - Deventer.jpg"),
     "Hesdin": dict(region="france", cat="Map of Hesdin by Jacob van Deventer",
                    qid="Q467366", label="Hesdin", lon=2.0367, lat=50.3742, p625=(2.036667, 50.374167),
                    place="Pas-de-Calais", wikipedia="https://en.wikipedia.org/wiki/Hesdin", p373="Hesdin",
-                   file="File:Hesdin - Deventer.jpg"),  # the double sheet (3408x2614, page 30): LEFT = the big
-    # bastioned star fort labelled 'Hesdyn fort.' + a blank shield (the 1554-1575 fortification) + a small
-    # framed inset; RIGHT = the framed pentagon 'Hesdyn' (the moated old town with its hill-top fort) = the
-    # Vieil-Hesdin plan. The page date is a French note (Hesdin plan 1554-1575; Vieil-Hesdin 'probablement
-    # 1545') - kept as-is, year_of takes the min (1545, in the c. 1545-1565 window). Staged ONCE under Hesdin;
-    # Vieil-Hesdin gets its own standalone scan (iter 52, eye check, lead doc)
+                   file="File:Hesdin - Deventer.jpg"),
     "Landrecies": dict(region="france", cat="Map of Landrecies by Jacob van Deventer",
                        qid="Q632808", label="Landrecies", lon=3.69, lat=50.1256, p625=(3.69, 50.125556),
                        place="Nord", wikipedia="https://en.wikipedia.org/wiki/Landrecies", p373="Landrecies",
-                       file="File:Landrecies - Deventer.jpg"),  # the 1545 BNE atlas plate (1816x2614). Not
-    # staged: the five 'Plan de Landrecies, détail ... KBR' files (1091-1805 px, QS 1550-1565, detail crops,
-    # two of them annotated) - lead doc
+                       file="File:Landrecies - Deventer.jpg"),
     "Le Cateau-Cambrésis": dict(region="france", cat="Map of Le Cateau-Cambrésis by Jacob van Deventer",
                                 qid="Q329103", label="Le Cateau-Cambrésis", lon=3.5411, lat=50.1053,
                                 p625=(3.541111, 50.105278),
                                 place="Nord", wikipedia="https://en.wikipedia.org/wiki/Le_Cateau-Cambr%C3%A9sis",
                                 p373="Le Cateau-Cambrésis",
-                                file="File:Le Cateau-Cambrésis - Deventer.jpg"),  # the 1545 BNE atlas plate (1816x2614)
+                                file="File:Le Cateau-Cambrésis - Deventer.jpg"),
     "Le Quesnoy": dict(region="france", cat="Map of Le Quesnoy by Jacob van Deventer",
                        qid="Q180067", label="Le Quesnoy", lon=3.6375, lat=50.2489, p625=(3.6375, 50.248889),
                        place="Nord", wikipedia="https://en.wikipedia.org/wiki/Le_Quesnoy", p373="Le Quesnoy",
-                       file="File:Le Quesnoy - Deventer.jpg"),  # the 1545 wide sheet (3447x2614); the two
-    # SVG redraws (760x686, 2624x2352) are not staged
+                       file="File:Le Quesnoy - Deventer.jpg"),
     "Lille": dict(region="france", cat="Map of Lille by Jacob van Deventer",
                   qid="Q648", label="Lille", lon=3.0575, lat=50.6319, p625=(3.0575, 50.631944),
                   place="Nord", wikipedia="https://en.wikipedia.org/wiki/Lille", p373="Lille",
-                  file="File:Lille (2) - Deventer.jpg"),  # the wide sheet (3614x2614): the full two-page
-    # drawing (the town label, shield, compass points and scale); (1) (1816x2614) is the drawing on its own
-    # page - not staged. Also not staged: 'Lille vers 1550 sur plan Deventer.png' (625x452, uploaded 2022)
-    # and the two SVG redraws of (2) (1340x1410, 3800x3055)
+                  file="File:Lille (2) - Deventer.jpg"),
     "Maubeuge": dict(region="france", cat="Map of Maubeuge by Jacob van Deventer",
                      qid="Q138648", label="Maubeuge", lon=3.9725, lat=50.2769, p625=(3.9725, 50.276944),
                      place="Nord", wikipedia="https://en.wikipedia.org/wiki/Maubeuge", p373="Maubeuge",
-                     file="File:Maubeuge - Deventer.jpg"),  # the 1545 wide sheet (3481x2614)
+                     file="File:Maubeuge - Deventer.jpg"),
     "Saint-Omer": dict(region="france", cat="Map of Saint-Omer by Jacob van Deventer",
                        qid="Q208793", label="Saint-Omer", lon=2.2608, lat=50.7483, p625=(2.260833, 50.748333),
                        place="Pas-de-Calais", wikipedia="https://en.wikipedia.org/wiki/Saint-Omer",
                        p373="Saint-Omer",
-                       file="File:Saint-Omer (2) - Deventer.jpg"),  # the wide sheet (3449x2614): the full
-    # two-page drawing, sheet label 'S. Omeri', page 34; (1) (1816x2614) is the drawing on its own page -
-    # not staged
+                       file="File:Saint-Omer (2) - Deventer.jpg"),
     "Thérouanne": dict(region="france", cat="Map of Thérouanne by Jacob van Deventer",
                        qid="Q261399", label="Thérouanne", lon=2.2589, lat=50.6367, p625=(2.258889, 50.636667),
                        place="Pas-de-Calais", wikipedia="https://en.wikipedia.org/wiki/Th%C3%A9rouanne",
                        p373="Thérouanne",
-                       file="File:Thérouanne - Deventer.jpg"),  # the standalone 'Terwan' plan (986x867, 1545:
-    # pentagon, compass, bridge) - the ONLY Thérouanne plan on Commons, staged with the Ostend/Aardenburg
-    # size caveat; the 3395x2614 Aire/Thérouanne spread is staged under Aire (its left-page inset), iter 52
+                       file="File:Thérouanne - Deventer.jpg"),
     "Valenciennes": dict(region="france", cat="Map of Valenciennes by Jacob van Deventer",
                          qid="Q163795", label="Valenciennes", lon=3.5233, lat=50.3581, p625=(3.523333, 50.358056),
                          place="Nord", wikipedia="https://en.wikipedia.org/wiki/Valenciennes", p373="Valenciennes",
-                         file="File:Valenciennes (2) - Deventer.jpg"),  # the wide sheet (4156x2614): the full
-    # two-page drawing with the cursive town label; (1) (1816x2614) is the drawing on its own page - not
-    # staged
+                         file="File:Valenciennes (2) - Deventer.jpg"),
     "Vieil-Hesdin": dict(region="france", cat="Map of Vieil-Hesdin by Jacob van Deventer",
                          qid="Q1022768", label="Vieil-Hesdin", lon=2.0989, lat=50.3575, p625=(2.098889, 50.3575),
                          place="Pas-de-Calais", wikipedia="https://en.wikipedia.org/wiki/Vieil-Hesdin",
                          p373="Vieil-Hesdin",
-                         file="File:Vieil-Hesdin - Deventer.jpg"),  # the standalone scan (757x857, 1545) of
-    # the right-page inset of the Hesdin double sheet (compared pixel-for-pixel, iter 52) - the only
-    # standalone Vieil-Hesdin plan, staged with the size caveat
+                         file="File:Vieil-Hesdin - Deventer.jpg"),
     "Bergues": dict(region="france", cat="Map of Bergues by Jacob van Deventer", qid="Q244934", done=True),
-    # -- Luxembourg (1 category; the city). file= recorded in iter 52 (transcript /tmp/vd_files_fr_iter50.txt
-    # + the 1280 px eye check /tmp/vd_fr_thumbs/): the 1550 hand-coloured drawing, desc 'Lutzenburg'. --
     "Luxembourg City": dict(region="luxembourg", cat="Maps of Luxembourg City Jacob van Deventer",
                             search="Luxembourg City",
                             qid="Q1842", label="Luxembourg", lon=6.13, lat=49.6114, p625=(6.13, 49.611389),
                             place="Canton of Luxembourg", wikipedia="https://en.wikipedia.org/wiki/Luxembourg_City",
                             p373="Luxembourg City",
-                            file="File:Luxemburg 1550 65 v Deventer.jpg", caption="Lutzenburg"),  # the city's
-    # item is Q1842 (the hand-over's Q1564 now holds 'Borgfelde', Hamburg - that id was merged away; the search
-    # 'Luxembourg (city)' returned EMPTY, the parenthesized-label quirk, so search="Luxembourg City" - it hits
-    # Q1842 first; transcript /tmp/vd_lu_iter49.txt). region "luxembourg" is a NEW value build_catalog's
-    # REGION_NAME has no key for (the display falls back to the raw value - flagged in the lead doc). Q1842 is
-    # not in the built catalog. file= (iter 52): the 2261x1878 hand-coloured drawing on laid paper (page date
-    # 1550 = the drawing's, desc 'Lutzenburg'): the label 'Lutzenburg' + a blank shield, the Dutch compass
-    # Noorde/West/Oost/Zuydt, the Alzette with the Bock rock and the old castle, the new bastioned fort to the
-    # west. The chain walk (iter 55) HOLDS (CHAINS: Old maps of Luxembourg City -> Maps of Luxembourg City ->
-    # Geography of Luxembourg City), so the row is the category kind; caption="Lutzenburg" stays as the
-    # fallback only (the label 'Luxembourg' is not in the title/desc - the file prints the historical
-    # spelling, without it the caption check would fail). Not staged: 'Lutzenburg.jpg' (1600x1200,
-    # uploaded 2005, desc 'published first 1609'), 'Lutzenburg 1581 Sanderus.jpg' (1909x1599, the 1581 Sanderus
-    # print) and 'Couvent Knödler 1550.jpg' (644x468, a detail crop)
+                            file="File:Luxemburg 1550 65 v Deventer.jpg", caption="Lutzenburg"),
 }
 
-# The verified category chains, per town: the parents of the town file category up to the town's P373 category
-# (live-walked by --chain on 2026-10-11, iteration 55; transcript /tmp/vd_chains_iter55.txt). Each value is the
-# walked via list EXACTLY as --chain prints it: via[-1] == p373, the file category is not in via.
-# check_category re-verifies only the chain's shape, so the walked path recorded here IS the verification -
-# never type or edit one by hand. A town absent from this table failed its walk (depth cap 6 or the fetch
-# cap) and rides the caption route; the per-town reasons are in docs/lead_van_deventer.md.
 CHAINS = {
     "Aardenburg": ["Old maps of Aardenburg", "Maps of Aardenburg", "Aardenburg"],
     "Alkmaar": ["Old maps of Alkmaar", "History of Alkmaar", "Alkmaar"],
@@ -583,7 +410,7 @@ def now():
 
 
 def _commons():
-    import commons  # lazy: commons -> aw needs numpy (absent from the system python3)
+    import commons
     return commons
 
 
@@ -618,8 +445,6 @@ def stageable():
     return [t for t, d in TOWNS.items() if d.get("qid") and d.get("file") and not d.get("done")]
 
 
-# ---------------------------------------------------------------- the live commands (run under .venv/bin/python)
-
 def list_categories():
     """Live: the subcategories of CATALOG_PARENT must be exactly the 66 town categories + the 4 collections
     (renames or new categories fail loud: the TOWNS table is the assertion constant)."""
@@ -650,7 +475,7 @@ def verify_qids(only=None):
     (a qid recorded, or no args = the whole table): the recorded item's facts plus the distance from every P625
     to the table point, the P373 match, and the first name-search hit with coordinates (the resolution a bare
     record --live would store; >50 km away is the trap)."""
-    import evidence  # hav_m
+    import evidence
     c = _commons()
     towns = list(only) if only else [t for t in TOWNS if TOWNS[t].get("qid")]
     for town in towns:
@@ -691,7 +516,7 @@ def verify_qids(only=None):
         cl = e.get("claims", {})
         p625 = [(v["longitude"], v["latitude"]) for v in _datavalues(cl.get("P625", [])) if v]
         en = e.get("labels", {}).get("en", {}).get("value", "")
-        tbl = t.get("label")  # the six done towns have no label/point/p373 here (sources.py verifies them)
+        tbl = t.get("label")
         have_pt = "lon" in t and "lat" in t
         print(f"  {town}  {t['qid']}  {en!r}" + (f"  (table: {tbl!r})" if tbl is not None else "")
               + ("" if tbl is None or not en or en.lower() == tbl.lower() else "   <- LABEL CHECK"))
@@ -789,16 +614,13 @@ def cat_chain(town):
     while queue and depth <= 6:
         nxt = []
         for cat in queue:
-            if cat == target:  # checked before the cap: a budget overrun never hides a hit
+            if cat == target:
                 chain = via[cat]
                 print(f"{town}: chain holds ({len(chain)} hops): {start} -> " + " -> ".join(chain))
                 print("record: \"chain\": " + json.dumps(chain))
                 return chain
             if fetches >= CHAIN_FETCH_CAP:
                 break
-            # prop=categories lists the CONTAINING categories of a category page; the old categoryinfo
-            # cicategories/ciclimit parameters are unrecognized by the current MediaWiki and are ignored
-            # with a warning (the walk would then see zero parents and silently fail for every town).
             d = c.get(c.CM, {"action": "query", "titles": "Category:" + cat,
                              "prop": "categories", "cllimit": "500"})
             if "error" in d or d.get("warnings"):
@@ -815,8 +637,8 @@ def cat_chain(town):
                     nxt.append(p)
         print(f"  {town} level {depth}: queue {len(queue)}, next {len(nxt)}, fetches {fetches}", flush=True)
         queue, depth = nxt, depth + 1
-    if target in visited:  # added by a real fetch (every edge of via[target] was returned by an API response),
-        chain = via[target]  # so the path is the walked one even if the fetch cap stopped the pops first
+    if target in visited:
+        chain = via[target]
         if len(chain) <= 6:
             print(f"{town}: chain holds ({len(chain)} hops): {start} -> " + " -> ".join(chain))
             print("record: \"chain\": " + json.dumps(chain))
@@ -829,10 +651,8 @@ def cat_chain(town):
     return None
 
 
-# ---------------------------------------------------------------- staging (this task's own files only)
-
 def _site_row(town, t):
-    sid = catalog.slug(town) + "-" + t["qid"].lower()  # the sources.py id rule: NFKD drops the accents (Chievres, Le Roeulx)
+    sid = catalog.slug(town) + "-" + t["qid"].lower()
     row = {"id": sid, "qid": t["qid"], "name": town, "lon": t["lon"], "lat": t["lat"],
            "region": t["region"], "kind": "town", "aerial_ok": True, "source": "fit/src_van_deventer.py"}
     if t.get("place"):
@@ -889,10 +709,6 @@ def stage(dry=False):
             raise SystemExit(f"not on Commons (title changed?): {t['file']}")
         want = t.get("date")
         if want and c.year_of(t["file"], m) != c.year_of(t["file"], {"date": want}):
-            # the known drawing date on the row, the page value kept as date_commons (the Gouda/Zwolle precedent:
-            # Zwolle's 1980 RCE-album reproduction row reads date "circa 1560", date_commons 1980). keep() must
-            # see this m: it judges the DRAWING's year, so a post-1925 reproduction of a c. 1550 drawing passes
-            # exactly as the done Zwolle row did (sources.py swaps before its keep() gate).
             m = dict(m, date=want, date_commons=m.get("date"))
         if not c.keep(t["file"], m):
             raise SystemExit(f"commons.keep() would drop {t['file']!r}: fix the table or record the drop "
@@ -950,8 +766,6 @@ def check_staged():
     known = known_sites()
     problems = []
     staged_ids = {s["id"] for s in sites}
-    # after 211's merge the module's own staged sites sit in the canonical extras/sites (known): a staged
-    # id/QID is a problem only when it resolves to a DIFFERENT site (the pre-merge clash protection)
     if staged_ids & (set(known.values()) - staged_ids):
         problems.append(f"staged site ids collide with existing sites: {sorted(staged_ids & (set(known.values()) - staged_ids))}")
     for s in sites:
@@ -962,8 +776,7 @@ def check_staged():
         problems.append(f"the six done towns are re-staged: {sorted(done & {s.get('qid') for s in sites})}")
     pics = {s["id"]: 0 for s in sites}
     valid = set(pics) | set(known.values())
-    town_of = {}  # staged site id -> TOWNS key, over the fully recorded towns (slug id and, when the QID is
-    # already cataloged, the existing site id it stages under; the six done towns are never staged)
+    town_of = {}
     for tn, td in TOWNS.items():
         if td.get("qid") and "lon" in td and not td.get("done"):
             town_of[_site_row(tn, td)["id"]] = tn
@@ -972,7 +785,7 @@ def check_staged():
     seen, canonical = set(), {}
     for r in _load(FILES_CANONICAL):
         k = (r.get("site"), r.get("title"))
-        if k not in canonical:  # first row wins, as in the 211 merge
+        if k not in canonical:
             canonical[k] = _canon_norm(r)
     for r in files:
         sid = r.get("site")
@@ -1029,7 +842,7 @@ def golden(path=None):
     cls = _load(CLASSIFIED)
     known = known_sites()
     files_by_site = {r.get("site"): r for r in files}
-    row_of = {}  # TOWNS key -> its staged file row (under the slug id or the existing site id)
+    row_of = {}
     for town, t in TOWNS.items():
         if t.get("qid") and t.get("file") and not t.get("done"):
             row_of[town] = files_by_site.get(known.get(t["qid"]) or _site_row(town, t)["id"])

@@ -32,7 +32,6 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 RAW = os.path.join(ROOT, "data", "raw", "lidar_pc")
 BUCKET, REGION = "open-lidar-data", "eu-central-1"
 FILL_M = 6.0
-# country folders on the mirror -> rough lon/lat box, so only that country's tile indexes are fetched
 COUNTRY = {"UK": (-8.7, 49.8, 1.9, 60.9), "IE": (-10.7, 51.3, -5.3, 55.5), "NL": (3.2, 50.7, 7.3, 53.6), "BE": (2.5, 49.4, 6.5, 51.6),
            "LU": (5.7, 49.4, 6.6, 50.2), "FR": (-5.3, 41.3, 9.7, 51.2), "DE": (5.8, 47.2, 15.1, 55.1), "DK": (7.9, 54.5, 15.3, 57.8),
            "SE": (10.9, 55.3, 24.2, 69.1), "FI": (19.0, 59.7, 31.7, 70.2), "EE": (21.7, 57.5, 28.3, 59.8), "LV": (20.9, 55.6, 28.3, 58.1),
@@ -115,7 +114,7 @@ def candidates(lon, lat, width_m, height_m):
                 hit = [t for t in tiles if t["bbox"][0] < x1 and t["bbox"][2] > x0 and t["bbox"][1] < y1 and t["bbox"][3] > y0]
                 if not hit:
                     continue
-                n = 40  # coverage of the box by the union of tile extents, on a coarse grid
+                n = 40
                 gx, gy = np.linspace(x0, x1, n), np.linspace(y0, y1, n)
                 cov = np.zeros((n, n), bool)
                 for t in hit:
@@ -148,12 +147,12 @@ def grid_ground(cand, bbox, px, log=print):
             for sx in np.arange(bx0, bx1, step):
                 for sy in np.arange(by0, by1, step):
                     b = laspy.copc.Bounds(mins=np.array([sx, sy]), maxs=np.array([min(sx + step, bx1), min(sy + step, by1)]))
-                    p = rd.query(bounds=b, resolution=max(0.5, px * 0.7))  # thinned to what the grid needs: ~2 points/m2 for a 1 m cell
+                    p = rd.query(bounds=b, resolution=max(0.5, px * 0.7))
                     if len(p) == 0:
                         continue
                     x, y, z, c = np.asarray(p.x), np.asarray(p.y), np.asarray(p.z), np.asarray(p.classification)
                     g = c == 2
-                    if not g.any():  # unclassified survey: last returns, lowest per cell is the best guess at ground
+                    if not g.any():
                         g = np.asarray(p.return_number) == np.asarray(p.number_of_returns)
                     x, y, z = x[g], y[g], z[g]
                     ix, iy = ((x - x0) / px).astype(np.int64), ((top - y) / px).astype(np.int64)
@@ -165,14 +164,14 @@ def grid_ground(cand, bbox, px, log=print):
     sums, cnts = sums.reshape(h, w), cnts.reshape(h, w)
     z = np.where(cnts > 0, sums / np.maximum(cnts, 1), np.nan)
     have = (cnts > 0).astype(float)
-    grid_ground.observed = float(have.mean())  # share of cells with a real ground return, before any filling: the quality of the relief
+    grid_ground.observed = float(have.mean())
     filled = z.copy()
-    for sigma in (1.5 / 1.0, 4.0, 12.0):  # in cells
+    for sigma in (1.5 / 1.0, 4.0, 12.0):
         s = sigma * (1.0 / px) if px < 1 else sigma
         num, den = gaussian_filter(np.where(have > 0, z, 0.0), s), gaussian_filter(have, s)
         fill = np.isnan(filled) & (den > 1e-3)
         filled[fill] = (num / np.maximum(den, 1e-9))[fill]
-    reach = gaussian_filter(have, max(1.0, FILL_M / px / 2)) > 1e-3  # keep cells only where ground returns exist within reach
+    reach = gaussian_filter(have, max(1.0, FILL_M / px / 2)) > 1e-3
     filled[~reach] = np.nan
     return filled, Affine(px, 0, x0, 0, -px, top), epsg
 

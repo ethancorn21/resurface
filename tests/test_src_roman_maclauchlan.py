@@ -71,7 +71,7 @@ def test_stage_writes_one_row_per_file_and_is_idempotent(tmp_path, monkeypatch, 
     f = files[0]
     assert (f["site"], f["qid"], f["title"], f["year"], f["date"], f["artist"]) == \
         ("luguvallium-q71551754", "Q71551754", sm.FILE_TITLE, 1858, "1858", "Henry Maclauchlan")
-    assert (f["w"], f["h"]) == (964, 1400)  # read from the committed stage-B row
+    assert (f["w"], f["h"]) == (964, 1400)
     assert f["url"] == f"https://archive.org/download/{sm.IA}/page/n0093.jpg"
     ev = f["evidence"]
     assert (ev["rec"], ev["kind"], ev["named_place"], ev["place_qid"]) == \
@@ -88,7 +88,7 @@ def test_stage_writes_one_row_per_file_and_is_idempotent(tmp_path, monkeypatch, 
     sm.stage()
     out = capsys.readouterr().out
     assert out.count("row already present (skipped, nothing written)") == 3, out
-    assert [open(p, encoding="utf-8").read() for p in paths.values()] == before  # a second run changes no byte
+    assert [open(p, encoding="utf-8").read() for p in paths.values()] == before
 
 
 def test_check_staged_joins_and_passes(tmp_path, monkeypatch, capsys):
@@ -105,10 +105,6 @@ def test_check_staged_joins_and_passes(tmp_path, monkeypatch, capsys):
     staged_sites = sm._load(sm.EXTRAS_ROMAN)
     assert len(staged_sites) == 1
 
-    # (a) pre-merge: the canonical files are the real ones. On the pre-211 tree the roman id/QID is in
-    # neither; on main (after the 211/230 merge) the staged site IS in the real extras (checked 2026-10-14),
-    # so (a) also exercises the date-skew join against the real files - green on any day because
-    # _canon_norm zeroes that date (the 199 red, fixed by 817).
     code = sm.check_staged()
     out = capsys.readouterr().out
     assert code == 0, out
@@ -117,13 +113,12 @@ def test_check_staged_joins_and_passes(tmp_path, monkeypatch, capsys):
     line = next(l for l in out.splitlines() if l.startswith("PASS"))
     assert "caption_coords" in line and "luguvallium-q71551754" in line and sm.FILE_TITLE in line, line
 
-    real_sites = open(sm.SITES_CATALOG).read()   # captured before the monkeypatch re-points the constants
+    real_sites = open(sm.SITES_CATALOG).read()
     real_extras = open(sm.EXTRAS_CANONICAL).read()
     monkeypatch.setattr(sm, "SITES_CATALOG", str(tmp_path / "sites_catalog.jsonl"))
     monkeypatch.setattr(sm, "EXTRAS_CANONICAL", str(tmp_path / "extras_catalog.jsonl"))
     (tmp_path / "sites_catalog.jsonl").write_text(real_sites, encoding="utf-8")
 
-    # (b) the 211 merge ran: the staged site row is in the canonical extras with identical content
     (tmp_path / "extras_catalog.jsonl").write_text(
         real_extras + json.dumps(staged_sites[0], ensure_ascii=False) + "\n", encoding="utf-8")
     code = sm.check_staged()
@@ -132,8 +127,7 @@ def test_check_staged_joins_and_passes(tmp_path, monkeypatch, capsys):
     assert "join:" not in out, out
     assert "evidence: 1 rows, 1 pass, 0 fail, 0 no-tie" in out, out
 
-    # (c) the same id held by a DIFFERENT row: the pre-merge conflict protection fires
-    altered = dict(staged_sites[0], qid="Q99999999")  # same id, different content
+    altered = dict(staged_sites[0], qid="Q99999999")
     (tmp_path / "extras_catalog.jsonl").write_text(
         real_extras + json.dumps(altered, ensure_ascii=False) + "\n", encoding="utf-8")
     code = sm.check_staged()
@@ -143,11 +137,6 @@ def test_check_staged_joins_and_passes(tmp_path, monkeypatch, capsys):
     assert join == ["join: staged site luguvallium-q71551754 differs from its canonical row in "
                     "extras_catalog.jsonl"], join
 
-    # (d) + (e) the 199 regression (817): the canonical row differs from the freshly staged row ONLY in the
-    # volatile location_check.checked date (a fresh stage() stamps today, now(); the merged canonical row
-    # carries the 211/230 re-run's re-stamp) - in BOTH directions of the skew the join stays clean, because
-    # _canon_norm zeroes that date to 0000-00-00 (the golden _norm's treatment) before the identity compare;
-    # the evidence PASS line is untouched
     for delta in (-1, +1):
         d = dict(staged_sites[0])
         d["location_check"] = dict(staged_sites[0]["location_check"],
@@ -175,10 +164,10 @@ def test_evidence_offline_and_negative_control(tmp_path, monkeypatch, capsys):
 
     bad_dist = dict(r)
     ev = dict(r["evidence"])
-    ev["dist_m"] = 48000  # does not reproduce: the stored distance must match the stored coordinates
+    ev["dist_m"] = 48000
     bad_dist["evidence"] = ev
     bad_name = dict(r)
-    bad_name["title"] = "THE WALL AND THE YALLUM."  # no "Carlisle" anywhere in the row's printed text
+    bad_name["title"] = "THE WALL AND THE YALLUM."
     bad_name["desc"] = ""
 
     f = tmp_path / "bad_rows.jsonl"
@@ -191,7 +180,7 @@ def test_evidence_offline_and_negative_control(tmp_path, monkeypatch, capsys):
     line = next(l for l in text.splitlines() if l.startswith("FAIL") and l.endswith("does not name 'Carlisle'"))
     assert line, text
     assert "evidence: 2 rows, 0 pass, 2 fail, 0 no-tie" in text, text
-    assert sm._load(sm.FILES_ROMAN)[0] == r  # the staged row is untouched by the controls
+    assert sm._load(sm.FILES_ROMAN)[0] == r
 
 
 def test_golden_matches_staged_rows():

@@ -36,7 +36,7 @@ class Scan:
     def _tile(self, ty, tx):
         if (ty, tx) not in self._cache:
             f = np.load(os.path.join(self.d, "tiles", f"{ty}_{tx}.npz"))
-            self._cache = {(ty, tx): (f["z"], f["mask"])}  # one tile in memory is enough for sorted access
+            self._cache = {(ty, tx): (f["z"], f["mask"])}
         return self._cache[(ty, tx)]
 
     def crop(self, lon, lat, half_m):

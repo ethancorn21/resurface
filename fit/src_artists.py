@@ -39,19 +39,9 @@ FILES_ARTISTS = os.path.join(ROOT, "data", "commons", "files_artists.jsonl")
 CLASSIFIED_ARTISTS = os.path.join(ROOT, "data", "commons", "classified_artists.jsonl")
 FILES_CANONICAL = os.path.join(ROOT, "data", "commons", "files.jsonl")
 WEB_SITES = os.path.join(ROOT, "web", "data", "sites.json")
-NO_BOOKS = os.path.join(ROOT, "data", "books", ".no-books")  # never exists: check() skips an absent books file
+NO_BOOKS = os.path.join(ROOT, "data", "books", ".no-books")
 
-# Hand-verified site facts (verified 2026-10-11, --verify re-checks; docs/lead_artists.md records the checked date
-# and the trap notes). id = slug + "-" + qid-lower (the pipeline/sources.py rule); region is the display country
-# (build_catalog.REGION_NAME has no "italy" key yet - task 214 adds it, until then make_site shows "US");
-# kind "town" = 2000 m box (build_catalog.BOX). The place string is composed by hand from P131 + country (P131
-# gives the province: Imola's Bologna, Venice's Venice-province variants). A picture of a site whose QID is
-# already in the catalog gets a picture row for that existing site id (known_sites()), never a new catalog entry.
 SITES = {
-    # The site point is the walled old town's centre (Piazza del Duomo, OSM 44.3535 N 11.7112 E) - where the
-    # sheet's view is centred (the walled town with the Rocca Sforzesca at its edge, the Santerno beyond).
-    # Q50195's P625 is the correct modern city point (enwiki 44\u00b021'11"N 11\u00b042'53"E agree), 0.27 km east;
-    # the prep's earlier "44.245 N 12.367 E centre / bad P625 53 km NW" reading was wrong (that point is Cervia).
     "Q50195": dict(id="imola-q50195", name="Imola", lon=11.7112, lat=44.3535,
                    place="Emilia-Romagna, Italy", region="Italy", kind="town",
                    wikipedia="https://en.wikipedia.org/wiki/Imola", cat="Imola",
@@ -61,82 +51,48 @@ SITES = {
     "Q641": dict(id="venice-q641", name="Venice", lon=12.331944, lat=45.439722,
                  place="Veneto, Italy", region="Italy", kind="town",
                  wikipedia="https://en.wikipedia.org/wiki/Venice", cat="Venice",
-                 p625=(12.331944, 45.439722),  # = the table point: Q641's P625 is the sane city point
+                 p625=(12.331944, 45.439722),
                  note="the 1500 woodcut spans the whole lagoon city (~8 km) against the 2000 m town box: the fit "
                       "is likely to end a review item (212), not a failure of this task"),
 }
 
-# Image-level sources: one row per staged picture (file title, site QID, the name the plan list shows, optional
-# per-file facts). A file that is not staged gets its reason in docs/lead_artists.md (a documented drop beats a
-# guessed row): the "Google Art Project" scans of both sheets fail commons.keep() (the "google" NO rule is a
-# harvest heuristic against map screenshots - and commons.rows() would re-drop them after 211's merge anyway);
-# the NGA "block" files are detail crops of Barbari's woodcut, not separate pictures; RCIN 912686 (recto
-# sketches) and "Imola 1705.jpg" are different works.
-# Documented drops (verified live 2026-10-11, one paced commons.info run; full verdicts in docs/lead_artists.md):
-# "File:Leonardo da vinci, Town plan of Imola.jpg" (1030x774, PD, circa 1502) is ANOTHER SCAN OF THE SAME RCIN
-# 912284 sheet (same view, walls, river, margin notes) - a second row for the same picture adds nothing;
-# "File:...RCIN 912686, Recto Sketches..." (1517x2000 portrait, PD, undated) is a different work (the measured
-# survey sketches the sheet was made from); "File:Imola 1705.jpg" (942x710, PD, 1705, Antonio Ferri) is a flat
-# plan by another hand from another century - not one of this task's four GOAL sources.
 LEONARDO_IMOLA = [
     ("File:Leonardo da Vinci - RCIN 912284, A map of Imola 1502.jpg", "Q50195", "Imola",
-     dict(date="1502")),  # the file page has no DateTimeOriginal (upload 2020): the known drawing date, noted
+     dict(date="1502")),
 ]
 BARBARI_VENICE = [
     ("File:(Venice) View of Venice by Jacopo de' Barbari - Museo Correr.jpg", "Q641", "Venice",
-     dict()),  # DateTimeOriginal 1500 on the file page
+     dict()),
 ]
 
-# Book-scale leads (confirmed on the Internet Archive in the prep 2026-10-10): at most a few hand-verified
-# towns per book. The per-book files (data/books/triage/<ia>.*, data/books/lists/<ia>.json) are written only
-# after those exact paths are added to this task's Touches line; the books.py:BOOKS entry is a
-# shared-module change - file a task for it, never write it here. Liber secundus is fully worked (213a: triage
-# A/F + the hand list); the other five items are 216/217's follow-on scope.
-#
-# The seven hand-verified towns of Liber secundus (BOOKS["civitates"]["sites"]): every QID verified against
-# its label, every P625 value, P373, P131, the enwiki article and the first name-search hit with coordinates -
-# never name-search alone (checked 2026-10-11, --verify re-checks; the full fact sheet and the search-trap
-# notes are in docs/lead_artists.md). The table point is the verified P625 city point (the book's views centre
-# on the walled old towns, within a few km - recorded per town in the lead doc). 216 takes its cite strings
-# from the lead doc; 217 takes these QIDs to match the book-index rows to the catalog. The keys run in the
-# book's plate order: fig 85 Brussels, 98 Antwerp, 193/194 Vienna, 198/199 Milan, 201/202 Venice, 205/206
-# Florence, 209 Rome.
 BOOKS = {
     "civitates": dict(years="1572-1617", ia=["civitatesorbiste00brau", "ARes73114", "ARes73115",
                                             "17095748888888bsb-00105587"],
                       sites={
-                          # fig 85 BRVXELLA - data trap: the enwiki "Brussels" article is the region (Q240); the
-                          # city is Q239 ("City of Brussels"), P373 "Brussels (municipality)".
                           "Q239": dict(name="Brussels", lon=4.351666666666667, lat=50.846666666666664,
                                        place="Brussels-Capital, Belgium",
                                        wikipedia="https://en.wikipedia.org/wiki/City_of_Brussels",
                                        cat="Brussels (municipality)"),
-                          # fig 98 ANVERPIA - the title leaf calls it "pars Flandriae".
                           "Q12892": dict(name="Antwerp", lon=4.3997222222222225, lat=51.221111111111114,
                                         place="Flanders, Belgium",
                                         wikipedia="https://en.wikipedia.org/wiki/Antwerp",
                                         cat="Antwerp"),
-                          # fig 193/194 VIENNA AVSTRIAE - a federal state; the modern P131 is the country itself.
                           "Q1741": dict(name="Vienna", lon=16.3725, lat=48.208333333333336,
                                         place="Austria",
                                         wikipedia="https://en.wikipedia.org/wiki/Vienna",
                                         cat="Vienna"),
-                          # fig 198/199 MEDIOLANVM (the fold-out).
                           "Q490": dict(name="Milan", lon=9.19, lat=45.466944444444,
                                        place="Lombardy, Italy",
                                        wikipedia="https://en.wikipedia.org/wiki/Milan",
                                        cat="Milan"),
-                          # fig 201/202 VENETIA (the fold-out, a view on both sides) - also the Barbari staged site.
                           "Q641": dict(name="Venice", lon=12.331944, lat=45.439722,
                                        place="Veneto, Italy",
                                        wikipedia="https://en.wikipedia.org/wiki/Venice",
                                        cat="Venice"),
-                          # fig 205/206 FLORENTIA.
                           "Q2044": dict(name="Florence", lon=11.254166666667, lat=43.771388888889,
                                        place="Tuscany, Italy",
                                        wikipedia="https://en.wikipedia.org/wiki/Florence",
                                        cat="Florence"),
-                          # fig 209 ROMA.
                           "Q220": dict(name="Rome", lon=12.482777777778, lat=41.893055555556,
                                        place="Lazio, Italy",
                                        wikipedia="https://en.wikipedia.org/wiki/Rome",
@@ -160,7 +116,7 @@ def now():
 
 
 def _commons():
-    import commons  # lazy: commons -> aw needs numpy (absent from the system python3)
+    import commons
     return commons
 
 
@@ -204,7 +160,7 @@ def verify_qids():
     facts for the lead doc: the label, every P625 value (flagged when >50 km from the table's site point),
     P373, P131 (with labels), the enwiki title, and the first name-search hit with coordinates (what
     record --live would resolve for the caption route)."""
-    import evidence  # hav_m (the fit/ sibling; needs numpy, run under .venv)
+    import evidence
     c = _commons()
     table = table_sites()
     qids = sorted(table)
@@ -212,7 +168,7 @@ def verify_qids():
     ents = d.get("entities", {})
     p131s = sorted({i for q in qids for i in _ids(ents.get(q, {}).get("claims", {}).get("P131", []))})
     labels = {}
-    for i in range(0, len(p131s), 50):  # wbgetentities takes at most 50 ids per call
+    for i in range(0, len(p131s), 50):
         d2 = c.get(c.WD, {"action": "wbgetentities", "ids": "|".join(p131s[i:i + 50]), "props": "labels", "languages": "en"})
         labels.update({k: v.get("labels", {}).get("en", {}).get("value") for k, v in d2.get("entities", {}).items()})
     print(f"checked {now()} - {len(qids)} QIDs (Wikidata)")
@@ -307,10 +263,6 @@ def stage(dry=False):
                 raise SystemExit(f"not on Commons (title changed?): {title}")
             want = x.get("date")
             if want and c.year_of(title, m) != c.year_of(title, {"date": want}):
-                # the known drawing date on the row, the page value kept as date_commons (the Gouda/Zwolle precedent:
-                # Zwolle's 1980 RCE-album reproduction row reads date "circa 1560", date_commons 1980). keep() must
-                # see this m: it judges the DRAWING's year, so a post-1925 reproduction of a c. 1550 drawing passes
-                # exactly as the done Zwolle row did (sources.py swaps before its keep() gate).
                 m = dict(m, date=want, date_commons=m.get("date"))
             if not c.keep(title, m):
                 raise SystemExit(f"commons.keep() would drop {title!r}: fix the table or record the drop "
@@ -350,12 +302,9 @@ def check_staged():
     known = known_sites()
     problems = []
     staged_ids = {s["id"] for s in sites}
-    known_ids = {}  # id -> the set of known QIDs that hold it
+    known_ids = {}
     for qid, sid in known.items():
         known_ids.setdefault(sid, set()).add(qid)
-    # after 211's merge the module's own staged sites sit in the canonical extras (known): a staged id/QID
-    # is a problem only when it resolves to a DIFFERENT site (the pre-merge clash protection); a self
-    # reference (the same site via the catalog, or its own merged row) is a no-op
     clash = {s["id"] for s in sites if known_ids.get(s["id"], set()) - {s.get("qid")}}
     if clash:
         problems.append(f"staged site ids collide with existing sites: {sorted(clash)}")
@@ -363,11 +312,11 @@ def check_staged():
         if s.get("qid") in known and known[s["qid"]] != s["id"]:
             problems.append(f"staged site {s['id']} re-uses existing QID {s['qid']} ({known[s['qid']]})")
     pics = {s["id"]: 0 for s in sites}
-    valid = set(pics) | set(known.values())  # a file row may also name an existing site (no new catalog entry)
+    valid = set(pics) | set(known.values())
     seen, canonical = set(), {}
     for r in _load(FILES_CANONICAL):
         k = (r.get("site"), r.get("title"))
-        if k not in canonical:  # first row wins, as in the 211 merge
+        if k not in canonical:
             canonical[k] = _canon_norm(r)
     for r in files:
         sid = r.get("site")

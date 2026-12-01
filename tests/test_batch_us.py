@@ -54,18 +54,11 @@ SERPENT = "serpent-mound-q968802"
 CAHOKIA = "cahokia-q333661"
 MOUNDBOTTOM = "mound-bottom-q14710093"
 
-# The recorded environment fact: a plan the matcher never saw (it was not reachable).
 NO_MATCHER = "no matcher on this machine"
 
-# The three clauses the matcher (238) records per candidate: the judge's ("not sure"), the
-# gate's (the matcher's fit was refused) and the unreachable picture. The test's recorded
-# verdicts take one per plan id, deterministically.
 _VERDICTS = ("not sure: 8 consistent points (need 10)",
              "median residual 106.4 m > 45.0 m",
              "picture not on this machine")
-
-
-# ---------------------------------------------------------------- fixtures
 
 
 @pytest.fixture(autouse=True)
@@ -88,7 +81,7 @@ def _link_tree(src, dst):
         os.makedirs(d, exist_ok=True)
         for name in dirnames:
             s = os.path.join(dirpath, name)
-            if os.path.islink(s):  # data/raw: a symlink to the shared store, not a directory
+            if os.path.islink(s):
                 os.symlink(os.readlink(s), os.path.join(d, name))
         for name in filenames:
             s, t = os.path.join(dirpath, name), os.path.join(d, name)
@@ -99,13 +92,10 @@ def _link_tree(src, dst):
             else:
                 try:
                     os.link(s, t)
-                except OSError:  # different filesystem: a read-only symlink keeps it cheap
+                except OSError:
                     os.symlink(s, t)
 
 
-# The files the batch rewrites in place (write_report's Path.write_text truncates its target):
-# they must be real copies or the in-place write would land in this checkout. Every other write
-# (upsert_item) creates a new inode and never touches a hard-linked original.
 _WRITE_IN_PLACE = {"docs/batch_us.md"}
 
 
@@ -124,9 +114,6 @@ def tmp_path_retention_policy():
     """Keep only failed runs' temp trees: the trees are hard-linked (near-zero disk) and the
     driver's 48 GB box has filled twice on retained copies."""
     return "failed"
-
-
-# ---------------------------------------------------------------- helpers
 
 
 def _sha(p):
@@ -218,8 +205,6 @@ def _check_entry(sid, row, entry, why):
     assert entry.get("evidence") == _source_evidence(ROOT, row)
     assert entry.get("pairs") == []
     assert "gate_score" not in entry
-    # 202's proposal, the very call the batch makes (2-arg: the checkout's own data, which
-    # the tree hard-links) - the same result, or the coarse fallback on its exceptions
     try:
         p = propose.propose_for(sid, row["id"])
     except (ValueError, KeyError):
@@ -285,9 +270,6 @@ def _syn_records(n_sites, n_per_site):
     return out
 
 
-# ---------------------------------------------------------------- tests
-
-
 def test_sample_run_records_reasons(tree):
     """The retired loop over the sample: every uncovered candidate ends as a review item
     entry carrying the recorded reason verbatim (no pairs, no gate score, 202's proposal
@@ -296,8 +278,6 @@ def test_sample_run_records_reasons(tree):
     covered site has nothing written."""
     sample = _sample()
     rows_all = _rows()
-    # Snapshot the pre-run state BEFORE the run: pre_docs matches any existing <site>.*.json
-    # file, so a post-run snapshot would read the tree as it is after, not before.
     pre_docs_before = {sid: _pre(tree, sid) for sid in sample}
     pre_fit_before = {sid: batch_us.is_pre_fit(tree, sid) for sid in sample}
     pre_items = {sid: _item(tree, sid) for sid in sample}
@@ -311,23 +291,22 @@ def test_sample_run_records_reasons(tree):
         cands = batch_us.candidates(sid, rows_all)
         assert set(rec["detail"]) == {r["id"] for r in cands}
         for plan, d in rec["detail"].items():
-            if plan in pre:  # a documented picture: skipped, never re-fit
+            if plan in pre:
                 assert d == {"outcome": "skip"}, (sid, plan, d)
-            else:  # an uncovered picture: the recorded reason, verbatim
+            else:
                 assert d == {"outcome": "item", "why": reasons[plan]}, (sid, plan, d)
-        assert rec["auto"] == []  # the retired batch writes no documents
+        assert rec["auto"] == []
         assert rec["pre_fit"] == pre_fit_before[sid]
         uncov = [r["id"] for r in cands if r["id"] not in pre]
         no_picture = not cands and not rec["pre_fit"]
         assert rec["no_picture"] == no_picture
         assert rec["item"] == bool(uncov or no_picture)
-        if not rec["item"]:  # nothing written: the item stays as it was (or absent)
+        if not rec["item"]:
             assert _item(tree, sid) == pre_items[sid]
             continue
-        assert len(_item_files(tree, sid)) == 1  # the lead follows candidates[0]: it cannot move
+        assert len(_item_files(tree, sid)) == 1
         it = _item(tree, sid)
         assert it is not None and it["site"] == sid
-        # resolved is write-once: the upsert never clears or changes it
         assert it.get("resolved") == (pre_items[sid] or {}).get("resolved")
         if no_picture:
             assert it["candidates"] == []
@@ -342,17 +321,15 @@ def test_sample_run_records_reasons(tree):
             for c in it["candidates"]:
                 if c["plan"] in uncov:
                     _check_entry(sid, rows_by_id[c["plan"]], c, reasons[c["plan"]])
-                else:  # a candidate this run did not touch: it survives whole
+                else:
                     assert c == old[c["plan"]]
 
-    # mound-bottom: its only candidate IS its document - nothing written at all
     rec = records[MOUNDBOTTOM]
     assert rec["pre_fit"]
     assert all(d == {"outcome": "skip"} for d in rec["detail"].values())
     assert not rec["auto"] and not rec["item"] and not rec["no_picture"]
     assert _item(tree, MOUNDBOTTOM) is None
 
-    # the zero-candidate site: the batch's no-picture item (one per site, 201's shape)
     z = sample[-1]
     rec = records[z]
     assert rec["no_picture"] and rec["item"] and not rec["auto"] and not rec["pre_fit"]
@@ -395,7 +372,7 @@ def test_batch_adds_items_rewrites_none(tree):
     candidate plan instead; no new file anywhere except the sample sites' review items -
     in particular none under data/db/platefits (the retired batch writes no documents)."""
     golden = _golden()
-    assert {rel: _sha(os.path.join(tree, rel)) for rel in golden} == golden  # the copy is pre-batch
+    assert {rel: _sha(os.path.join(tree, rel)) for rel in golden} == golden
 
     def all_files():
         out = {}
@@ -408,7 +385,6 @@ def test_batch_adds_items_rewrites_none(tree):
 
     before = all_files()
     sample = set(_sample())
-    # the sample sites' own item files: the only pre-existing files the run may re-save
     review_before = {}
     for rel in before:
         if rel.startswith("data/review/") and rel.endswith(".json"):
@@ -421,16 +397,16 @@ def test_batch_adds_items_rewrites_none(tree):
     after = all_files()
 
     for rel, h in before.items():
-        if rel in review_before:  # the upsert may re-save the sample's own items
+        if rel in review_before:
             it = json.loads((Path(tree) / rel).read_text())
             assert it.get("site") == review_before[rel]["site"], rel
             assert it.get("resolved") == review_before[rel]["resolved"], \
                 "the upsert must never clear or change resolved: %s" % rel
             assert review_before[rel]["plans"] <= {c["plan"] for c in it.get("candidates", [])}, \
                 "a candidate plan was dropped: %s" % rel
-        else:  # the batch rewrites nothing else
+        else:
             assert after.get(rel) == h, "the batch rewrote %s" % rel
-    for rel, h in golden.items():  # the hand fits: byte-identical to the golden
+    for rel, h in golden.items():
         assert after.get(rel) == h, "a hand-fit file changed: %s" % rel
     new = [rel for rel in after if rel not in before]
     assert not [rel for rel in new if rel.startswith("data/db/platefits/")], \
@@ -458,15 +434,12 @@ def test_report_reproducible_from_seed(tree, tmp_path):
     assert "Seed: %d" % batch_us.SEED in text
     assert "Sites run: %d" % len(sample) in text
     counts = batch_us.classify(records)
-    assert counts["automatic fit"] == []  # the retired batch writes no documents
+    assert counts["automatic fit"] == []
     for k in ("automatic fit", "review item", "already hand-fitted", "no picture found"):
         assert "- %s: %d" % (k, len(counts[k])) in text
     header = "## Sample of automatically accepted fits (for the human's 18/20 check)"
     assert _table(text, header) == ["(none)"]
 
-    # the per-candidate table: "skip" for the documented, the environment fact for the
-    # uncovered (the CLI form), the no-picture row for the candidate-less site - sites
-    # and plans sorted, the gate column empty (the batch calls no gate)
     expected = []
     for sid in sorted(sample):
         r = records[sid]
@@ -482,15 +455,13 @@ def test_report_reproducible_from_seed(tree, tmp_path):
                 expected.append([sid, plan, "item", "", NO_MATCHER])
     assert _per_candidate_rows(text) == expected
 
-    # the seeded sample of automatically accepted fits, pinned with synthetic records:
-    # a FULL sample is a seeded shuffle of the population, not the sorted order
     small = _syn_records(1, 3)
     s1 = tmp_path / "s1.md"
     batch_us.write_report(tree, small, path=s1)
     small_auto = sorted("%s.%s" % (r["site"], p) for r in small.values() for p in r["auto"])
     assert _table(s1.read_text(), header) == random.Random(batch_us.SEED).sample(small_auto, 3)
 
-    big = _syn_records(2, 11)  # 22 auto docs: the 20-of-20-or-more branch
+    big = _syn_records(2, 11)
     q1 = tmp_path / "q1.md"
     batch_us.write_report(tree, big, path=q1)
     qtext = q1.read_text()
@@ -508,6 +479,6 @@ def test_report_reproducible_from_seed(tree, tmp_path):
         cells = [c.strip() for c in ln.strip("|").split("|")]
         if len(cells) == 3 and cells[0] in docs:
             seen += 1
-            assert cells[1] == "#" + docsites[cells[0]]  # a page URL per sample fit
+            assert cells[1] == "#" + docsites[cells[0]]
             assert cells[2] == "1.0"
     assert seen == 20

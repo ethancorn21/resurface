@@ -54,28 +54,25 @@ import plan_fit  # noqa: E402
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import propose  # noqa: E402
 
-# ---------------------------------------------------------------- the frozen configuration
-PX_M = 1.0                     # relief grid: ground metres per px (all target sites have 1 m-class sources)
-DEFAULT_SIZE_M = (1000, 1000)  # the site box when the catalog has no size_m
-LRM_RADIUS_M = 24.0            # frozen, fit_plate's default: local relief = DEM minus a 24 m-smoothed copy
-CLIP_M = 1.0                   # frozen, fit_plate's default: relief clipped to +-1 m
-SIDE_M = 20.0                  # frozen, fit_plate's default: the sides of a ridge, 20 m off the line
-WIN_ROT = autofit.WIN_ROT      # frozen (10-10 run): rotation window +-25 deg, by reference
-WIN_LOGS = autofit.WIN_LOGS    #   scale x0.74..x1.36
-WIN_T = autofit.WIN_T          #   centre +-200 m
-ROT_STEP = autofit.ROT_STEP    #   coarse grid 2 deg / 0.04 log / 4 m cells (all used inside autofit.fit_site)
+PX_M = 1.0
+DEFAULT_SIZE_M = (1000, 1000)
+LRM_RADIUS_M = 24.0
+CLIP_M = 1.0
+SIDE_M = 20.0
+WIN_ROT = autofit.WIN_ROT
+WIN_LOGS = autofit.WIN_LOGS
+WIN_T = autofit.WIN_T
+ROT_STEP = autofit.ROT_STEP
 LOGS_STEP = autofit.LOGS_STEP
 CELL_M = autofit.CELL_M
-NEG_FLOOR = autofit.NEG_FLOOR  #   contrast below -0.2 m counts as -0.2 (junk lines must not dominate)
-NO_VALID_OBJ = -9.0            # a search that never found a placement with >= 50% of its points valid
-NULL_SEED = 20261012           # the scrambled-template draws
-POINTS_SEED = 20261012         # the reported-points quantile jitters
-MAX_POINTS = 10                # the reported pairs, at most (10-10 discipline: few irregular points)
-MIN_POINTS = 4                 # below this the gate's statistics are noise (fit_gate N_MIN is 3; the doc asks 4)
-PATTERN_ATTEMPTS = 8           # fabrication_pattern redraws before the method concedes
-Q1, Q2, Q_JITTER = 0.23, 0.71, 0.03   # per-piece point picks: the 0.23/0.71 quantiles of its principal axis,
-                                      # jittered +-0.03 on redraws (never a fixed stride: clause (b))
-
+NEG_FLOOR = autofit.NEG_FLOOR
+NO_VALID_OBJ = -9.0
+NULL_SEED = 20261012
+POINTS_SEED = 20261012
+MAX_POINTS = 10
+MIN_POINTS = 4
+PATTERN_ATTEMPTS = 8
+Q1, Q2, Q_JITTER = 0.23, 0.71, 0.03
 
 class _NoRelief(Exception):
     """No usable bare-earth relief for the site box (a method-level reason, not a crash)."""
@@ -84,8 +81,6 @@ class _NoRelief(Exception):
         self.reason = reason
         super().__init__(reason)
 
-
-# ---------------------------------------------------------------- arguments and the picture
 
 def _site_entry(site):
     """site argument -> the catalog entry dict (id/lon/lat/size_m): pass a dict, or an id looked up
@@ -115,13 +110,13 @@ def _page_picture(root, row):
     if os.path.exists(cache):
         return Image.open(cache).convert("RGB")
     url = row.get("url") or ""
-    for cand in (url, url.rsplit("/", 1)[-1]):  # the raw cache is keyed by the url, or by its tail
+    for cand in (url, url.rsplit("/", 1)[-1]):
         p = os.path.join(root, "data", "raw", "commons", cand)
         if cand and os.path.exists(p):
             return Image.open(p).convert("RGB")
     doc = {"src": "commons", "plan": row["id"], "ref": row.get("ref"),
            "size": row.get("size"), "ia": None, "file": None}
-    im, _ = plan_fit.load_picture(doc, root)  # fetches the big on demand
+    im, _ = plan_fit.load_picture(doc, root)
     return im
 
 
@@ -161,8 +156,6 @@ def load_panel(root, row):
 
     return panel, fs, crop, to_size
 
-
-# ---------------------------------------------------------------- the relief (frozen pipeline)
 
 def _relief_z(root, sid, bbox, w, h, notes):
     """The DEM grid (metres, NaN = nodata) for the box at w x h: the committed offline cache, the
@@ -228,7 +221,7 @@ def relief(root, site):
     water = aw.water_mask(z, PX_M)
     if modern_cached is None:
         try:
-            modern = aw.modern_mask(bbox, w, h, PX_M)  # OSM; unavailable here only costs an open-ground mask
+            modern = aw.modern_mask(bbox, w, h, PX_M)
         except Exception as e:
             modern = None
             notes.append("modern mask unavailable (%s: %s)" % (type(e).__name__, str(e)[:120]))
@@ -236,8 +229,6 @@ def relief(root, site):
         modern = modern_cached
     return _build_lrm(z, modern, water), w, h, bbox, notes
 
-
-# ---------------------------------------------------------------- the search site (mirrors autofit.Site)
 
 class InkSite:
     """The method's relief site: the same attributes and the same to_ground/relief_at/contrast/score
@@ -254,10 +245,10 @@ class InkSite:
         self.h, self.w = lrm.shape
         self.W_m = self.w * self.px_m
         self.H_m = self.h * self.px_m
-        self.cx, self.cy = aw.to_merc(self.lon, self.lat)  # the box centre is the site centre
+        self.cx, self.cy = aw.to_merc(self.lon, self.lat)
         self.side_m = SIDE_M
         self.c0 = np.asarray(c0, float)
-        self.hand_s, self.hand_rot, self.hand_t = s, rot, np.zeros(2)  # fit_site is driven with one seed
+        self.hand_s, self.hand_rot, self.hand_t = s, rot, np.zeros(2)
 
     def to_ground(self, uv, M, t):
         d = np.stack([uv[:, 0] - self.c0[0], -(uv[:, 1] - self.c0[1])], 1)
@@ -274,7 +265,7 @@ class InkSite:
     def contrast(self, P, N, M, t):
         """Per-point ridge contrast (fit_plate's definition) for plate points P with plate-px normals N."""
         en = self.to_ground(P, M, t)
-        n = np.stack([N[:, 0], -N[:, 1]], 1) @ np.linalg.inv(M)  # normals transform by M^-T
+        n = np.stack([N[:, 0], -N[:, 1]], 1) @ np.linalg.inv(M)
         n /= np.linalg.norm(n, axis=1, keepdims=True)
         on = self.relief_at(en)
         a = self.relief_at(en + n * self.side_m)
@@ -297,8 +288,6 @@ def run_search(S, P, N, w, n_refine, log):
     seed = dict(scale_factor=1.0, rot_offset_deg=0.0, centre_offset_m=[0.0, 0.0])
     return autofit.fit_site(S, P, N, w, [seed], n_refine, log)[0]
 
-
-# ---------------------------------------------------------------- seed, pieces, null, points
 
 def seed_for(site, row):
     """The anchor: fit/propose.py's recorded scale (bar > ratio at recorded ppi > picture size) and
@@ -425,7 +414,7 @@ def _piece_pick(pc, to_size, q1, q2):
     if len(uv) == 1:
         return [uv[0]]
     x = uv - uv.mean(0)
-    axis = np.linalg.eigh(x.T @ x)[1][:, -1]  # the principal direction
+    axis = np.linalg.eigh(x.T @ x)[1][:, -1]
     proj = x @ axis
     out, chosen = [], set()
     for q in (q1, q2):
@@ -447,7 +436,7 @@ def choose_points(pieces, to_size, seed=POINTS_SEED, attempts=PATTERN_ATTEMPTS):
         q1 = Q1 + (0.0 if attempt == 0 else np.random.default_rng(seed + attempt).uniform(-Q_JITTER, Q_JITTER))
         q2 = Q2 + (0.0 if attempt == 0 else np.random.default_rng(seed + attempt).uniform(-Q_JITTER, Q_JITTER))
         pts = []
-        for pc in pieces:  # already (-length, idx) order
+        for pc in pieces:
             if len(pts) >= MAX_POINTS:
                 break
             pts.extend(_piece_pick(pc, to_size, q1, q2))
@@ -459,14 +448,12 @@ def choose_points(pieces, to_size, seed=POINTS_SEED, attempts=PATTERN_ATTEMPTS):
     return None, last
 
 
-# ---------------------------------------------------------------- placement, pairs, doc
-
 def map_pairs(S, uv, s, rot, t):
     """Template points (size frame) under the search placement -> doc pairs
     [[u, v, lon, lat]] at the platefit precision (1 dp px / 7 dp lon-lat)."""
     M = autofit.sim(s, rot)
-    en = S.to_ground(uv, M, t)  # ground metres from the box centre
-    k = 1.0 / aw.ground_scale(S.lat)  # ground metres -> Mercator metres
+    en = S.to_ground(uv, M, t)
+    k = 1.0 / aw.ground_scale(S.lat)
     out = []
     for (u, v), (e, n) in zip(uv, en):
         lon, lat = aw.to_lonlat(S.cx + e * k, S.cy + n * k)
@@ -511,7 +498,7 @@ def _doc(site, row, crop, pairs, score, at):
     }
     if row.get("ia"):
         doc.update({"ia": row["ia"], "file": row["file"], "book": row.get("book")})
-    else:  # a commons picture: the page's own keys for that kind (pipeline/plan_fit.py)
+    else:
         doc.update({"ia": None, "file": None, "model": "similarity", "src": "commons",
                     "url": row.get("url"), "ref": row.get("ref"), "size": row.get("size")})
     return doc
@@ -521,8 +508,6 @@ def _round_stat(x, dp):
     x = float(x)
     return None if not math.isfinite(x) else round(x, dp)
 
-
-# ---------------------------------------------------------------- the method
 
 def fit(site, picture, model=None, root=None, n_refine=8, null=True, at=None, log=print):
     """One candidate picture of one site, fitted by its own ink against the site's bare-earth
@@ -594,8 +579,6 @@ def fit(site, picture, model=None, root=None, n_refine=8, null=True, at=None, lo
     if null:
         Psc, Nsc, Wsc = scramble_pieces(pieces, to_size, panel.size[0], panel.size[1])
         rsc = run_search(S, Psc, Nsc, Wsc, n_refine, log)
-        # the DEM shifted half the box north and half east (the frozen null; the masks' NaN holes
-        # move with the terrain, the masks themselves are not re-fetched)
         lrm2 = ndi.shift(lrm, (-S.H_m / 2 / PX_M, S.W_m / 2 / PX_M), order=0, cval=np.nan)
         S2 = InkSite(se, lrm2, c0, s0, rot0)
         rsh = run_search(S2, P, N, W, n_refine, log)
@@ -617,10 +600,10 @@ def fit(site, picture, model=None, root=None, n_refine=8, null=True, at=None, lo
     pl, corners = placement_of(S, r["s"], r["rot"], r["t"], crop)
     a = pl["a"][0] + 1j * pl["a"][1]
     b = pl["b"][0] + 1j * pl["b"][1]
-    verdict, stats = fit_gate.gate(pairs, (a, b))  # passes by construction: a second line of defence
+    verdict, stats = fit_gate.gate(pairs, (a, b))
     gate = {"verdict": verdict, "n": int(stats["n"]), "med": _round_stat(stats["med"], 3),
             "slope_o": _round_stat(stats["slope_o"], 4), "io": _round_stat(stats["io"], 3)}
-    fab = plan_fit.fabrication_pattern([[u, v, 0.0, 0.0] for u, v, _, _ in pairs])  # checked in choose_points; this is the defence
+    fab = plan_fit.fabrication_pattern([[u, v, 0.0, 0.0] for u, v, _, _ in pairs])
     if fab is not None:
         return result(model=variant, n_pieces=len(pieces), n_points=n_points, seed=seed_rec,
                       objective=objective, null=_round_stat(nullest, 4) if null else None,
@@ -643,8 +626,6 @@ def main(argv=None):
     a = ap.parse_args(argv)
     se = propose._site(a.site)
     row = propose._plans_row(a.plan, a.site)
-    # the fetch and the search print progress to sys.stdout (e.g. aw's overpass retries);
-    # during the work it goes to stderr so the JSON result on stdout stays parseable
     old = sys.stdout
     sys.stdout = sys.stderr
     try:

@@ -1,4 +1,3 @@
-// Resurface logo: the hero study's tContours (crt-hero/hero.js), same formula, written out as SVG.
 const TAU = Math.PI * 2;
 function rings(K, pick, N = 160) {
   const out = [];
@@ -20,9 +19,6 @@ function svg(rs, size, pad, wOf, opts = {}) {
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}">${bg}<g fill="none" stroke="${opts.ink || '#CE2E4E'}" stroke-linejoin="round">${paths}</g></svg>`;
 }
 const fs = require('fs'); process.chdir(process.argv[2] || '.');
-// full logo: all 18 rings, every fifth an index contour, as in the study
 fs.writeFileSync('logo.svg', svg(rings(18), [400, 260], 8, k => k % 5 === 4 ? 2.1 : .95));
-// small mark (wordmark, ~24px): 6 rings, the 4th heavy
 fs.writeFileSync('mark.svg', svg(rings(6, null, 72), [60, 40], 2, k => k === 3 ? 3.2 : 1.6, { ink: 'currentColor' }));
-// favicon: 4 rings on paper
 fs.writeFileSync('favicon.svg', svg(rings(4, null, 64), [32, 32], 2.5, k => k === 2 ? 2.4 : 1.4, { bg: '#F3EDDC' }));

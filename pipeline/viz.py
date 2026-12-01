@@ -50,10 +50,10 @@ def views(z, px_m):
         c = CLIPS[name]
         out[name] = ((np.clip(_lrm(z, px_m, r) / c, -1, 1) * 0.5 + 0.5) * 255).astype(np.uint8)
     svf = sky_view(z, px_m)
-    out["svf"] = (np.clip((svf - 0.94) / 0.06, 0, 1) * 255).astype(np.uint8)  # 0.94..1.00 -> dark..light (a 0.3 m wall dips ~0.02)
+    out["svf"] = (np.clip((svf - 0.94) / 0.06, 0, 1) * 255).astype(np.uint8)
     gy, gx = np.gradient(z, px_m)
     slope = np.degrees(np.arctan(np.hypot(gx, gy)))
-    out["slope"] = (255 - np.clip(slope / 30, 0, 1) * 255).astype(np.uint8)  # steep = dark
+    out["slope"] = (255 - np.clip(slope / 30, 0, 1) * 255).astype(np.uint8)
     return out
 
 

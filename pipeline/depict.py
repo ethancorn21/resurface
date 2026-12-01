@@ -27,10 +27,9 @@ CACHE = os.path.join(ROOT, "data", "raw", "tiles")
 WEB = os.path.join(ROOT, "web", "data", "sites")
 IGN = ("https://data.geopf.fr/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER={layer}&STYLE={style}"
        "&TILEMATRIXSET=PM&TILEMATRIX={z}&TILEROW={y}&TILECOL={x}&FORMAT={fmt}")
-MIN_AGE_YEARS = 150  # survey maps and aerials younger than this are not built (plans and drawings are not surveys)
+MIN_AGE_YEARS = 150
 TT = "https://tiles.arcgis.com/tiles/nSZVuSZjHpEZZbRo/arcgis/rest/services/Historische_tijdreis_{year}/MapServer"
 
-# box = rough lon/lat extent where the layer exists (a tile service still answers blank outside its data)
 LAYERS = {
     "os1inch": {"kind": "map", "year": 1900, "label": "Ordnance Survey One-inch map, Revised New Series (c. 1900)",
                 "box": (-8.7, 49.8, 2.0, 60.9), "grid": "xyz", "maxz": 16,
@@ -70,7 +69,7 @@ def get(url, path, tries=4):
                     body = b""
             break
         except urllib.error.HTTPError as e:
-            if e.code in (400, 404):  # outside the layer's data
+            if e.code in (400, 404):
                 body = b""
                 break
             if i == tries - 1:
@@ -80,13 +79,13 @@ def get(url, path, tries=4):
             if i == tries - 1:
                 raise
             time.sleep(3 * (i + 1))
-    open(path, "wb").write(body)  # an empty file remembers a blank tile
+    open(path, "wb").write(body)
     return body or None
 
 
 def xyz_mosaic(L, name, bbox, px_m, lat):
     """Mosaic Web Mercator tiles covering bbox at the zoom closest to px_m. Returns (RGBA array, its bbox)."""
-    mpp0 = 2 * math.pi * aw.R / 256  # Mercator metres per pixel at zoom 0
+    mpp0 = 2 * math.pi * aw.R / 256
     z = int(min(L["maxz"], max(0, round(math.log2(mpp0 * math.cos(math.radians(lat)) / px_m)))))
     span = 2 * math.pi * aw.R / 2 ** z
     org = math.pi * aw.R
@@ -95,7 +94,7 @@ def xyz_mosaic(L, name, bbox, px_m, lat):
     out = np.zeros(((ty1 - ty0 + 1) * 256, (tx1 - tx0 + 1) * 256, 4), np.uint8)
     keys = [(tx, ty) for ty in range(ty0, ty1 + 1) for tx in range(tx0, tx1 + 1)]
     fetch = lambda k: get(L["url"].format(z=z, x=k[0], y=k[1]), os.path.join(CACHE, name, str(z), str(k[0]), f"{k[1]}.img"))
-    with ThreadPoolExecutor(4) as ex:  # a few at a time: free services
+    with ThreadPoolExecutor(4) as ex:
         for (tx, ty), body in zip(keys, ex.map(fetch, keys)):
             if body:
                 im = np.asarray(Image.open(io.BytesIO(body)).convert("RGBA"))
@@ -187,8 +186,6 @@ def covers(L, lon, lat):
 def build(site, names=None):
     sid = site["id"]
     bbox = aw.site_bbox(site["lon"], site["lat"], site["width_m"], site["height_m"])
-    # surveys under 150 years old are not shown (Ethan 2026-10-10: age is the point): OS one-inch c. 1900, the French
-    # 1950s aerials and the Iowa 1930s aerials stay in LAYERS for reference but are not built
     newest = time.gmtime().tm_year - MIN_AGE_YEARS
     names = names or [n for n, L in LAYERS.items() if covers(L, site["lon"], site["lat"]) and L["year"] <= newest]
     if not names:
@@ -203,14 +200,13 @@ def build(site, names=None):
     for name in names:
         L = LAYERS[name]
         img, z = sample_rd(L, name, bbox, ow, oh) if L["grid"] == "rd" else sample_xyz(L, name, bbox, ow, oh, site["lat"])
-        # blank tiles come back fully transparent or (some services) pure white/black
         rgb = img[..., :3].astype(int)
         blank = (img[..., 3] < 10) | (rgb.min(2) > 250) | (rgb.max(2) < 5)
         if (~blank).mean() < 0.2:
             print(sid, name, "no data here")
             continue
-        if L["kind"] == "map" and aw.ink_share(img[..., :3], ~blank) < aw.MIN_INK:  # paper with nothing printed: a sheet whose
-            print(sid, name, "blank paper here")  # layer box reaches past the survey's border (Cassini at Avenches, Switzerland)
+        if L["kind"] == "map" and aw.ink_share(img[..., :3], ~blank) < aw.MIN_INK:
+            print(sid, name, "blank paper here")
             continue
         file = f"{name}.webp"
         Image.fromarray(img, "RGBA").save(os.path.join(out_dir, file), quality=82, method=6)
@@ -222,8 +218,6 @@ def build(site, names=None):
     deps["depictions"].sort(key=lambda d: d.get("year", 0))
     aw.save_json(dep_path, deps)
     add_ink(sid, force=True)
-    # sheets measured against today's ground keep their correction across a rebuild (fit/sheetfit.py; always
-    # redone from the raw sheet, so this cannot double a move)
     sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "fit"))
     import sheetfit
     sheetfit.apply(sid)
@@ -231,7 +225,7 @@ def build(site, names=None):
 
 
 if __name__ == "__main__":
-    if sys.argv[1] == "--ink":  # depict.py --ink <site id> ...: (re)make ink versions only
+    if sys.argv[1] == "--ink":
         for sid in sys.argv[2:]:
             add_ink(sid, force=True)
     else:

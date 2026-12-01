@@ -50,10 +50,6 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 
-# Scan pixels per inch of original plate, per book key (data/books/summary.md "Books and
-# scans"). None = ppi not recorded for that scan (no published value exists: web lookup
-# 2026-10-11 found nothing) -> a ratio-only row of that book takes the coarse path instead
-# of a guessed scale.
 BOOK_PPI = {
     "squier_davis_1848": 500.0,
     "thomas_1894": 360.0,
@@ -65,7 +61,6 @@ BOOK_PPI = {
     "whittlesey_1850": None,
 }
 
-# Metres per unit. Pace = 0.5 yd is an assumption (flagged in the note when it is used).
 UNIT_M = {
     "ft": 0.3048, "feet": 0.3048,
     "yd": 0.9144, "yard": 0.9144, "yards": 0.9144,
@@ -85,8 +80,6 @@ _WORD_NUM = {
 
 _TOKEN = re.compile(r"[a-z]+[\.\-]*|\d+(?:\s*/\s*\d+)?")
 
-# Mercator one-liners mirroring pipeline/aw.py (R = WGS84 equatorial radius), inlined so
-# this module stays stdlib-only (aw.py imports numpy/PIL/scipy at its top).
 _R = 6378137.0
 
 
@@ -164,13 +157,13 @@ def _ratio_m_per_inch(t):
     """'N <unit> to the/an inch' style (incl. "2 Ch. (352 Ft.)", "Forty feet", fractions) ->
     metres per inch of the original plate, or None."""
     m = re.search(r"(\d+(?:\.\d+)?)/(\d+(?:\.\d+)?)\s+of\s+nature", t)
-    if m:  # "1/20 OF NATURE": 1 unit = 20 of the same unit; one inch = 25.4 mm
+    if m:
         return float(m.group(2)) / float(m.group(1)) * 0.0254
     m = re.search(r"1\s*[:/]\s*(\d+(?:\.\d+)?)\s*m\b", t)
-    if m:  # "SCALE 1/32m." / "1:32 m": N metres per inch
+    if m:
         return float(m.group(1))
     m = re.search(r"^(?:scale[:.]*\s*)?(?:1|one)\s+(?:in|inch|inches)\.?\s*(?:equals?|is|=)\s+(.+)$", t)
-    if m:  # "one inch equals three miles" / "1 in = 240 feet"
+    if m:
         return _first_quantity(m.group(1))
     if " to " in t:
         head, tail = t.split(" to ", 1)

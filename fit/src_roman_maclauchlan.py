@@ -96,12 +96,12 @@ import time
 import urllib.parse
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-sys.path.insert(0, os.path.join(ROOT, "pipeline"))  # books / books_ia / books_lists import lazily, at call time
+sys.path.insert(0, os.path.join(ROOT, "pipeline"))
 
 KEY = "maclauchlan_roman_wall_1858"
-IA = "memoirwrittendu00maclgoog"       # 1858 original: the only readable IA copy; the sole source of staged images
-REGION = "Europe"                      # coarse book-level region; a row's region comes from its catalog site
-YEAR = 1858                            # the title page's own imprint MDCCCLVIII (n0011); the survey years it prints are 1852-1854
+IA = "memoirwrittendu00maclgoog"
+REGION = "Europe"
+YEAR = 1858
 CITE = ("Henry Maclauchlan, Memoir, Written During a Survey of the Roman Wall, through the Counties of "
         "Northumberland and Cumberland, in the Years 1852-1854, made by direction of His Grace the Duke "
         "of Northumberland, K.G., Patron of the Society of Antiquaries of Newcastle-upon-Tyne; London, "
@@ -115,32 +115,15 @@ WHY = ("Google scan (memoirwrittendu00maclgoog, the 1858 original): 171 leaves, 
        "Nochlin, Realism - PITFALLS), and the 2015 Wanney presentation (henrymaclauchlan0000macl) is "
        "lending-restricted, so all reading goes to the original's djvu.xml text and its triage images.")
 
-# The shared roman staging files (207a/b/c all append here, rows tagged with their book; 211 consolidates).
 FILES_ROMAN = os.path.join(ROOT, "data", "commons", "files_roman.jsonl")
 CLASSIFIED_ROMAN = os.path.join(ROOT, "data", "commons", "classified_roman.jsonl")
 EXTRAS_ROMAN = os.path.join(ROOT, "data", "catalog", "extras_roman.jsonl")
-MODULE = "fit/src_roman_maclauchlan.py"   # the by/source tag every staged row of this book carries
-# The canonical files 211 consolidates the roman staging into (module-level so a test can point them at a
-# temp copy):
+MODULE = "fit/src_roman_maclauchlan.py"
 SITES_CATALOG = os.path.join(ROOT, "data", "catalog", "sites.jsonl")
 EXTRAS_CANONICAL = os.path.join(ROOT, "data", "catalog", "extras.jsonl")
-NO_BOOKS = os.path.join(ROOT, "data", "books", ".no-books")   # never exists: evidence.check skips an absent books file
+NO_BOOKS = os.path.join(ROOT, "data", "books", ".no-books")
 GOLDEN = os.path.join(ROOT, "tests", "golden", "src_roman_maclauchlan_sample.json")
 
-# The per-leaf figure table in books_lists' HAND_FIGS format: fig|title|page|kind|kind_by (one line per
-# plate/figure leaf, exactly 4 pipes; fig = the leaf's n; page = the printed page the binder's list
-# inserts the plate at (the quarto text pages' own printed page for the inline figures); kind
-# s = a site plan of a named place to be staged, o = indexed but never staged (a wall section, a
-# printed table, an artifact figure), u = unsure; kind_by hand = read from the images). The book has
-# NO printed plate list (the binder's instructions on djvu leaf 119 are the book's only list - the
-# module docstring), so this table IS the list: every plate/figure leaf's own printed
-# heading/caption, transcribed by eye (122/123/130). kind s: the three plans of named places - n0078
-# the Brampton camp (the doubtful position of Aballava), n0093 the Carlisle plan (the Wall and Vallum
-# course through the town with the 1857-58 great sewer), n0111 the 1856 gateway near Housesteads - of
-# which ONLY n0093 survives legible in this copy (n0078/n0111 blank, the drawing faded); kind o:
-# n0090 the Willow Holm wall plan/section/elevation (a wall section - not a site, 207 Notes), n0115
-# the printed Table of Stations, n0129 the Binchester tile-mark figure. Figs 2, 3, 5/6 were never
-# printed in this copy.
 MACLAUCHLAN_FIGS = """
 78|FIG. 1. BRAMPTO. (plan of the Brampton camp, the doubtful position of Aballava, discussed pp.64-65; blank in this copy - frame, compass, labels and scale bar survive)|65|s|hand
 90|Plan, Section, and Elevation of the Roman Wall, in Willow Holm, Carlisle (440 yards from the west mouth of the sewer; scale 4 feet to an inch; reduced from M'Me Kie's section, taken Sep't 7th 1858)|76|o|hand
@@ -242,20 +225,12 @@ def djvu_cmd(argv):
         print(" ".join(texts.get(n, "<missing>").split()))
 
 
-# ---------------------------------------------------------------- staging (box 3, the 130 decisions)
-
-# The one legible site plan (n0093, Fig. 4, the plan of Carlisle) stages to a NEW site: the book's
-# supposed Roman station sits on the castle ground, where the plan's Wall and Vallum meet (pp.76-77),
-# so the site is the fort's own item Q71551754 "Luguvallium Legionary Fort - Carlisle" (P31 Q57821
-# fortification -> kind "roman fort", P131 Q192896, VICI 12444, P625 precision 1e-6), NOT Carlisle
-# Castle (Q614836, kind castle) - DECISIONS 207b 130. The evidence's named place is "Carlisle" (the
-# binder's list names it; the title and desc carry it), resolved to the city's item Q192896 P625.
 SITE_NAME = "Luguvallium (Carlisle)"
 SITE_QID = "Q71551754"
-SITE_LON, SITE_LAT = -2.94077, 54.896187              # the item's P625 (verified 2026-10-14)
-PLACE_QID = "Q192896"                                 # the city of Carlisle (the item's P131)
-PLACE_LON, PLACE_LAT = -2.936388889, 54.894722222     # the city's P625 (verified 2026-10-14)
-FILE_TITLE = "FIG. 4. CARLISLE, COURSE OF THE WALL AND OF THE YALLUM."  # the plate's own printed heading
+SITE_LON, SITE_LAT = -2.94077, 54.896187
+PLACE_QID = "Q192896"
+PLACE_LON, PLACE_LAT = -2.936388889, 54.894722222
+FILE_TITLE = "FIG. 4. CARLISLE, COURSE OF THE WALL AND OF THE YALLUM."
 FILE_NAME = ("Carlisle, plan of the course of the Wall and of the Vallum between Stanwix and the Castle, "
              "with the 1857-58 great sewer, Maclauchlan (1858)")
 FILE_DESC = ("Maclauchlan, Memoir, Written During a Survey of the Roman Wall (1858), Fig. 4: the binder's "
@@ -280,9 +255,9 @@ def stage(dry=False):
     (a second run changes no byte); --dry prints the rows instead of writing them. The row's w/h
     comes from the committed stage-B row (data/books/triage/<ia>.B.jsonl); the url/thumb is the stable
     /download/ page image. 211 consolidates the *_roman files into the canonical ones."""
-    import catalog   # the site-id slug rule lives in one place (pipeline/catalog.py, the sources.py rule)
+    import catalog
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-    import evidence  # hav_m: the stored dist_m must reproduce under check_caption (fit/evidence.py)
+    import evidence
 
     b = {r["n"]: r for r in _load(os.path.join(ROOT, "data", "books", "triage", f"{IA}.B.jsonl"))}
     row = b.get(93)

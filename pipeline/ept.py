@@ -30,7 +30,6 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 RAW = os.path.join(ROOT, "data", "raw", "ept")
 BUCKET = "usgs-lidar-public"
 FILL_M = 6.0
-# WESM vert_crs -> metres per Z unit (EPSG 5703 NAVD88 m, 6360 NAVD88 ftUS, 8228 NAVD88 ft); other codes are not trusted
 UNITS = {"5703": 1.0, "6360": 1200.0 / 3937.0, "8228": 0.3048}
 MAX_NODES = 1500
 
@@ -55,7 +54,7 @@ def select(project, bbox, spacing_m=1.0, ept=None):
     b, span = ept["bounds"], ept["span"]
     side0 = b[3] - b[0]
     lat = aw.to_lonlat((bbox[0] + bbox[2]) / 2, (bbox[1] + bbox[3]) / 2)[1]
-    want = spacing_m / math.cos(math.radians(lat))  # spacing in Mercator metres
+    want = spacing_m / math.cos(math.radians(lat))
     depth = max(0, math.ceil(math.log2(side0 / span / want)))
     hier = {}
     loaded = set()
@@ -94,7 +93,7 @@ def select(project, bbox, spacing_m=1.0, ept=None):
 
 def _read_node(project, key, scale, tries=4):
     import laspy
-    for i in range(tries):  # a body cut short decodes as "failed to fill whole buffer": fetch it again
+    for i in range(tries):
         try:
             body = s3.get(s3.url(BUCKET, f"{project}/ept-data/{key}.laz"))
             las = laspy.read(io.BytesIO(body))
@@ -138,7 +137,7 @@ def ground_grid(project, bbox, w, h, region=None, spacing_m=1.0, log=print):
     have = (cnts > 0).astype(float)
     observed = float(have.mean())
     filled = z.copy()
-    for sigma in (1.5, 4.0, 12.0):  # cells
+    for sigma in (1.5, 4.0, 12.0):
         num, den = gaussian_filter(np.where(have > 0, z, 0.0), sigma), gaussian_filter(have, sigma)
         fill = np.isnan(filled) & (den > 1e-3)
         filled[fill] = (num / np.maximum(den, 1e-9))[fill]

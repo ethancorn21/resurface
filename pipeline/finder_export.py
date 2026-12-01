@@ -25,9 +25,6 @@ import aw  # noqa: E402
 from finder_common import FD, ROOT, area_km2, dem_crop, hav_m, load_jsonl, local_xy  # noqa: E402
 
 CROP_PX = 360
-# product-only post-filter (not part of the gate pipeline): candidates on these OSM land uses go to the end of the
-# exported list, flagged, never deleted. Residential land, golf courses and cemeteries stay in place (flagged):
-# known mounds sit in all three.
 DEMOTE = {"industrial", "commercial", "retail", "military", "landfill", "quarry", "construction", "brownfield", "railway"}
 MILLS_FOR = {"mound": ("mound", "mound_group", "other"), "ring": ("enclosure",)}
 POINT_SRC = ("osm_node", "gnis", "wikidata", "catalog")
@@ -67,8 +64,6 @@ def evidence(cands, county=None):
         if mills:
             dm = np.hypot(mx - cx[i], my - cy[i])
             k = int(np.argmin(dm))
-            # kind-matched: mounds vs triangles (single, merged groups, and 'other' small red symbols, which include
-            # triangles cut by black lines); rings vs enclosure plans
             ok = MILLS_FOR[c["kind"]]
             inside = np.nonzero((dm <= me) & np.array([m["type"] in ok for m in mills]))[0]
             ev["mills1914"] = {"nearest_type": mills[k]["type"], "dist_m": round(float(dm[k])), "err_m": int(me[k]),
@@ -76,8 +71,8 @@ def evidence(cands, county=None):
                                "n_within_err": int(len(inside)),
                                "types_within_err": sorted({mills[q]["type"] for q in inside})}
         import finder_osm
-        ev["setting"] = finder_osm.settings_at(c["lon"], c["lat"])  # flags only (golf course, residential, ...)
-        ev["dem_smooth"] = bool(c.get("rough_m", 1) <= 0.021)  # very smooth surround: possible DEM void / TIN facets
+        ev["setting"] = finder_osm.settings_at(c["lon"], c["lat"])
+        ev["dem_smooth"] = bool(c.get("rough_m", 1) <= 0.021)
         c["evidence"] = ev
         c["class"] = "known" if ev["records"] else ("lost" if mills and ev["mills1914"]["n_within_err"] else "new")
     return cands

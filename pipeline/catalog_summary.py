@@ -14,7 +14,6 @@ OUT = os.path.join(ROOT, "data", "catalog")
 RAW = os.path.join(ROOT, "data", "raw", "catalog")
 REGIONS = ["us", "england", "wales", "netherlands", "france"]
 
-# famous works to look for: (region, display name, QID if known else None, name pattern)
 FAMOUS = [
     ("us", "Serpent Mound", "Q968802", r"serpent mound"),
     ("us", "Cahokia", "Q333661", r"^cahokia"),
@@ -126,7 +125,6 @@ def main():
     L.append(f"Entries: **{len(sites)}** (from {meta.get('candidates', '?')} candidate items before cleaning, "
              "grouping and de-duplication).\n")
 
-    # counts region x kind
     kinds = sorted({s["kind"] for s in sites})
     cnt = collections.Counter((s["region"], s["kind"]) for s in sites)
     rows = [[k] + [cnt[(r, k)] or "" for r in REGIONS] + [sum(cnt[(r, k)] for r in REGIONS)] for k in kinds]
@@ -145,7 +143,6 @@ def main():
              "built from members whose labels share a 'one of a group of ...' or 'forming part of a ...' phrase, "
              "within 2 km of each other).\n")
 
-    # top 50 per region
     L.append("## Top 50 per region by notability\n")
     L.append("Notability = number of Wikipedia language editions with an article (`wiki_links`; Commons and the "
              "bot-generated Cebuano/Waray editions not counted), then raw Wikidata sitelinks. It measures "
@@ -167,7 +164,6 @@ def main():
         L.append(md_table(["#", "name", "kind", "admin area", "wikis", "sitelinks", "members", "qid"] +
                           (["3DEP"] if r == "us" else []), rows) + "\n")
 
-    # data quality
     L.append("## Data quality (honest notes)\n")
     d = meta.get("dropped", {})
     if d:
@@ -201,7 +197,6 @@ def main():
         rows.append([region, disp, f"{where} [{(mem or s).get('qid') or 'group'}, {s['kind']}] via {how}", f"{lat:.5f}, {lon:.5f}"])
     L.append(md_table(["region", "site", "catalog entry", "lat, lon"], rows) + "\n")
 
-    # known problems (numbers computed here; examples checked by hand on 2026-10-10)
     us = [x for x in sites if x["region"] == "us"]
     en = [x for x in sites if x["region"] == "england"]
     nl = [x for x in sites if x["region"] == "netherlands"]
@@ -243,7 +238,6 @@ def main():
              "in size and no Danish DEM source in the pipeline) and Flanders (68 Belgian barrows; no DEM source). "
              "UK items not placed in England or Wales (2,502; the sampled ones are Scottish) are dropped by design.\n")
 
-    # coordinates
     L.append("### Coordinates\n")
     prec = collections.Counter()
     for s in sites:

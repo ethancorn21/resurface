@@ -26,7 +26,7 @@ for d in (os.path.join(ROOT, "fit"), os.path.join(ROOT, "pipeline")):
 import evidence  # noqa: E402  fit/evidence.py
 import src_van_deventer as vd  # noqa: E402  fit/src_van_deventer.py, the module under test
 
-STAGED = 56  # the 56 stageable towns (NL 13 + BE 21 + FR 21 + LU 1) of the 66-town table
+STAGED = 56
 
 
 @pytest.fixture(autouse=True)
@@ -51,11 +51,11 @@ def test_check_staged_files_join_and_pass(capsys):
     assert "join:" not in out, f"join problems:\n{out}"
     assert f"evidence: {STAGED} rows, {STAGED} pass, 0 fail, 0 no-tie" in out, out
     for kind, key in (
-            ("category", "aardenburg-q955|File:Aardenburg 1560.jpg"),  # NL, 3-hop chain
-            ("category", "mons-q83407|File:Mons (2) - Deventer.jpg"),  # BE, the disambiguated P373 watch item
+            ("category", "aardenburg-q955|File:Aardenburg 1560.jpg"),
+            ("category", "mons-q83407|File:Mons (2) - Deventer.jpg"),
             ("caption_coords", "brussels-q239|File:Brussels map by Jacob van Deventer, "
                                "Atlas des villes des Pays-Bas, 73 places levées, ca. 1555 (2) 01.png"),
-            ("category", "luxembourg-city-q1842|File:Luxemburg 1550 65 v Deventer.jpg")):  # LU, 4-hop chain
+            ("category", "luxembourg-city-q1842|File:Luxemburg 1550 65 v Deventer.jpg")):
         assert f"{'PASS':4s} {kind:15s} {key}" in out, f"missing PASS line for {key}:\n{out}"
 
 
@@ -69,22 +69,22 @@ def test_table_and_staged_rows():
     st = vd.stageable()
     assert len(st) == STAGED
     done = {t for t, d in vd.TOWNS.items() if d.get("done")}
-    assert done == {"Gouda", "Zwolle", "Venlo", "Damme", "Binche", "Bergues"}  # the sources.py hand-ties
+    assert done == {"Gouda", "Zwolle", "Venlo", "Damme", "Binche", "Bergues"}
 
     known = vd.known_sites()
     extras = vd._load(vd.EXTRAS)
     assert len(extras) == STAGED and len({s["id"] for s in extras}) == STAGED
     assert {s["qid"] for s in extras} == {vd.TOWNS[t]["qid"] for t in st}
-    for s in extras:  # no duplicate sites: a staged QID held in known must resolve to the same site
+    for s in extras:
         if s["qid"] in known:
             assert known[s["qid"]] == s["id"], f"{s['id']}: QID {s['qid']} is held by {known[s['qid']]}"
-    assert not {s["qid"] for s in extras} & {vd.TOWNS[t]["qid"] for t in done}  # the six done towns absent
+    assert not {s["qid"] for s in extras} & {vd.TOWNS[t]["qid"] for t in done}
 
     rows_by_id = {s["id"]: s for s in extras}
     town_of_file = {d["file"]: t for t, d in vd.TOWNS.items() if d.get("file")}
     files = vd._load(vd.FILES)
     assert len(files) == STAGED
-    assert len({(r["site"], r["title"]) for r in files}) == STAGED  # (site, title) unique
+    assert len({(r["site"], r["title"]) for r in files}) == STAGED
     staged_ids = set(rows_by_id) | set(known.values())
     for r in files:
         tkey = town_of_file[r["title"]]
@@ -106,7 +106,7 @@ def test_table_and_staged_rows():
         kinds[r["evidence"]["kind"]] = kinds.get(r["evidence"]["kind"], 0) + 1
     assert kinds == {"category": 54, "caption_coords": 2}
     cap = {r["site"] for r in files if r["evidence"]["kind"] == "caption_coords"}
-    assert cap == {"valkenburg-q100076", "brussels-q239"}  # the two walks that hit the 60-fetch cap
+    assert cap == {"valkenburg-q100076", "brussels-q239"}
 
     cls = vd._load(vd.CLASSIFIED)
     assert {(r["site"], r["title"]) for r in cls} == {(r["site"], r["title"]) for r in files}
@@ -132,8 +132,6 @@ def test_check_staged_three_states(tmp_path, monkeypatch, capsys):
         p.write_text(text, encoding="utf-8")
         return str(p)
 
-    # the canonical files with this module's staged rows removed: the pre-merge state of ITS keys, on any
-    # checkout (the other sources' merged rows are untouched, the guard does not care about them)
     files_pre = [json.dumps(r, ensure_ascii=False) for r in vd._load(vd.FILES_CANONICAL)
                  if (r["site"], r["title"]) not in skeys]
     extras_pre = [json.dumps(r, ensure_ascii=False) for r in vd._load(vd.EXTRAS_CANONICAL)
@@ -156,9 +154,8 @@ def test_check_staged_three_states(tmp_path, monkeypatch, capsys):
 
     staged_file_lines = [json.dumps(r, ensure_ascii=False) for r in staged_files]
     staged_extras_lines = [json.dumps(s, ensure_ascii=False) for s in staged_sites]
-    web_staged = [{"id": s["id"], "qid": s["qid"]} for s in staged_sites]  # what 211's built sites add to known
+    web_staged = [{"id": s["id"], "qid": s["qid"]} for s in staged_sites]
 
-    # (a) pre-merge: the staged rows are not in the canonical files yet
     point(files_pre, extras_pre, web_pre["sites"])
     code = vd.check_staged()
     out = capsys.readouterr().out
@@ -166,7 +163,6 @@ def test_check_staged_three_states(tmp_path, monkeypatch, capsys):
     assert "join:" not in out, out
     assert f"evidence: {STAGED} rows, {STAGED} pass, 0 fail, 0 no-tie" in out, out
 
-    # (b) the 211 merge ran: every staged row is in the canonical files with identical content
     point(files_pre + staged_file_lines, extras_pre + staged_extras_lines,
           web_pre["sites"] + web_staged)
     code = vd.check_staged()
@@ -175,9 +171,8 @@ def test_check_staged_three_states(tmp_path, monkeypatch, capsys):
     assert "join:" not in out, out
     assert f"evidence: {STAGED} rows, {STAGED} pass, 0 fail, 0 no-tie" in out, out
 
-    # (c) the same (site, title) key held by a DIFFERENT row: the pre-merge conflict protection still fires
     victim = staged_files[0]
-    altered = dict(victim, year=victim["year"] + 1)  # same key, different content
+    altered = dict(victim, year=victim["year"] + 1)
     lines = [json.dumps(altered, ensure_ascii=False) if (r["site"], r["title"]) == (victim["site"], victim["title"])
              else json.dumps(r, ensure_ascii=False) for r in staged_files]
     point(files_pre + lines, extras_pre + staged_extras_lines, web_pre["sites"] + web_staged)
@@ -204,13 +199,13 @@ def test_evidence_offline_and_negative_control(tmp_path):
     bad_chain = dict(aar)
     ev = dict(aar["evidence"])
     via = list(ev["via"])
-    via[-1] = "Wrong Top Category"  # a hand-typed chain that never reaches the town's P373
+    via[-1] = "Wrong Top Category"
     bad_chain["evidence"] = {**ev, "via": via}
 
     bru = next(r for r in files if r["site"] == "brussels-q239")
     bad_cap = dict(bru)
     ev = dict(bru["evidence"])
-    ev["place_lon"], ev["place_lat"] = 3.9525, 50.4547  # Mons, ~52 km away: the name-search trap
+    ev["place_lon"], ev["place_lat"] = 3.9525, 50.4547
     bad_cap["evidence"] = ev
     d = evidence.hav_m(bru["evidence"]["site_lon"], bru["evidence"]["site_lat"], 3.9525, 50.4547)
 
@@ -225,7 +220,7 @@ def test_evidence_offline_and_negative_control(tmp_path):
     assert f"stored distance 0.0 m does not reproduce ({d:.0f} m)" in line, line
     assert "evidence: 2 rows, 0 pass, 2 fail, 0 no-tie" in text, text
     aar2 = next(r for r in vd._load(vd.FILES) if r["site"] == "aardenburg-q955")
-    assert aar2["evidence"] == aar["evidence"]  # the staged row is untouched by the control
+    assert aar2["evidence"] == aar["evidence"]
 
 
 def test_golden_sample_matches_staged_rows():
@@ -242,9 +237,9 @@ def test_golden_sample_matches_staged_rows():
 
     row_of = {r["title"]: r for r in files}
     picks = [vd.TOWNS[t]["file"] for t in vd.stageable()
-             if row_of[vd.TOWNS[t]["file"]]["evidence"]["kind"] == "category"][:2]  # Aardenburg, Alkmaar
+             if row_of[vd.TOWNS[t]["file"]]["evidence"]["kind"] == "category"][:2]
     picks += [vd.TOWNS[t]["file"] for t in vd.stageable()
-              if row_of[vd.TOWNS[t]["file"]]["evidence"]["kind"] == "caption_coords"][:2]  # Valkenburg, Brussels
+              if row_of[vd.TOWNS[t]["file"]]["evidence"]["kind"] == "caption_coords"][:2]
     want_files = [vd._norm([r])[0] for r in files if r["title"] in picks]
     assert [r["title"] for r in golden["files"]] == picks
     assert golden["files"] == want_files

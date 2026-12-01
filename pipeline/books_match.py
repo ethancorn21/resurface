@@ -57,7 +57,7 @@ entrenchments rampart camps motte bailey ringwork hall house manor church wood p
 
 def norm(s):
     s = unicodedata.normalize("NFKD", s or "").encode("ascii", "ignore").decode().lower()
-    s = re.sub(r"['\u2019]s\b", "", s)  # "Dunlap's works" ~ "Dunlap Works"
+    s = re.sub(r"['\u2019]s\b", "", s)
     return re.sub(r"[^a-z0-9 ]+", " ", s)
 
 
@@ -151,8 +151,6 @@ def row_inputs(row):
             if x not in toks and x not in place_words:
                 toks.append(x)
     phr = phrases(title, names)
-    # name part = first comma part of the title that has a distinctive word, plus names read off the page; the
-    # rest of a title is parish / county ("Gannock's Castle, Tempsford, Beds"), which must not carry a match alone
     name_toks = set()
     for part in re.split(r"[,(;]", re.sub(r"(?i)^(plan|plat|map|ground plan)( and section)? of (the )?", "", title)):
         pt = [x for x in tokens(part) if x not in place_words]
@@ -217,7 +215,6 @@ def load_catalog():
     return sites, idx, by_name
 
 
-# What a book covers, from its title page: catalog regions allowed, and the state when a title names none.
 BOOK_SCOPE = {"squier_davis_1848": ({"us"}, None), "thomas_1894": ({"us"}, None), "lapham_1855": ({"us"}, "wisconsin"),
               "fowke_1902": ({"us"}, "ohio"), "whittlesey_1850": ({"us"}, "ohio"), "mills_1914": ({"us"}, "ohio"),
               "squier_1851": ({"us"}, "new york"), "allcroft_1908": ({"england", "wales"}, None)}
@@ -230,7 +227,6 @@ def phrases(title, names):
     out = re.findall(r"[\"“”]([^\"“”]{3,40})[\"“”]", title or "")
     first = re.split(r"[,(;]", title or "")[0].strip()
     first = re.sub(r"^(plan|plat|map|ground plan)( and section)? of (the )?", "", first, flags=re.I).strip()
-    # all-generic names ("Fort Hill", "High Bank works") are kept for exact lookup when 2+ words
     if first and (tokens(first) or len(first.split()) >= 2) and \
             not re.match(r"(?i)^(ancient|various|nos?\b|one of|another|mound group|group of|map of)", first):
         out.append(first)
@@ -264,7 +260,7 @@ def match_row(row, idx, by_name):
            "runner_up": round(second, 2), "site_id": s.get("id"), "lon": s.get("lon"), "lat": s.get("lat")}
     pc = place.get("uk_county") if s.get("region") in ("england", "wales") else place.get("county")
     if pc and not site_place(s).get("county"):
-        rec["county_unchecked"] = pc  # the title names a county the catalog row cannot confirm (US rows: state only)
+        rec["county_unchecked"] = pc
     if best >= 0.75 and best - second >= 0.15 and not why:
         rec["status"] = "matched"
     else:
@@ -274,7 +270,6 @@ def match_row(row, idx, by_name):
     return rec
 
 
-# Matches checked by eye (2026-10-10) that the name rule gets wrong or only half right: (book, title) -> (status, note)
 HAND = {
     ("mills_1914", "MAP of Serpent Mound. Warren Co., O."):
         ("rejected_by_eye", "different effigy: Warren County serpent, not Adams County Serpent Mound"),

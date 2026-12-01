@@ -27,7 +27,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 RAW = os.path.join(ROOT, "data", "raw", "topo")
 WEB = os.path.join(ROOT, "web", "data", "sites")
 TNM = "https://tnmaccess.nationalmap.gov/api/v1/products"
-pyproj.network.set_network_enabled(True)  # NADCON grids for NAD27 -> WGS84 come from cdn.proj.org
+pyproj.network.set_network_enabled(True)
 
 
 def find_quads(lon0, lat0, lon1, lat1):
@@ -94,7 +94,7 @@ def warp_quad(path, extent, bbox, ow, oh):
     to_src = pyproj.Transformer.from_crs("EPSG:3857", crs, always_xy=True)
     to_geo = pyproj.Transformer.from_crs("EPSG:3857", crs.geodetic_crs, always_xy=True)
     x0, y0, x1, y1 = bbox
-    step = 8  # transform a coarse grid, interpolate between (the projections are smooth over a few km)
+    step = 8
     cols, rows = np.arange(0, ow + step, step), np.arange(0, oh + step, step)
     X, Y = np.meshgrid(x0 + (cols + 0.5) * (x1 - x0) / ow, y1 - (rows + 0.5) * (y1 - y0) / oh)
     E, N = to_src.transform(X, Y)
@@ -121,12 +121,11 @@ def main(path, max_scale=62500, all_editions=False):
     if not quads:
         print(sid, "no historical quads at 1:%d or larger" % max_scale)
         return
-    # group sheets of one edition (same year + scale); a site on a sheet edge needs both neighbours
     editions = {}
     for q in quads:
         editions.setdefault((q["year"], q["scale"]), []).append(q)
     keys = sorted(editions) if all_editions else [min(editions)]
-    px = max(2.0, max(site["width_m"], site["height_m"]) / 2000)  # quads are ~5 m/px; no point going finer
+    px = max(2.0, max(site["width_m"], site["height_m"]) / 2000)
     ow, oh = int(site["width_m"] / px), int(site["height_m"] / px)
     out_dir = os.path.join(WEB, sid)
     os.makedirs(out_dir, exist_ok=True)
@@ -136,7 +135,6 @@ def main(path, max_scale=62500, all_editions=False):
         rgb = np.full((oh, ow, 3), 255, np.uint8)
         have = np.zeros((oh, ow), bool)
         titles = []
-        # several scans of one sheet often exist (reprints); one per extent is enough
         seen = set()
         for q in editions[(year, scale)]:
             ext = tuple(round(v, 4) for v in q["extent"])

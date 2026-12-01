@@ -1,9 +1,3 @@
-/* Dev canvas (Ethan 2026-10-16: "a dev canvas so i can mess around and fine tune your designs"; standing rule: every site
-   build ships an in-page toolkit). Off unless turned on: ?dev=1 turns it on for this browser (it stays on), ?dev=0 off;
-   always on for localhost. It changes only this viewer's browser (localStorage aw.dev), so it is safe on the live site.
-   Reaches: the layout (card / column), every colour token, the two type faces and the title size, the panel's width and
-   margin, and the year scrubber (band darkness, tick heights and counts, swell width, glide). Export copies the picks as a
-   CSS block plus the scrubber knobs, to paste back to Claude so they become the code. */
 (() => {
   const q = new URLSearchParams(location.search).get('dev');
   const ls = { get(k) { try { return localStorage.getItem(k); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch {} }, del(k) { try { localStorage.removeItem(k); } catch {} } };
@@ -22,7 +16,6 @@
     '--title': ['"Inter", -apple-system, "Helvetica Neue", Arial, sans-serif', '"Old Standard TT", "Century Schoolbook", Georgia, serif', 'Georgia, serif', '"Iowan Old Style", Georgia, serif', '"Times New Roman", serif', '"Helvetica Neue", Arial, sans-serif'],
     '--label': ['"Inter", -apple-system, "Helvetica Neue", Arial, sans-serif', '"Archivo Narrow", "Arial Narrow", Arial, sans-serif', '"Helvetica Neue", Arial, sans-serif', 'ui-monospace, Menlo, monospace', '"Old Standard TT", Georgia, serif'],
   };
-  // [token or TUNE key, label, min, max, step, unit]
   const KNOBS = [
     ['--title-size', 'Title size', 16, 44, 1, 'px'], ['--card-w', 'Card width', 260, 520, 10, 'px'], ['--col-w', 'Column width', 280, 520, 10, 'px'],
     ['--gap', 'Margin', 0, 48, 2, 'px'], ['--float-w', 'Floating width', 260, 560, 10, 'px'], ['--halo-a', 'Halo strength', 0, 1, .02, ''], ['--scrim-a', 'Shade behind text', 0, 1, .02, ''], ['--year-size', 'Year size', 24, 120, 2, 'px'],
@@ -30,7 +23,6 @@
     ['ticks', 'Ticks across (desktop)', 16, 160, 2, ''], ['ticksPhone', 'Ticks across (phone)', 12, 100, 2, ''],
     ['sigma', 'Swell width (ticks)', .5, 10, .25, ''], ['glide', 'Glide speed', .04, .6, .01, ''], ['follow', 'Drag follow', .1, 1, .05, ''],
   ];
-  // 2026-10-17: the page's own palette is 'Neutral' (cool greys, white panel); 'Plate paper' is the cream it replaced
   const PRESETS = {
     'Neutral': {},
     'Stone': { '--sheet': '#FAFAF9', '--paper': '#F2F1EF', '--paper-2': '#E6E4E0', '--ink': '#1C1917', '--ink-2': '#57534E', '--hair': '#E7E5E4', '--rule': '#A8A29E' },
@@ -40,14 +32,13 @@
   };
   const state = (() => { try { return JSON.parse(ls.get('aw.dev') || '{}'); } catch { return {}; } })();
   state.vars = state.vars || {}; state.tune = state.tune || {};
-  const base = {};  // the page's own values, for reset and export diffs
+  const base = {};
   const cs = getComputedStyle(root);
   for (const [k] of COLORS) base[k] = cs.getPropertyValue(k).trim();
   for (const k of Object.keys(FONTS)) base[k] = cs.getPropertyValue(k).trim();
   for (const [k] of KNOBS) base[k] = k.startsWith('--') ? cs.getPropertyValue(k).trim() : TUNE[k];
   const save = () => ls.set('aw.dev', JSON.stringify(state));
   const num = v => parseFloat(v);
-  // the scrubber reads tick sizes and counts when it is built: rebuild it (and the phone's lens bar) after a change
   let rb = 0;
   const rebuild = () => { cancelAnimationFrame(rb); rb = requestAnimationFrame(() => { try { if (S.sel && S.byId[S.sel] && !P.active && document.querySelector('#body .site-title')) renderSite(S.byId[S.sel]); } catch {} }); };
   function applyAll() {
@@ -144,7 +135,6 @@
   };
   el.querySelector('[data-a="min"]').onclick = e => { state.min = !state.min; el.classList.toggle('min', state.min); e.target.textContent = state.min ? 'Open' : 'Fold'; save(); };
   el.querySelector('[data-a="off"]').onclick = () => { ls.del('aw.devOn'); el.remove(); };
-  // drag by the header
   const h = el.querySelector('.dk-h'); let d = null;
   h.onpointerdown = e => { if (e.target.closest('button')) return; const r = el.getBoundingClientRect(); d = { x: e.clientX - r.left, y: e.clientY - r.top }; h.setPointerCapture(e.pointerId); };
   h.onpointermove = e => { if (!d) return; el.style.left = Math.max(0, e.clientX - d.x) + 'px'; el.style.top = Math.max(0, e.clientY - d.y) + 'px'; el.style.right = 'auto'; el.style.bottom = 'auto'; };

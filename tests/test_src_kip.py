@@ -33,7 +33,7 @@ import src_kip  # noqa: E402  fit/src_kip.py, the module under test
 LEAD = os.path.join(ROOT, "docs", "lead_kip.md")
 FILES = os.path.join(ROOT, "data", "commons", "files.jsonl")
 GOLDEN = os.path.join(ROOT, "tests", "golden", "src_kip_sample.json")
-TALLIES = {  # the §3 tally, in the document's order
+TALLIES = {
     "staged": 12, "hand-tied": 6, "drop: review-queue": 4, "drop: duplicate impression": 11,
     "drop: not a house": 18, "drop: church": 7, "drop: foreign": 19, "drop: city prospect": 11,
     "drop: photo": 8, "drop: too small": 36,
@@ -72,10 +72,9 @@ def test_inventory_thresholds_and_tally():
     too_small = [r for r in rows if r[3] == "drop: too small"]
     assert all(max(r[1], r[2]) >= src_kip.MIN_EDGE for r in staged)
     assert all(max(r[1], r[2]) < src_kip.MIN_EDGE for r in too_small)
-    assert min(max(r[1], r[2]) for r in staged) == 1375  # Kingsweston, the smallest staged view
-    assert max(max(r[1], r[2]) for r in too_small) == 822  # Siston Court, the largest drop
+    assert min(max(r[1], r[2]) for r in staged) == 1375
+    assert max(max(r[1], r[2]) for r in too_small) == 822
     band = [r for r in rows if 900 <= max(r[1], r[2]) < 1000]
-    # the threshold needs no exception list: the three files in the band drop for their own reasons
     assert {r[3] for r in band} == {"drop: foreign", "drop: duplicate impression", "drop: church"}
     assert len([r for r in rows if max(r[1], r[2]) >= 1000]) == 92
 
@@ -93,7 +92,7 @@ def test_hand_tied_is_the_sources_kip_table_and_never_re_staged():
     rows = [r for r in canonical if r.get("by") == "pipeline/sources.py kip"]
     assert {r["title"] for r in rows} == hand_tied
     assert all(r["evidence"]["kind"] == "hand_tied" for r in rows)
-    for p in (src_kip.FILES_KIP, src_kip.CLASSIFIED_KIP):  # the six never land in the staging files
+    for p in (src_kip.FILES_KIP, src_kip.CLASSIFIED_KIP):
         for r in src_kip._load(p):
             assert r["title"] not in hand_tied, f"{p}: {r['title']} re-stages a hand-tied view"
 
@@ -142,7 +141,7 @@ def test_lead_doc_section2_mirrors_sites():
         assert delta == "0.00 km", id_
         slug = s["wikipedia"].rsplit("/", 1)[1].replace("%27", "'").replace("_", " ")
         assert enwiki == slug, f"{id_}: enwiki {enwiki!r} != the title of {s['wikipedia']}"
-        if id_ == "hutton-hall-q5951100":  # the one live name-search trap
+        if id_ == "hutton-hall-q5951100":
             assert "Q5951058" in hit and "116 km" in hit, hit
     assert {r[0] for r in data} == {sid for sid, s in src_kip.SITES.items() if s["qid"]}
     t2 = [[c.strip() for c in line.split("|")[1:-1]] for line in sec2.splitlines()
@@ -210,7 +209,7 @@ def _merge_states(tmp_path, monkeypatch):
 
     staged_file_lines = [json.dumps(r, ensure_ascii=False) for r in staged_files]
     staged_extras_lines = [json.dumps(s, ensure_ascii=False) for s in staged_sites]
-    web_staged = [{"id": s["id"], "qid": s["qid"]} for s in staged_sites]  # what 211's built sites add to known
+    web_staged = [{"id": s["id"], "qid": s["qid"]} for s in staged_sites]
     return point, files_pre, extras_pre, staged_file_lines, staged_extras_lines, web_pre_sites, web_staged
 
 
@@ -249,7 +248,6 @@ def test_check_staged_three_states(tmp_path, monkeypatch, capsys):
     staged_files = src_kip._load(src_kip.FILES_KIP)
     evidence_line = f"evidence: {len(staged_files)} rows, {len(staged_files)} pass, 0 fail, 0 no-tie"
 
-    # (a) pre-merge: the staged rows are not in the canonical files yet
     point(files_pre, extras_pre, web_pre_sites)
     code = src_kip.check_staged()
     out = capsys.readouterr().out
@@ -257,7 +255,6 @@ def test_check_staged_three_states(tmp_path, monkeypatch, capsys):
     assert "join:" not in out, out
     assert evidence_line in out, out
 
-    # (b) the 211 merge ran: every staged row is in the canonical files with identical content
     point(files_pre + staged_file_lines, extras_pre + staged_extras_lines, web_pre_sites + web_staged)
     code = src_kip.check_staged()
     out = capsys.readouterr().out
@@ -265,8 +262,6 @@ def test_check_staged_three_states(tmp_path, monkeypatch, capsys):
     assert "join:" not in out, out
     assert evidence_line in out, out
 
-    # (c) the same (site, title) key held by a DIFFERENT row (the hand-tied shape): the pre-merge conflict
-    # protection still fires
     victim = staged_files[0]
     vkey = (victim["site"], victim["title"])
     hand = dict(victim, by="pipeline/sources.py kip",
@@ -302,17 +297,14 @@ def test_stage_offline_three_states(tmp_path, monkeypatch, capsys):
         out = capsys.readouterr().out
         assert out.strip() == "staged: 0 new sites, 0 new pictures", out
 
-    # (a) pre-merge: the staged rows are not in the canonical files yet
     point(files_pre, extras_pre, web_pre_sites)
     src_kip.stage()
     no_op()
 
-    # (b) the 211 merge ran: every staged row is in the canonical files with identical content
     point(files_pre + staged_file_lines, extras_pre + staged_extras_lines, web_pre_sites + web_staged)
     src_kip.stage()
     no_op()
 
-    # (c) the victim key held by a hand-tied row (same key, the sources.py shape): never re-staged
     victim = staged_files[0]
     vkey = (victim["site"], victim["title"])
     hand = dict(victim, by="pipeline/sources.py kip",
@@ -325,7 +317,6 @@ def test_stage_offline_three_states(tmp_path, monkeypatch, capsys):
         src_kip.stage()
     assert victim["title"] in str(exc.value) and "hand-tied" in str(exc.value), str(exc.value)
 
-    # (d) another staged key held by a different, non-hand-tied row (same key, different content): refused
     victim2 = staged_files[1]
     v2key = (victim2["site"], victim2["title"])
     different = dict(victim2, year=victim2["year"] + 1)
@@ -349,9 +340,9 @@ def test_staged_rows_record_the_plate_dates():
             ("between 1707 and 1709",
              "between 1680 and 1722 date QS:P,+1500-00-00T00:00:00Z/6,P1319,+1680-00-00T00:00:00Z/9,"
              "P1326,+1722-00-00T00:00:00Z/9",
-             1707),  # override: the dump date is Kip's life dates, boilerplate
+             1707),
         "File:Hutton Hall Kip.jpg":
-            ("by 1709 date QS:P,+1709-00-00T00:00:00Z/7,P1326,+1709-00-00T00:00:00Z/9", None, 1709),  # raw, with its QS suffix
+            ("by 1709 date QS:P,+1709-00-00T00:00:00Z/7,P1326,+1709-00-00T00:00:00Z/9", None, 1709),
         "File:Gezicht op Stanway, RP-P-1949-369.jpg": ("1709", None, 1709),
         "File:Gezicht op Stoke Bishop, RP-P-1949-367.jpg": ("1709", None, 1709),
         "File:Jan Kip - A Prospect of the House at Windsor, Belonging to his Grace Charles Beauclerck"
@@ -359,15 +350,13 @@ def test_staged_rows_record_the_plate_dates():
         "File:Jan Kip - St James^s House, Le Palais Royal de St James - B2017.35.3"
         " - Yale Center for British Art.jpg": ("1707", None, 1707),
         "File:Jan Kip - The Palace and Park of St James's - B1977.14.18146 - Yale Center for British Art.jpg":
-            ("1707", "", 1707),  # override: the dump date was empty
+            ("1707", "", 1707),
         "File:Jan Kip - Lambeth, His Grace the Lord Archbishop of Canterbury Palace - B1977.14.17372"
-        " - Yale Center for British Art.jpg": ("1711-12", "", 1711),  # override: the dump date was empty
+        " - Yale Center for British Art.jpg": ("1711-12", "", 1711),
         "File:Jan Kip - Somerset House - B1977.14.18272 - Yale Center for British Art.jpg":
-            ("1707", "", 1707),  # override: the dump date was empty
+            ("1707", "", 1707),
         "File:Jan kip per david mortier, hampton court (da leonard mortier), dalla britannia illustrata,"
         " 1707.jpg": ("2016-10-26 20:13:11", None, 1707),
-        # the AIC impression: the dump's 2016 photo date kept raw, no override - year_of's title-year
-        # idiom (an upload timestamp with a <=1925 year in the title) already returns 1707
         "File:Kingsweston Kip.jpg": ("1710", None, 1710),
     }
     files = src_kip._load(src_kip.FILES_KIP)
@@ -375,7 +364,7 @@ def test_staged_rows_record_the_plate_dates():
     for r in files:
         date, dc, year = want[r["title"]]
         assert r["date"] == date, r["title"]
-        assert r.get("date_commons") == dc, r["title"]  # absent key == None, an empty string stays ""
+        assert r.get("date_commons") == dc, r["title"]
         assert r["year"] == year, r["title"]
 
 
@@ -395,7 +384,7 @@ def test_evidence_negative_control(tmp_path):
     line = next(l for l in text.splitlines() if l.startswith("FAIL"))
     assert "hutton-hall-q5951100" in line and "does not reproduce (115512 m)" in line, line
     assert "evidence: 1 rows, 0 pass, 1 fail, 0 no-tie" in text, text
-    assert hutton["evidence"]["place_lon"] == -2.839  # the staged row is untouched by the control
+    assert hutton["evidence"]["place_lon"] == -2.839
 
 
 def test_golden_sample_matches_staged_rows():
@@ -425,7 +414,7 @@ def test_lead_doc_mirrors_the_inventory():
     rows = [[c.strip() for c in line.split("|")[1:-1]] for line in sec3.splitlines()
             if line.startswith("|") and line.count("|") == 6]
     data = [r for r in rows if r[0].strip() != "File" and not set(r[0].strip()) <= {"-"}]
-    assert len(data) == 132  # the 132 inventory rows (header and --- separator skipped by name, not index)
+    assert len(data) == 132
     inv = {}
     for t, w, h, v, reason in src_kip.INVENTORY:
         assert _bare(t) not in inv
@@ -437,7 +426,6 @@ def test_lead_doc_mirrors_the_inventory():
     tally_line = next(l for l in sec3.splitlines() if l.startswith("Tally:"))
     for v, n in TALLIES.items():
         assert f"{v} {n}" in tally_line, tally_line
-    # §1 headline numbers
     sec1 = text.split("## 1.", 1)[1].split("## 2.", 1)[0]
     for needle in (
         "| `Johannes Kip` (root) | 65 |",

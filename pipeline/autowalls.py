@@ -23,7 +23,7 @@ def load_plate(sid):
     """The plate crop in the same pixel frame as data/sites/<id>/plate_scan.jpg, without hand blanks."""
     sdir = os.path.join(ROOT, "data", "sites", sid)
     spec_path = os.path.join(ROOT, "specs", sid + ".json")
-    if not os.path.exists(spec_path):  # fudge: no spec, and its plate_scan.jpg carries no blanks
+    if not os.path.exists(spec_path):
         return Image.open(os.path.join(sdir, "plate_scan.jpg")).convert("RGB")
     p = json.load(open(spec_path))["plate"]
     x0, y0, x1, y1 = p["crop"]
@@ -74,8 +74,6 @@ def qwen_boxes(sid, im, refresh=False):
         json.dump({"model": llm.MODEL, "seconds": round(time.time() - t0, 1), "boxes": raw}, open(path, "w"), indent=1)
     rec = json.load(open(path))
     if isinstance(rec["boxes"], dict) and "retry" not in rec:
-        # unparsable answer (the model looped until max_tokens on newark and forthill): one retry, smaller
-        # image, capped list; the first answer is kept in the file for the record
         import time
         import llm
         t0 = time.time()
@@ -86,8 +84,6 @@ def qwen_boxes(sid, im, refresh=False):
         json.dump(rec, open(path, "w"), indent=1)
     raw = rec["boxes"]
     if isinstance(raw, dict) and "_unparsed" in raw:
-        # the model sometimes loops until max_tokens (newark: 130 boxes marching off the page); keep the
-        # complete objects and let the range check below drop the runaway ones
         import re
         raw = [{"kind": k, "box": [float(v) for v in b.split(",")]} for k, b in re.findall(
             r'\{\s*"kind"\s*:\s*"(\w+)"\s*,\s*"box"\s*:\s*\[([\d\s,.-]+)\]\s*\}', raw["_unparsed"])]
@@ -105,23 +101,18 @@ def qwen_boxes(sid, im, refresh=False):
     return out
 
 
-# ---- frozen extractor parameters (set by looking at the ink maps only; see docs/autofit.md section 3) ----
 P = dict(
-    sigmas=(4, 6, 9),     # Frangi ridge scales, plate px. Walls are 6-20 px bands; dropping sigma 2-3 keeps the
-                          #   engraver's 1-2 px ground-tint dashes, field lines and hachure strokes faint
-    ridge_thr=0.25,       # Frangi response threshold (response distributions are near-identical across plates)
-    gamma=0.013,          # Frangi structuredness scale, fixed: the default (half the image's max Hessian norm)
-                          #   moves when a dark north arrow is blanked; 0.013 = median default over the 5 plates
-    coh_sigma=25.0,       # orientation coherence of the centre lines over ~50 px: drops junctions, lettering
-    coh_min=0.6,          #   and wiggly streams; smooth rivers survive (no geometric cue separates them)
-    min_len=50,           # skeleton px per surviving piece, after the coherence cut
-    min_extent=50,        # bbox long side of a piece, px
-    normal_sigma=4.0,     # structure-tensor window for the across-wall direction
-    step=2,               # keep ~1 skeleton px in 2 as template points
-    margin=20,            # px along the crop edge ignored: plate border and frame lines (hopeton's left edge)
-    box_kinds=("title", "north_arrow", "scale", "section", "frame"),  # Qwen boxes blanked. Not "text": labels
-                          #   are written along and across walls ("1320 ft", "Parallels"), and the length filter
-                          #   already drops lettering
+    sigmas=(4, 6, 9),
+    ridge_thr=0.25,
+    gamma=0.013,
+    coh_sigma=25.0,
+    coh_min=0.6,
+    min_len=50,
+    min_extent=50,
+    normal_sigma=4.0,
+    step=2,
+    margin=20,
+    box_kinds=("title", "north_arrow", "scale", "section", "frame"),
 )
 
 
@@ -167,9 +158,8 @@ def extract(im, boxes=(), p=P, debug=False):
     sk = drop_small(sk, p["min_len"], p["min_extent"])
     coh, _ = coherence(sk, p["coh_sigma"])
     keep = drop_small(sk & (coh >= p["coh_min"]), p["min_len"], p["min_extent"])
-    # normals: dominant gradient direction of the blurred centre line = across the wall
     _, (Jxx, Jyy, Jxy) = coherence(keep, p["normal_sigma"])
-    th = 0.5 * np.arctan2(2 * Jxy, Jxx - Jyy)  # angle of the major eigenvector (x right, y down)
+    th = 0.5 * np.arctan2(2 * Jxy, Jxx - Jyy)
     vv, uu = np.nonzero(keep)
     sel = np.random.default_rng(0).random(len(uu)) < 1.0 / p["step"]
     uu, vv = uu[sel], vv[sel]

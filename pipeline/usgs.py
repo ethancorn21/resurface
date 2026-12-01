@@ -136,7 +136,7 @@ def tile_sources(bbox, lon, lat, states=()):
     cands = []
     projects = lidar_projects(lon, lat)
     codes = set(states)
-    for p in projects:  # work units whose extent holds the site, mapped to the folder names S3 uses
+    for p in projects:
         for name in (p["workunit"], p["project"]):
             if name in folders and name not in cands:
                 cands.append(name)
@@ -185,7 +185,7 @@ def _fill_from_point_clouds(z, bbox, w, h, lon, lat, used):
             break
         try:
             part, observed = ept.ground_grid(p["workunit"], bbox, w, h, region, log=lambda *a: None)
-        except Exception as e:  # unknown vertical units, too many nodes, a work unit with no points here: try the next
+        except Exception as e:
             print(f"    point cloud {p['workunit']}: {type(e).__name__} {str(e)[:90]}")
             continue
         fill = np.isnan(z) & ~np.isnan(part)
@@ -207,7 +207,7 @@ def read_dem(bbox, w, h, lon=None, lat=None, coarse=False, states=()):
     z = np.full((h, w), np.nan)
     used = {}
     px = (bbox[2] - bbox[0]) * math.cos(math.radians(lat)) / w
-    ov = max(0, int(math.log2(px)) - 1) if coarse and px >= 2 else None  # a wide, coarse box reads an overview, not every 1 m block
+    ov = max(0, int(math.log2(px)) - 1) if coarse and px >= 2 else None
     for t, srcs in tile_sources(bbox, lon, lat, states):
         for project, u in srcs:
             part = _warp(u, bbox, w, h, ov)
@@ -217,9 +217,9 @@ def read_dem(bbox, w, h, lon=None, lat=None, coarse=False, states=()):
                 used[project] = int(used.get(project, 0) + fill.sum())
             if not np.isnan(z).any():
                 break
-    if np.isnan(z).mean() > 0.02:  # a tile that stops short of the box, or no 1 m DEM published for the area: the point clouds it is made from
+    if np.isnan(z).mean() > 0.02:
         z = _fill_from_point_clouds(z, bbox, w, h, lon, lat, used)
-    if np.isnan(z).mean() > 0.001:  # holes or no 1 m coverage at all: 1/3 arc-second DEM
+    if np.isnan(z).mean() > 0.001:
         (lon0, lat0), (lon1, lat1) = aw.to_lonlat(bbox[0], bbox[1]), aw.to_lonlat(bbox[2], bbox[3])
         for la in range(math.ceil(lat0), math.ceil(lat1) + 1):
             for lo in range(math.ceil(-lon1), math.ceil(-lon0) + 1):

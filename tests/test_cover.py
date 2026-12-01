@@ -54,20 +54,13 @@ import plan_fit  # noqa: E402  (who_placed: the report's automatic-doc rule, mir
 import review  # noqa: E402  (resolved_doc: the report's open-item rule, mirrored by the test)
 from PIL import Image  # noqa: E402
 
-# the shared image store (the target of the checkout's data/raw symlink)
 STORE = os.path.realpath(os.path.join(ROOT, "data", "raw"))
 
-# The 212a phase sequence (the parent task's loop/sync extend this; the report phase is exercised
-# separately, after the integrity snapshots - test_report).
 PHASES = ["fetch", "search", "stage", "nopicture"]
 
-# The files the phases rewrite in place (open("a") appends, export_plans' open("w"), the report's
-# write_text): real copies in the tree, or the write would land in this checkout through the hard
-# link.
 IN_PLACE = {"web/data/plans.json", "data/commons/files.jsonl", "data/commons/classified.jsonl",
             "docs/batch.md"}
 
-# The injected classifier's answer for every staged row (a confident plan, aligned with the todo list).
 FAKE_SCORES = {"p_plan": 0.9, "p_birdseye": 0.1, "p_photo": 0.1}
 
 
@@ -92,8 +85,8 @@ class Fakes:
         self.name = site["name"]
         self.t_plan = "File:Plan of %s (c. 1701).jpg" % self.name
         self.t_view = "File:View of %s (c. 1850).jpg" % self.name
-        self.t_new = "File:Photo of %s (c. 2010).jpg" % self.name        # kept out: made in 2010
-        self.t_video = "File:Flyover of %s (c. 1900).webm" % self.name    # kept out: a video
+        self.t_new = "File:Photo of %s (c. 2010).jpg" % self.name
+        self.t_video = "File:Flyover of %s (c. 1900).webm" % self.name
         self.cat = "Fake category of %s" % self.name
         self.fail_name = fail_name
         self._meta = {t: self.meta(t, date="2010-05-01T00:00:00Z" if t == self.t_new else "")
@@ -132,8 +125,6 @@ class Fakes:
         return []
 
     def info(self, titles):
-        # the four fake titles know their own meta; anything else (the fetch phase's url-only rows)
-        # gets a generic fetchable picture
         return {t: self._meta.get(t) or self.meta(t) for t in titles}
 
     def fetch_page_ids(self, titles):
@@ -144,7 +135,6 @@ class Fakes:
                 for t, pid in page_ids.items()}
 
     def fetch_one(self, url, dst):
-        # a valid solid-colour 1280x960 JPEG (export_plans PIL-opens every local copy it exports)
         h = int(hashlib.sha1(url.encode("utf-8")).hexdigest()[:6], 16)
         im = Image.new("RGB", (1280, 960), ((h >> 16) & 255, (h >> 8) & 255, h & 255))
         os.makedirs(os.path.dirname(dst), exist_ok=True)
@@ -170,7 +160,7 @@ class Fakes:
         evidence.fetch_page_ids = self.fetch_page_ids
         evidence.fetch_file_entities = self.fetch_file_entities
         cover._fetch_one = self.fetch_one
-        commons.time.sleep = lambda *a, **k: None  # cover.time IS the global time module: kill the pacing
+        commons.time.sleep = lambda *a, **k: None
 
     def restore(self, saved):
         commons.wd_claims = saved["commons.wd_claims"]
@@ -200,8 +190,6 @@ def _network_again(saved):
         socket.socket.connect = saved.pop("socket.socket.connect")
 
 
-# ---------------------------------------------------------------- the world (state-aware)
-
 def build_world():
     """Measure the checkout's live state ONCE (the tree is a byte-copy, so checkout values == tree
     values pre-run). Fails loudly on a precondition the design needs, instead of drifting."""
@@ -213,7 +201,7 @@ def build_world():
 
     qid_sites = [s for s in ss if sites[s].get("qid")]
     assert qid_sites, "no qid site in the search set - the fake has no hit to answer for"
-    hit = qid_sites[0]  # the fake's hit: the first qid search-set site, sorted
+    hit = qid_sites[0]
     site = sites[hit]
     name = site.get("name") or hit
     assert site.get("qid"), "the hit site must have a qid (the fake answers its P373/P3311)"
@@ -224,17 +212,14 @@ def build_world():
     titles = {r["title"] for r in files if r.get("title")}
     for t in (fakes.t_plan, fakes.t_view, fakes.t_new, fakes.t_video):
         assert t not in titles, "the fake title %s is already in files.jsonl" % t
-    for t in (fakes.t_plan, fakes.t_view):  # both pass the 1925 cut-off with the fake meta
+    for t in (fakes.t_plan, fakes.t_view):
         assert commons.keep(t, fakes.meta(t)), "the fake kept title %s must pass commons.keep" % t
 
-    # D1 (the parent's design): the failure site is the first no-qid search-set site with an existing
-    # files.jsonl title; when that set is empty every record's failed must be empty.
     fail_site = next((s for s in ss if not sites[s].get("qid")
                       and any(r.get("site") == s and r.get("title") for r in files)), None)
     if fail_site:
         fakes.fail_name = (sites[fail_site].get("name") or fail_site).replace('"', "")
 
-    # the kept titled rows: who has a local copy, and who is fetchable (the fetch phase's work)
     kept = []
     for r in files:
         if r.get("title") and commons.keep(r["title"], r):
@@ -247,7 +232,6 @@ def build_world():
     n_thumb = sum(1 for k in kept if not k["has_copy"] and k["fetchable"] and k["thumb"])
     n_url = sum(1 for k in kept if not k["has_copy"] and k["fetchable"] and not k["thumb"])
 
-    # the committed plans.json (the pure-growth baseline) and every item file
     plans = json.loads((Path(ROOT) / "web/data" / "plans.json").read_text())
     cols = {c: i for i, c in enumerate(plans["cols"])}
     keys = {(r[cols["id"]], (r[cols["sites"]] or [None])[0]) for r in plans["rows"]}
@@ -273,8 +257,6 @@ def build_world():
     }
 
 
-# ---------------------------------------------------------------- the tree
-
 def _link_dir(src, dst, skip=(), in_place=None, follow=()):
     """Hard-link every file of src into dst (new directory inodes, shared file inodes); a symlink is
     re-linked, never followed, unless its name is in `follow` (then its target is walked). `skip` holds
@@ -289,10 +271,10 @@ def _link_dir(src, dst, skip=(), in_place=None, follow=()):
         for name in list(dirnames):
             s = os.path.join(dirpath, name)
             if os.path.relpath(s, src) in skip:
-                dirnames.remove(name)  # not linked, not walked
+                dirnames.remove(name)
                 continue
             if os.path.islink(s):
-                if name in follow:  # a symlinked subtree that must be a real (linked) tree here
+                if name in follow:
                     _link_dir(os.path.realpath(s), os.path.join(d, name), skip, in_place, ())
                 else:
                     os.symlink(os.readlink(s), os.path.join(d, name))
@@ -318,18 +300,14 @@ def build_tree(tree, include_sites=False):
     for top in ("web", "data", "docs", "specs", "tests"):
         skip = set()
         if top == "data":
-            skip.add("raw")  # rebuilt from the store as a real directory below
+            skip.add("raw")
         if top == "web" and not include_sites:
             skip.add("data/sites")
         _link_dir(os.path.join(ROOT, top), os.path.join(tree, top), skip=skip, in_place=IN_PLACE)
     if not include_sites:
         os.makedirs(os.path.join(tree, "web", "data", "sites"), exist_ok=True)
-    # data/raw: a real directory of hard links to the store (every file, new inodes for new writes)
     raw = os.path.join(tree, "data", "raw")
     _link_dir(STORE, raw)
-    # the live run (later) leaves data/cover/searches.json in the checkout; the search phase skips
-    # already-recorded sites, which would hide the fake hit - drop it in the tree (the live file keeps
-    # its own inode: the unlink removes only the tree's directory entry)
     rec = os.path.join(tree, "data", "cover", "searches.json")
     if os.path.exists(rec):
         os.unlink(rec)
@@ -363,8 +341,6 @@ def checkout_hashes():
     return out
 
 
-# ---------------------------------------------------------------- the expected values
-
 def expected_record(sid, site, world, fakes):
     """The per-site record the search phase must write, field for field (the date is checked
     separately: it is the run's clock)."""
@@ -390,8 +366,6 @@ def expected_record(sid, site, world, fakes):
             "cat": fakes.cat, "n_cat_files": 4, "n_p180": 1, "n_p180_gathered": 4,
             "n_title_hits": 2, "n_gathered": 4, "n_kept": 2,
             "new": [
-                # the plan file is gathered by every route: the category, the P3311 claims, the P180
-                # re-test and the title search (tags accumulate, sorted on the record)
                 {"title": fakes.t_plan, "via": ["cat", "claims", "p180", "title"], "wd_plan": True,
                  "meta": fakes.meta(fakes.t_plan)},
                 {"title": fakes.t_view, "via": ["cat", "title"], "wd_plan": False,
@@ -431,18 +405,15 @@ def planned_row(hit, t, name, when, fakes):
     (tools/export_plans.py::commons_rows, field for field), as a dict over the writer's 13 cols:
     for a commons row title holds the picture's name, label its when, ref the File: title."""
     meta = fakes.meta(t)
-    cite = meta["page"]  # artist/license empty in the fake: only the page survives
+    cite = meta["page"]
     return {"id": "c_" + _sha16(t), "book": "Wikimedia Commons", "ia": None, "file": None,
             "title": name, "label": when, "size": [1280, 960], "map_box": None,
             "sites": [hit], "cite": cite, "url": "media/commons/%s/%s.jpg" % (hit, _sha16(t)),
             "view": False, "ref": t}
 
 
-# ---------------------------------------------------------------- the run
-
 @pytest.fixture(scope="module")
 def tmp_path_retention_policy():
-    # the tree is hard-linked (near-zero disk), but keep only failed runs: the 48 GB box
     return "failed"
 
 
@@ -461,7 +432,7 @@ def run(tmp_path_factory):
         "files_bytes": (Path(tree) / "data" / "commons" / "files.jsonl").read_bytes(),
         "classified_bytes": (Path(tree) / "data" / "commons" / "classified.jsonl").read_bytes(),
         "searches_bytes": None,
-        "items": _tree_items(tree),  # tree paths: the same key space as after["items"]
+        "items": _tree_items(tree),
         "checkout": checkout_hashes(),
     }
     assert before["plans_bytes"] == world["plans_bytes"], "the tree's plans.json must be a byte-copy"
@@ -469,15 +440,12 @@ def run(tmp_path_factory):
     saved = {}
     out = {"tree": tree, "world": world, "fakes": fakes, "before": before,
            "stdout": {}, "n": {}, "records": None}
-    _no_network(saved)  # from here on (the baseline re-export included): no network on any route
+    _no_network(saved)
     try:
-        # the baseline re-export of the PRISTINE tree: what this machine's export produces before
-        # any phase (the key-set arithmetic below is measured against it, so machine drift in the
-        # store reads as explainable environment, not a phase bug)
         with contextlib.redirect_stdout(io.StringIO()):
             cover._regen_plans(tree)
         out["keys_baseline"] = _plans_keys(tree)
-        (Path(tree) / "web" / "data" / "plans.json").write_bytes(before["plans_bytes"])  # restore the committed file
+        (Path(tree) / "web" / "data" / "plans.json").write_bytes(before["plans_bytes"])
 
         fakes.install(saved)
         for phase in PHASES:
@@ -493,11 +461,9 @@ def run(tmp_path_factory):
                 elif phase == "nopicture":
                     out["n"]["marked"] = cover.nopicture(tree)
             out["stdout"][phase] = buf.getvalue()
-            if phase in ("fetch", "stage"):  # the key set right after this phase's own re-export
+            if phase in ("fetch", "stage"):
                 out["keys_after_" + phase] = _plans_keys(tree)
 
-        # resumability: search re-runs nothing (everything recorded), stage re-stages nothing,
-        # nopicture re-marks the same items (the at-timestamp re-stamp is the 201 contract)
         buf = io.StringIO()
         with contextlib.redirect_stdout(buf):
             out["records2"] = cover.search(tree)
@@ -526,10 +492,6 @@ def run(tmp_path_factory):
     }
     out["after"] = after
 
-    # the 212c report phase on the same tree: read-only over the store; it writes only
-    # docs/batch.md (a real file in the tree - IN_PLACE - so its in-place rewrite never reaches
-    # the checkout). It runs AFTER the integrity snapshots, with the socket guard re-armed: the
-    # report needs no network, and the fixed `at` makes the file fully deterministic.
     _no_network(saved)
     try:
         buf = io.StringIO()
@@ -580,8 +542,6 @@ def _find_item(tree, sid):
     return None, None
 
 
-# ---------------------------------------------------------------- the assertions
-
 def test_search_records(run):
     """(i) data/cover/searches.json: exactly the search set, every field of every record as the
     fakes' inputs determine it, and the re-run records nothing new (byte-identical, resumable)."""
@@ -597,13 +557,11 @@ def test_search_records(run):
         assert {k: v for k, v in rec.items() if k != "date"} == exp, (
             "record for %s:\n got %r\n exp %r" % (sid, {k: v for k, v in rec.items() if k != "date"}, exp))
     if world["fail_site"]:
-        pass  # the failed entry is in expected_record
+        pass
     else:
         assert all(r["failed"] == [] for r in recs.values()), "no route failed, so no record may record one"
-    # the hit's two new files, in sorted-title order, with their gather tags and the P3311 flag
     hit = recs[world["hit"]]
     assert [e["title"] for e in hit["new"]] == sorted([fakes.t_plan, fakes.t_view])
-    # resumable: the re-run recorded nothing new and rewrote nothing
     assert recs == run["records2"], "the re-run must not change a record"
     assert run["after"]["searches_bytes"] == run["searches_bytes_after_first"], (
         "the search re-run must leave searches.json byte-identical")
@@ -616,13 +574,10 @@ def test_counts(run):
     s, ss = run["stdout"], run["ss_at_search"]
 
     f = s["fetch"].splitlines()
-    # the fetch line is the product's own arithmetic over the kept rows: the no-source rows count in
-    # "with a local copy" (neither fetched nor fetchable), and the fake fetch never fails
     exp = "fetch: %d row(s) with a local copy, %d without a source, fetched %d thumb(s) + %d url-only" % (
         world["n_have"] + world["n_nosrc"], world["n_nosrc"], world["n_thumb"], world["n_url"])
     assert f[0] == exp, "got %r exp %r" % (f[0], exp)
     assert n["fetch"] == world["n_thumb"] + world["n_url"]
-    # the fetch phase's re-export reports the same row count the key set has
     assert any("%d plans," % len(run["keys_after_fetch"]) in line for line in f), s["fetch"]
 
     g = s["search"].splitlines()
@@ -663,17 +618,14 @@ def test_stage(run):
     c2 = json.dumps({"site": hit, "title": fakes.t_view, **FAKE_SCORES}) + "\n"
     assert run["classified_bytes_after_stage"] == run["before"]["classified_bytes"] + c1.encode() + c2.encode()
 
-    # the local copies: the page's own names, valid images at the meta's size
     for t in (fakes.t_plan, fakes.t_view):
         p = cover._local_path(run["tree"], hit, t)
         assert p.is_file(), p
         with Image.open(p) as im:
             assert im.size == (1280, 960)
-    # and no copy leaked into the shared store
     assert not os.path.isdir(run["store_hit_dir"]), (
         "the phases must write the new copies into the tree's data/raw, never the shared store")
 
-    # plans.json: growth over the committed keys, except what this machine's store cannot show
     kc, kb, kf, ks = run["world"]["keys_committed"], run["keys_baseline"], run["keys_after_fetch"], run["keys_after_stage"]
     lost = kc - kf
     files = {r["title"]: r for r in cover._files_rows(run["tree"]) if r.get("title")}
@@ -699,7 +651,6 @@ def test_stage(run):
             assert r is not None and os.path.exists(os.path.join(run["tree"], r.get("full_local", ""))), (
                 "book key %r appeared in this machine's export but not in the committed file" % (k,))
 
-    # the stage's two new rows: exact, and the only growth
     new_keys = {("c_" + _sha16(fakes.t_plan), hit), ("c_" + _sha16(fakes.t_view), hit)}
     assert ks == kf | new_keys, "stage adds exactly the two staged rows to the plans key set"
     rows = {r["id"]: r for r in _plans_rows(run["tree"])}
@@ -707,8 +658,6 @@ def test_stage(run):
     assert rows["c_" + _sha16(fakes.t_plan)] == planned_row(hit, fakes.t_plan, "Plan of %s (c. 1701)" % name, "1701", fakes)
     assert rows["c_" + _sha16(fakes.t_view)] == planned_row(hit, fakes.t_view, "View of %s (c. 1850)" % name, "1850", fakes)
 
-    # the re-run re-stages nothing and rewrites nothing (the re-export is deterministic: same
-    # inputs, same bytes; files.jsonl and classified.jsonl were already pinned above)
     assert run["n"]["staged2"] == 0
     assert "stage: nothing new to stage" in run["stdout"]["stage2"]
     assert (Path(run["tree"]) / "web" / "data" / "plans.json").read_bytes() == run["plans_bytes_after_stage"]
@@ -726,7 +675,6 @@ def test_nopicture(run):
     recs = _load_searches(run["tree"])
     marked = [sid for sid in sorted(ss) if sid != hit]
 
-    # every marked site: its item carries the exact searched string and its pre-run candidates/resolution
     for sid in marked:
         p, item = _find_item(run["tree"], sid)
         assert p is not None, "no review item for %s" % sid
@@ -740,7 +688,6 @@ def test_nopicture(run):
                 "%s: the candidates must survive the mark" % sid)
             assert item.get("resolved") == pre["item"].get("resolved"), sid
 
-    # spot-check the wording literally (the 212a contract as the human reads it on the page)
     spot_q = next((x for x in ss if x != hit and world["sites"][x].get("qid")), None)
     if spot_q:
         rec = recs[spot_q]
@@ -758,21 +705,16 @@ def test_nopicture(run):
             ", ".join('"%s"' % q for q in rec["title_queries"]), rec["date"][:10])
         assert item["no_picture_found"]["searched"] == exp, item["no_picture_found"]["searched"]
 
-    # the hit: its item (the batch-era no-picture note) is untouched - it has a picture now, and the
-    # re-record of its note is the loop's job, not the search's
     p, _ = _find_item(run["tree"], hit)
     if p is not None:
         assert run["after"]["items"].get(p) == run["before"]["items"].get(p), (
             "the hit site's item must stay byte-identical (it is out of the nopicture set)")
-    # every item file that is not a marked search-set site is byte-identical
     for path, b in run["after"]["items"].items():
         sid = json.loads(b).get("site")
         if sid in marked:
             continue
         assert b == run["before"]["items"].get(path), "the item file %s changed" % path
 
-    # the re-run: same count, same searched strings, the at-timestamp re-stamped (write-once never
-    # applies to no_picture_found - re-marking is the phase's contract)
     assert run["n"]["marked2"] == len(marked)
     assert run["stdout"]["nopicture2"].strip().splitlines()[-1] == "nopicture: %d item(s) marked" % len(marked)
     for sid in marked:
@@ -796,8 +738,6 @@ def test_checkout_integrity(run):
             if before.get(p) != after.get(p)}
     assert not diff, "checkout files changed by the phases: %r" % list(diff)[:10]
 
-
-# ---------------------------------------------------------------- 212c: the report
 
 def _parse_report(text):
     """The report's machine-readable parts, straight from the file: the recorded seed, the
@@ -855,12 +795,10 @@ def test_report(run):
     text = run["report_text"]
     seed, n_auto, counts, sample, no_pic = _parse_report(text)
 
-    # the recorded seed is the module's, and the automatic total it names is the store's
     assert seed == cover.SEED_212
     auto_ids = sorted(n for n, d in cover._all_docs(tree) if plan_fit.who_placed(d) == "agent")
     assert n_auto == len(auto_ids)
 
-    # the buckets partition the built sites: they add up to the built-site total
     sites = cover._sites(tree)
     m = re.search(r"^Built sites: (\d+)\.", text, re.M)
     assert int(m.group(1)) == len(sites)
@@ -871,8 +809,6 @@ def test_report(run):
     else:
         assert "Every built site ends with a fit or an open review item." in text
 
-    # the sample: reproducible from the recorded seed, in draw order, with the page URL and the
-    # store's gate score per row
     k = min(20, len(auto_ids))
     expected = random.Random(seed).sample(auto_ids, k) if k else []
     got = [row for row in sample if row[0] != "(none)"]
@@ -882,7 +818,6 @@ def test_report(run):
         assert page == "#%s" % docs[name].get("site"), name
         assert score == str(docs[name].get("score")), (name, score, docs[name].get("score"))
 
-    # the no-picture table: complete for the store's marked items, each with a searched record
     items = cover._item_files(tree)
     open_items = [i for i in items if not review.resolved_doc(i, tree)]
     marked = {i["site"] for i in open_items

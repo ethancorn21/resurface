@@ -25,7 +25,7 @@ sys.path.insert(0, MODEL_DIR)
 from joint_schema_model import (ClefModel, JointSchemaHead, collate_records, encode_record,  # noqa: E402
                                 systemone, systemone_answer)
 
-LOCK = threading.Lock()  # one forward pass at a time on a 16 GB card
+LOCK = threading.Lock()
 M = {}
 
 
@@ -97,7 +97,7 @@ class H(BaseHTTPRequestHandler):
                     return self.reply(404, {"error": "unknown path"})
             out["seconds"] = round(time.time() - t, 3)
             self.reply(200, out)
-        except Exception as e:  # report, keep serving
+        except Exception as e:
             self.reply(400, {"error": f"{type(e).__name__}: {e}"})
 
     def log_message(self, *a):

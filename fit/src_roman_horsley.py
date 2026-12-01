@@ -71,7 +71,7 @@ import sys
 import time
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-sys.path.insert(0, os.path.join(ROOT, "pipeline"))  # books / books_ia / books_lists import lazily, at call time
+sys.path.insert(0, os.path.join(ROOT, "pipeline"))
 
 KEY = "horsley_britannia_romana_1732"
 IA = "britanniaromanao00hors"
@@ -86,42 +86,18 @@ WHY = ("Google Books scan (britanniaromanao00hors): 936 leaves, long side 2576-4
        "(bim_eighteenth-century_britannia-romana-or-the_horsley-john_1732, 831 leaves ~14000 px images; "
        "the ..._0 copy, 827) stay the alternates only if specific pages of the Google copy are unreadable.")
 
-# The shared roman staging files (207a/b/c all append here, rows tagged with their book; 211 consolidates).
 FILES_ROMAN = os.path.join(ROOT, "data", "commons", "files_roman.jsonl")
 CLASSIFIED_ROMAN = os.path.join(ROOT, "data", "commons", "classified_roman.jsonl")
 EXTRAS_ROMAN = os.path.join(ROOT, "data", "catalog", "extras_roman.jsonl")
 SITES_JSONL = os.path.join(ROOT, "data", "catalog", "sites.jsonl")
-EXTRAS_CANON = os.path.join(ROOT, "data", "catalog", "extras.jsonl")   # the canonical extras: the reuse source (bar-hill-fort, rough-castle-fort)
+EXTRAS_CANON = os.path.join(ROOT, "data", "catalog", "extras.jsonl")
 WEB_SITES = os.path.join(ROOT, "web", "data", "sites.json")
-NO_BOOKS = os.path.join(ROOT, "data", "books", ".no-books")   # never exists: evidence.check skips an absent books file (207b's constant)
-GOLDEN = os.path.join(ROOT, "tests", "golden", "src_roman_horsley_sample.json")   # --golden's output (809)
-GOLDEN_LEAVES = (114, 185, 236, 278)   # the golden's file-row subset: one per tie flavour - n0114 -> a NEW no-QID
-                                       # "roman site" (ardoch); n0185 -> the NEW "roman fort" principal (virosidum);
-                                       # n0236 -> an EXISTING catalog QID site (castrum-segedunum-q637958);
-                                       # n0278 -> a REUSED canonical extras site (bar-hill-fort). The leaf order
-                                       # below is the golden file's fixed order.
-MODULE = "fit/src_roman_horsley.py"   # the by/source tag every staged row of this book carries (207b's landed convention)
-LICENSE = "public domain (the 1732 original, pre-copyright era)"   # the book's IA metadata has no license flag (checked 2026-10-14, live + cached)
+NO_BOOKS = os.path.join(ROOT, "data", "books", ".no-books")
+GOLDEN = os.path.join(ROOT, "tests", "golden", "src_roman_horsley_sample.json")
+GOLDEN_LEAVES = (114, 185, 236, 278)
+MODULE = "fit/src_roman_horsley.py"
+LICENSE = "public domain (the 1732 original, pre-copyright era)"
 
-# The per-leaf figure table in books_lists' HAND_FIGS format: fig|title|page|kind|kind_by (one line per
-# plate leaf, exactly 4 pipes; fig = the leaf's n; page = the printed corner mark or '' - none; kind
-# s = a site-plan map that gets staged, o = indexed but never staged, u = unsure; kind_by hand = read
-# from the images). The book has NO printed list of plates (verified on both copies, 215), so the list
-# = the plates' own printed headings - transcribed by eye from the full-size page images 2026-10-13
-# (215/216/218); stage-A captions on this book are parametric hallucinations and were never used -
-# except the page-type flags on n0114 and n0185, which 219 dismissed as parametric hallucinations but
-# 220 proved GENUINE (the full-size images + the book's own text pp.43-44 and p.113): the flags were
-# right, only the invented captions were not, and both plates are in the table below.
-# kind s: the 17 site-plan maps that get staged - the 15 wall maps (Book II's P.158 Hadrian's-wall
-# series N.1-N.10 + Book III's P.176 Antonine-wall series N.1-N.5) plus n0114 (P.44: the two
-# legionary camps of the Mons Graupius campaign, Innerpeffery and Ardoch) and n0185 (P.113: the five
-# secondary stations per lineam valli); kind o: N.11 (a wall cross-section, not a site plan) and the
-# six country maps (n0060/n0062 the Ptolemy fold-outs, n0706 the Mercator-Ptolemy, n0734 the
-# Antonine-Itinerary map, n0832 the Notitia Dignitatum map, n0867 the Peutinger table) - indexed in
-# the list mapping, never staged as picture rows. 219 transcribed 22 entries (15 s); 220 added
-# n0114/n0185 (17 s) and swept the whole book's hOCR (every page with text <700 chars listed, plus a
-# plan-vocabulary scan of every page): no further kind-s leaf exists, so the 24-entry table is
-# complete.
 HORSEY_FIGS = """
 60|A Corrected Map of Britain according to Ptolemy (front-matter fold-out, faded landscape capture)||o|hand
 62|A Corrected Map of Britain according to Ptolemy's, or Rectified (front-matter fold-out, full spread)||o|hand
@@ -149,12 +125,7 @@ HORSEY_FIGS = """
 867|TABVLAE ITINERARIAE ANTIQVAE SEGMENTVM PRIMVM (the Peutinger table, Gaul segment; an "A scale of miles" bar)|Pag.505|o|hand
 """
 
-# The books_lists PLATES format: plate|sub|title|page|kind. The ~121 inscription/sculpture plates
-# (Roman numerals I-CXXI, scattered through Book I-III) to be transcribed by eye from each plate's own
-# printed heading (the book has no list) as a second table, kind o: indexed in the list mapping, each
-# naming the site where the stone was found, but never staged as picture rows. The 90%-of-site-plans box
-# concerns only the kind-s maps above, so this trails without blocking.
-HORSEY_PLATES = None  # set when transcribed; register() injects it into books_lists.PLATES in-process
+HORSEY_PLATES = None
 
 
 def now():
@@ -227,16 +198,6 @@ def list_cmd():
     books_lists.cmd_ocrmap([KEY])
 
 
-# ---------------------------------------------------------------- staging (box 2/3/4, the 808 decisions)
-
-# The 17 verified kind-s leaves staged into the shared roman files: one row per leaf, in leaf order.
-# title = the plate's printed heading (the 24-entry list's entry for the leaf; n0114/n0185 the short
-# form of it) - the 200 evidence's named place; name = a short descriptive name; desc = the plate's
-# subject + the other forts named on it (the stage-B site_names) + the tie decision (DECISIONS 808
-# 147/149). tie = the site the row names: a catalog site id (looked up at run time in sites.jsonl;
-# luguvallium in extras_roman.jsonl), a reused extras.jsonl id (bar-hill-fort, rough-castle-fort),
-# or a NEW_SITES key below. Multi-fort maps tie to the most-named/planned fort (216's design), the
-# others recorded in desc.
 STAGE_ROWS = [
     (114, "ardoch",
      "Innerpeffery camp. and Ardoch camp.",
@@ -405,13 +366,6 @@ STAGE_ROWS = [
      "Google scan (British Museum volume)."),
 ]
 
-# The 8 new no-QID site rows the staged rows need (216's design + the 808 build decisions, DECISIONS
-# 808 147/149/150): region lowercase per site, kind the space form (207a's spec), lon/lat
-# cross-checked at build time (Wikipedia/Wikidata/Nominatim + the book's own maps) and recorded in
-# location_check (the checked date is injected by stage()). The Antonine reuses (bar-hill-fort,
-# rough-castle-fort) stay in the canonical extras.jsonl - looked up at run time, never re-created.
-# Key order = the landed 207b extras-row shape (id, qid, name, lon, lat, region, kind, aerial_ok,
-# place, location_check, source, note), inserted in STAGE_ROWS first-appearance order.
 NEW_SITES = {
     "ardoch": {"id": "ardoch", "qid": None, "name": "Ardoch", "lon": -3.8731, "lat": 56.2742,
                "region": "scotland", "kind": "roman site", "aerial_ok": True,
@@ -586,7 +540,7 @@ def stage(dry=False):
         cls_rows.append(c)
 
     site_rows, seen = [], set()
-    for leaf, tie, title, name, desc in STAGE_ROWS:   # the new sites in STAGE_ROWS first-appearance order
+    for leaf, tie, title, name, desc in STAGE_ROWS:
         if tie in NEW_SITES and tie not in seen:
             seen.add(tie)
             if tie in have_site:

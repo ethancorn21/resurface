@@ -92,12 +92,9 @@ ROOT = Path(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.insert(0, str(ROOT / "fit"))
 import propose  # noqa: E402  (fit/ has no __init__.py: the site_done.py convention)
 
-# The page's row fields, in web/data/plans.json column order: what openPlan reads.
 ROW_FIELDS = ["id", "book", "ia", "file", "title", "label", "size", "map_box",
               "sites", "cite", "url", "view", "ref"]
 
-# The subprocess guard: every socket dies loudly, then the command runs exactly as
-# `tools/fit_queue.py --root DIR` would.
 GUARD = r"""
 import runpy
 import socket
@@ -144,8 +141,6 @@ def _build_synthetic_tree(tmp_path):
                                 ("s-theta", "Theta"), ("s-iota", "Iota"), ("s-else", "Else"),
                                 ("s-nope", "Nope")]):
         site = {"id": s, "name": n, "lon": -1.0 - 0.01 * i, "lat": 51.5 + 0.01 * i, "drawings": 0}
-        # s-gamma deliberately has no size_m (its no-propose case); s-nope has one (for it the
-        # missing piece is the row's size); s-eta's is pinned for the site-size fallback scale
         if s == "s-eta":
             site["size_m"] = [200, 150]
         elif s != "s-gamma":
@@ -156,36 +151,28 @@ def _build_synthetic_tree(tmp_path):
                 "s-zeta", "s-delta", "s-epsilon", "s-nope"]:
         (wd / "sites" / sid).mkdir(parents=True)
     _save_json(wd / "plans.json", {"cols": ROW_FIELDS, "rows": [
-        # s-alpha: two plans + one view -> the bigger plan, "a true plan"
         _row("row-a1", "Book A", "ia-a", "p1.jpg", "Alpha plan 1", "Plate A1",
              [1000, 1000], [0.1, 0.1, 0.9, 0.9], ["s-alpha"], "cite-a", None, False),
         _row("row-a2", "Book A", "ia-a", "p2.jpg", "Alpha plan 2", "Plate A2",
              [500, 500], None, ["s-alpha"], "cite-a", None, False),
         _row("row-a3", "Book A", "ia-a", "p3.jpg", "Alpha view", "View A",
              [2000, 2000], None, ["s-alpha"], "cite-a", "media/commons/s-alpha/x.jpg", True),
-        # s-beta: a plans view plus item candidates -> the item's plan wins (no plans row for it)
         _row("row-b1", "Book B", "ia-b", "p4.jpg", "Beta view", "View B",
              [800, 600], None, ["s-beta"], "cite-b", "media/commons/s-beta/y.jpg", True),
-        # s-eta: one plan; an agent document of its own must not exclude the site
         _row("row-e1", "Book E", "ia-e", "p5.jpg", "Eta plan", "Plate E",
              [1000, 1000], [0, 0, 1, 1], ["s-eta"], "cite-e", None, False),
-        # s-gamma: two plans, no view -> the bigger one, "the clearest scan"
         _row("row-g1", "Book G", "ia-g", "p6.jpg", "Gamma plan 1", "Plate G1",
              [400, 300], [0, 0, 0.5, 0.5], ["s-gamma"], "cite-g", None, False),
         _row("row-g2", "Book G", "ia-g", "p7.jpg", "Gamma plan 2", "Plate G2",
              [100, 100], [0, 0, 1, 1], ["s-gamma"], "cite-g", None, False),
-        # s-zeta / s-delta: a candidate, but a hand document excludes each (site field / file name)
         _row("row-z1", "Book Z", "ia-z", "p8.jpg", "Zeta plan", "Plate Z",
              [1000, 1000], [0, 0, 1, 1], ["s-zeta"], "cite-z", None, False),
         _row("row-d1", "Book D", "ia-d", "p9.jpg", "Delta plan", "Plate D",
              [1000, 1000], [0, 0, 1, 1], ["s-delta"], "cite-d", None, False),
-        # s-theta: a candidate, but the site is not built
         _row("row-t1", "Book T", "ia-t", "p10.jpg", "Theta plan", "Plate T",
              [1000, 1000], [0, 0, 1, 1], ["s-theta"], "cite-t", None, False),
-        # id item-k1 names s-else only: s-kappa's item candidate must synthesize its own row
         _row("item-k1", "Book K", "ia-k", "pk.jpg", "Else plan", "Plate K",
              [3000, 2000], [0.5, 0.5, 1.0, 1.0], ["s-else"], "cite-k", None, False),
-        # s-nope: no size (and no full_size in its index row) -> no propose
         _row("row-n1", "Book N", "ia-n", "pn.jpg", "Nope plan", "Plate N",
              None, None, ["s-nope"], "cite-n", None, False),
     ]})
@@ -201,43 +188,34 @@ def _build_synthetic_tree(tmp_path):
          "size": [3000, 2000], "map_box": [0.5, 0.5, 1.0, 1.0]},
         {"plan": "item-k2", "title": "Kappa faint", "url": "media/commons/s-kappa/b.jpg"},
     ], "resolved": None})
-    # resolved items still count: the site stays in the queue (no hand document)
     _save_json(review / "s-view.json", {"site": "s-view", "candidates": [
         {"plan": "item-v1", "title": "View faint", "url": "media/commons/s-view/c.jpg", "view": True},
         {"plan": "item-v2", "title": "View clear", "url": "media/commons/s-view/d.jpg",
          "view": True, "size": [100, 100]},
     ], "resolved": {"doc": "s-view.item-v9", "at": "2026-01-01T00:00:00+00:00"}})
-    # a no-picture item is not a candidate
     _save_json(review / "s-epsilon.json", {"site": "s-epsilon", "candidates": [],
                                            "no_picture_found": {"searched": "web/data/plans.json",
                                                                 "at": "2026-01-01T00:00:00+00:00"}})
-    # an unbuilt site's item candidate never enters
     _save_json(review / "s-iota.json", {"site": "s-iota",
                                        "candidates": [{"plan": "item-i1", "title": "Iota candidate",
                                                        "url": "media/commons/s-iota/e.jpg"}],
                                        "resolved": None})
-    # stage-B index rows (data/books/index.jsonl): the propose's inputs for the book rows
     books = tree / "data" / "books"
     books.mkdir(parents=True)
     (books / "index.jsonl").write_text("".join(json.dumps(r) + "\n" for r in [
-        # s-alpha: bar span + trustworthy north arrow -> the bar scale over the bar's width
         {"id": "row-a1", "book": "Book A", "scale_text": "0 100 200 300 Feet",
          "blank_boxes": [{"kind": "scale_bar", "box": [0.15, 0.6, 0.85, 0.62]}],
          "north_angle_deg": 20, "north_arrow": True,
          "map_box": [0.1, 0.1, 0.9, 0.9], "full_size": [1000, 1000]},
-        # s-eta: ratio, but Book E's ppi is not recorded -> the site-size fallback
         {"id": "row-e1", "book": "Book E", "scale_text": "500 Feet to the Inch.",
          "map_box": [0, 0, 1, 1], "full_size": [1000, 1000]},
-        # s-gamma: no scale text (and the site has no size_m) -> no propose
         {"id": "row-g1", "book": "Book G", "map_box": [0, 0, 0.5, 0.5], "full_size": [400, 300]},
-        # s-nope: no scale text and no full_size (the plans row's size is null too) -> no propose
         {"id": "row-n1", "book": "Book N"},
     ]), encoding="utf-8")
     pf = tree / "data" / "db" / "platefits"
     pf.mkdir(parents=True)
     _save_json(pf / "s-eta.row-e1.json", {"site": "s-eta", "plan": "row-e1", "by": "agent"})
     _save_json(pf / "s-zeta.row-z1.json", {"site": "s-zeta", "plan": "row-z1", "by": "hand"})
-    # no `site` field: the file-name prefix (before the first dot) is the site
     _save_json(pf / "s-delta.row-d1.json", {"plan": "row-d1", "by": "hand"})
     return tree
 
@@ -273,19 +251,15 @@ def test_fit_queue_synthetic(tmp_path):
 
     raw = (tree / "web" / "data" / "fit_queue.json").read_bytes()
     q = json.loads(raw)
-    # the store's file format: indent=1, no trailing newline
     assert raw == json.dumps(q, indent=1).encode("utf-8")
     assert not raw.endswith(b"\n")
     datetime.fromisoformat(q["at"])
 
     entries = q["entries"]
-    # built + candidate + no hand fit, in the contract's order
     assert [e["site"] for e in entries] == ["s-beta", "s-kappa", "s-eta", "s-alpha", "s-gamma",
                                             "s-nope", "s-view"]
     by = {e["site"]: e for e in entries}
 
-    # s-beta: the item's plan (no plans row for it) beats the plans row's view; the row is
-    # synthesized from the candidate's stored fields, sites narrowed to the site
     e = by["s-beta"]
     assert [c["plan"] for c in e["candidates"]] == ["item-b1", "item-b2", "row-b1"]
     assert [c["draw_px"] for c in e["candidates"]] == [1500000, 0, 480000]
@@ -298,41 +272,32 @@ def test_fit_queue_synthetic(tmp_path):
         "url": "media/commons/s-beta/z.jpg", "view": False, "ref": None,
     }
 
-    # s-kappa: its item candidate shares its plan id with a plans row that names another
-    # site - the row is synthesized, not the other site's row
     e = by["s-kappa"]
     assert e["best"]["plan"] == "item-k1" and e["best"]["reason"] == "the clearest scan"
     assert e["best"]["row"]["title"] == "Kappa plan"
     assert e["best"]["row"]["sites"] == ["s-kappa"]
     assert e["best"]["row"]["size"] == [3000, 2000]
 
-    # s-eta: the agent document does not exclude
     e = by["s-eta"]
     assert e["best"]["plan"] == "row-e1" and e["best"]["reason"] == "the only candidate"
-    assert e["best"]["row"]["sites"] == ["s-eta"]  # the plans row, verbatim
+    assert e["best"]["row"]["sites"] == ["s-eta"]
     assert e["best"]["row"]["map_box"] == [0, 0, 1, 1]
 
-    # s-alpha: a true plan over the (bigger) view, then drawing area
     e = by["s-alpha"]
     assert [c["plan"] for c in e["candidates"]] == ["row-a1", "row-a2", "row-a3"]
     assert [c["draw_px"] for c in e["candidates"]] == [640000, 250000, 4000000]
     assert e["best"]["plan"] == "row-a1" and e["best"]["reason"] == "a true plan"
 
-    # s-gamma: two plans, no view
     e = by["s-gamma"]
     assert [c["plan"] for c in e["candidates"]] == ["row-g1", "row-g2"]
     assert [c["draw_px"] for c in e["candidates"]] == [30000, 10000]
     assert e["best"]["plan"] == "row-g1" and e["best"]["reason"] == "the clearest scan"
 
-    # s-view: all views, even resolved, and the site's view-best entry sorts after every
-    # plan-best site no matter its area
     e = by["s-view"]
     assert [c["plan"] for c in e["candidates"]] == ["item-v2", "item-v1"]
     assert [c["draw_px"] for c in e["candidates"]] == [10000, 0]
     assert e["best"]["plan"] == "item-v2" and e["best"]["reason"] == "the clearest view"
 
-    # the starting placement (the propose key): the bar scale over the bar's width, at the
-    # trustworthy arrow's rotation (hand-pinned: 300 ft = 91.44 m over 700 px)
     e = by["s-alpha"]
     p = e["propose"]
     assert list(p.keys()) == ["pairs", "scale_m_px", "rot_deg", "scale_source", "coarse", "note"]
@@ -340,12 +305,10 @@ def test_fit_queue_synthetic(tmp_path):
     assert p["rot_deg"] == 20.0 and p["scale_source"] == "bar" and p["coarse"] is False
     assert "scale from the scale bar" in p["note"]
     assert p["pairs"] == propose.propose_for("s-alpha", "row-a1", root=tree)["pairs"]
-    # the panel geometry: the 4 corners plus the centre, in the row's size frame
     assert [(q[0], q[1]) for q in p["pairs"]] == [(100.0, 100.0), (900.0, 100.0),
                                                   (900.0, 900.0), (100.0, 900.0),
                                                   (500.0, 500.0)]
 
-    # the ratio without a recorded ppi takes the site-size fallback: 200 m over the whole page
     e = by["s-eta"]
     p = e["propose"]
     assert p["scale_m_px"] == 0.2 and p["rot_deg"] == 0.0
@@ -353,11 +316,9 @@ def test_fit_queue_synthetic(tmp_path):
     assert "ppi not recorded" in p["note"]
     assert p["pairs"] == propose.propose_for("s-eta", "row-e1", root=tree)["pairs"]
 
-    # the no-propose cases: no size_m, no size, and an item candidate with no index row
     for sid in ["s-gamma", "s-nope", "s-beta", "s-kappa", "s-view"]:
         assert "propose" not in by[sid], sid
 
-    # the exclusions: hand documents (both field shapes), no candidate, not built
     for sid in ["s-zeta", "s-delta", "s-epsilon", "s-theta", "s-iota", "s-else"]:
         assert sid not in by
 
@@ -428,7 +389,6 @@ def _derive_with_check(root):
         if any(c.get("plan") == plan for c in item_cands.get(target) or []):
             continue
         upserts.setdefault(target, []).append(fit_queue._place_entry(plan, row, item_cand, reason))
-    # the owner's 2026-10-13 rule: sites.json lidar: false never enters the queue
     ss = json.loads((root / "web" / "data" / "sites.json").read_text())
     ss = ss.get("sites") if isinstance(ss, dict) else ss
     no_lidar = {s["id"] for s in ss if s.get("lidar") is False}
@@ -437,7 +397,7 @@ def _derive_with_check(root):
         if sid in no_lidar:
             continue
         e = fit_queue._entry(sid, names[sid], after[sid])
-        p = fit_queue._entry_propose(root, sid, e["best"]["plan"])  # the 307b key: same run, same inputs
+        p = fit_queue._entry_propose(root, sid, e["best"]["plan"])
         if p is not None:
             e["propose"] = p
         entries.append(e)
@@ -465,13 +425,11 @@ def test_fit_queue_real(tmp_path):
     wd.mkdir(parents=True)
     shutil.copy2(raw_in[0], wd / "sites.json")
     shutil.copy2(raw_in[1], wd / "plans.json")
-    # the built dirs stand in as empty: the rule is the directory's existence
     for d in (ROOT / "web" / "data" / "sites").iterdir():
         if d.is_dir():
             (wd / "sites" / d.name).mkdir(parents=True)
     (tree / "data" / "books").mkdir(parents=True)
-    shutil.copy2(raw_in[3], tree / "data" / "books" / "index.jsonl")  # the stage-B fields the propose reads
-    # the right-place check's stores (without them the build degrades to 305's no-op)
+    shutil.copy2(raw_in[3], tree / "data" / "books" / "index.jsonl")
     shutil.copytree(ROOT / "data" / "catalog", tree / "data" / "catalog")
     shutil.copytree(ROOT / "data" / "books" / "lists", tree / "data" / "books" / "lists")
     shutil.copytree(ROOT / "data" / "review", tree / "data" / "review")
@@ -487,13 +445,9 @@ def test_fit_queue_real(tmp_path):
     entries = q["entries"]
     assert entries, "the queue must not be empty: the owner has sites to fit"
 
-    # the queue, derived independently with the check (or 305's entry set, when the
-    # stores are absent and the check is the no-op degrade)
     expected, upserts = _derive_with_check(ROOT)
     if expected is not None:
         assert entries == expected, "the queue differs from the check's own derivation"
-        # the review-item upserts: re-apply the derived entries to a second pristine
-        # copy through the product's writer, then byte-compare every item file
         sys.path.insert(0, str(ROOT / "fit"))
         import review
         derive = tmp_path / "derive"
@@ -509,7 +463,6 @@ def test_fit_queue_real(tmp_path):
         for name in gen_items:
             assert gen_items[name] == drv_items[name], name
     else:
-        # no stores: the entry set, derived from the four 305 inputs
         sids = {s["id"] for s in json.loads(raw_in[0].read_text())["sites"]}
         built = {sid for sid in sids if (ROOT / "web" / "data" / "sites" / sid).is_dir()}
         cols = {c: i for i, c in enumerate(json.loads(raw_in[1].read_text())["cols"])}
@@ -529,7 +482,6 @@ def test_fit_queue_real(tmp_path):
         assert {e["site"] for e in entries} == expected_set
         assert len(entries) == len(expected_set)
 
-    # every entry's invariants
     for e in entries:
         cands = e["candidates"]
         assert cands and e["best"]["plan"] == cands[0]["plan"]
@@ -541,10 +493,6 @@ def test_fit_queue_real(tmp_path):
         areas = [c["draw_px"] for c in cands]
         assert all(a >= 0 for a in areas)
 
-    # the starting placement: present exactly when the same propose_for run on the same tree
-    # anchors (derived per entry, never a pinned count), equal to it, six keys in order.
-    # The floor guards against a silently broken propose (it would fail identically in both
-    # processes); every current entry anchors.
     anchored = 0
     for e in entries:
         try:
@@ -563,24 +511,16 @@ def test_fit_queue_real(tmp_path):
     assert anchored, "no entry anchored: propose is broken the same way in both processes"
     keys = [(bool(e["best"]["row"]["view"]),
              -next(c["draw_px"] for c in e["candidates"] if c["plan"] == e["best"]["plan"]),
-             e["best"]["plan"], e["name"]) for e in entries]  # the generator's _best_key + name
+             e["best"]["plan"], e["name"]) for e in entries]
     assert keys == sorted(keys)
 
-    # the checkout itself is untouched
     after = {_h(p) for p in raw_in} | {_h(p) for p in (ROOT / "data" / "review").iterdir() if p.is_file()} \
             | {_h(p) for p in (ROOT / "data" / "db" / "platefits").iterdir() if p.is_file()} \
             | {_h(p) for p in (ROOT / "data" / "books" / "lists").iterdir() if p.is_file()}
     assert after == before
 
 
-# ---------------------------------------------------------------------------
-# Part 1b: 309's right-place check (task 804): the queue build never pairs a
-# picture with a namesake site. A small hand-built tree with a tiny catalog and
-# book stores pins every disposition exactly, and a second run over the same
-# tree must be byte-identical (the steady state: the same flags, the upserts
-# skipped, zero churn).
-
-NAMESAKE_IA = "allcroft1908book"  # the book index/lists key; the book is in right_place.BOOK_SCOPE
+NAMESAKE_IA = "allcroft1908book"
 
 
 def _namesake_row(id_, file_, title, label, sites):
@@ -634,17 +574,14 @@ def _build_namesake_tree(tmp_path):
         for r in [
             {"id": "dyke-cambs-q1", "qid": "Q1", "name": "Devil's Dyke", "region": "england",
              "admin": {"county": "Cambridgeshire"}},
-            # the built right site of (a): Brighton resolves to sussex, West Sussex is sussex
             {"id": "dyke-sussex-q2", "qid": "Q2", "name": "Devil's Dyke Camp", "region": "england",
              "admin": {"parish": "Brighton", "county": "West Sussex"}},
             {"id": "dyke2-cambs-q10", "qid": "Q10", "name": "Bokerley Dyke", "region": "england",
              "admin": {"county": "Cambridgeshire"}},
-            # the right site of (b): in the catalog, not in sites.json (unbuilt)
             {"id": "dyke2-sussex-q11", "qid": "Q11", "name": "Bokerley Dyke", "region": "england",
              "admin": {"parish": "Hove", "county": "West Sussex"}},
             {"id": "dyke3-cambs-q20", "qid": "Q20", "name": "Wickham Camp", "region": "england",
              "admin": {"county": "Cambridgeshire"}},
-            # (d): the county is in neither CLASSIC_UNITS nor IDENTITY - the site is unknown
             {"id": "dyke4-unknown-q30", "qid": "Q30", "name": "Wickham Camp", "region": "england",
              "admin": {"county": "Xshire"}},
         ]:
@@ -688,8 +625,6 @@ def test_fit_queue_namesake(tmp_path):
 
     q = json.loads((tree / "web" / "data" / "fit_queue.json").read_text())
     entries = q["entries"]
-    # (a) + (d): the moved candidate lands in the built right site's entry (its
-    # source emptied and gone); the unknown-county site keeps its contradictory candidate
     assert [e["site"] for e in entries] == ["dyke-sussex-q2", "dyke4-unknown-q30"]
     e2, e30 = entries
     assert [c["plan"] for c in e2["candidates"]] == ["p1"]
@@ -699,8 +634,6 @@ def test_fit_queue_namesake(tmp_path):
     for gone in ("dyke-cambs-q1", "dyke2-cambs-q10", "dyke3-cambs-q20"):
         assert gone not in {e["site"] for e in entries}
 
-    # (b) + (c)/(e): exactly two item files; the unbuilt right site's item and the
-    # source site's own item, each byte-pinned with the check's reason string
     raws = {p.name: p.read_bytes() for p in sorted((tree / "data" / "review").glob("*.json"))}
     assert list(raws) == ["dyke2-sussex-q11.p2.json", "dyke3-cambs-q20.p3.json"]
     for name, plan, file_, label, title in [
@@ -711,8 +644,6 @@ def test_fit_queue_namesake(tmp_path):
                                   "same name, other place: near Hove vs Cambridgeshire")
         assert raws[name] == json.dumps(expected, indent=1).encode("utf-8"), name
 
-    # (f) a second run over the same tree: identical queue (apart from `at`) and
-    # byte-identical item files - the upserts are skipped, zero churn
     queue1 = (tree / "web" / "data" / "fit_queue.json").read_bytes()
     proc = _run_generator(tree)
     assert proc.returncode == 0 and proc.stderr == b""
@@ -722,13 +653,7 @@ def test_fit_queue_namesake(tmp_path):
     assert raws2 == raws
 
 
-# ---------------------------------------------------------------------------
-# Part 2: the save -> one-site line (task 305, box 3): a PUT to platefits runs
-# tools/site_done.py for that site in the server's own process. No network: every
-# socket in the server process is dead (the guard names the call that tried), the
-# line's model is None, and the picture is read from the tree's own data/raw copy.
-
-AT = "2026-10-12T00:00:00.000Z"  # the owner's save timestamp; the line records it verbatim
+AT = "2026-10-12T00:00:00.000Z"
 
 
 def _item_of(root, site):
@@ -772,19 +697,19 @@ def _line_eligible(e, it):
     row = e["best"]["row"]
     ia, file_ = row.get("ia"), row.get("file")
     if not (ia and file_):
-        return None  # a book row: the page's save needs ia/file, and the line reads the page locally
+        return None
     if not (ROOT / "data" / "raw" / "books" / ia / "full" / file_).is_file():
-        return None  # no local page: the line would need the network
+        return None
     if not it or (it.get("resolved") or {}).get("doc"):
-        return None  # an unresolved item, so the line's export resolves it by the saved doc
+        return None
     cand = next((c for c in it.get("candidates") or [] if c.get("plan") == row["id"]), None)
     if not cand or len(cand.get("pairs") or []) < 3:
-        return None  # the page's save floor for a similarity fit
+        return None
     docs = {json.loads(p.read_text()).get("plan")
             for p in (ROOT / "data" / "db" / "platefits").glob("*.json")
             if p.name.startswith(e["site"] + ".")}
     if docs:
-        return None  # an existing doc would make the line build a second overlay
+        return None
     item_plans = {c.get("plan") for c in it["candidates"]}
     return [r["id"] for r in _rows_naming(ROOT, e["site"])
             if r["id"] not in docs and r["id"] not in item_plans]
@@ -811,7 +736,7 @@ def _pick_site():
         picks.append((e, it, uncovered))
     if not picks:
         return None
-    picks.sort(key=lambda p: not p[2])  # an uncovered row first: the no-matcher path runs
+    picks.sort(key=lambda p: not p[2])
     return picks[0]
 
 
@@ -839,12 +764,10 @@ def line_served(tmp_path_factory):
     for d in ("server", "tools", "fit", "pipeline"):
         shutil.copytree(str(ROOT / d), str(tree / d))
 
-    def ignore(d, names):  # data/raw (book scans) and the gitignored elevation grids (data/sites/*/dem.npy)
+    def ignore(d, names):
         return [n for n in names if os.path.join(d, n) == str(ROOT / "data" / "raw") or n.endswith((".npy", ".npz"))]
 
     shutil.copytree(str(ROOT / "data"), str(tree / "data"), ignore=ignore)
-    # the one page the line needs: a real file under the tree's own data/raw (the checkout's data/raw
-    # is a symlink into the shared store, and the test must not write through it)
     img = ROOT / "data" / "raw" / "books" / row["ia"] / "full" / row["file"]
     dst = tree / "data" / "raw" / "books" / row["ia"] / "full" / row["file"]
     dst.parent.mkdir(parents=True, exist_ok=True)
@@ -854,7 +777,7 @@ def line_served(tmp_path_factory):
     out = []
 
     def _reader():
-        for line in proc.stdout:  # blocking reads in their own thread: no select, no prefetch gap
+        for line in proc.stdout:
             out.append(line.rstrip("\n"))
 
     threading.Thread(target=_reader, daemon=True).start()
@@ -913,10 +836,9 @@ def test_save_runs_the_one_site_line(line_served):
     site, row, plan = entry["site"], entry["best"]["row"], entry["best"]["plan"]
     doc_id = site + "." + plan
 
-    # ---- the document, exactly as the page's saveFit builds it ----
     cand = [c for c in item_before["candidates"] if c["plan"] == plan][0]
     pairs = [list(p) for p in cand.get("pairs") or []]
-    assert len(pairs) >= 3  # the page's save floor for a similarity fit
+    assert len(pairs) >= 3
     W, H = line_served["size"]
     mb, size = row.get("map_box"), row.get("size") or [W, H]
     crop = ([round(mb[0] * size[0]), round(mb[1] * size[1]),
@@ -926,9 +848,8 @@ def test_save_runs_the_one_site_line(line_served):
            "size": [W, H], "pairs": pairs, "label": row.get("label"), "title": row.get("title"),
            "book": row.get("book"), "cite": row.get("cite"), "at": AT}
 
-    # ---- before: what the line must change ----
     sd = tree / "web" / "data" / "sites" / site
-    assert not sd.is_symlink()  # the fixture materialized it: writes must not reach the shared store
+    assert not sd.is_symlink()
     dep_path = sd / "depictions.json"
     deps_before = json.loads(dep_path.read_text()) if dep_path.exists() else {"depictions": []}
     assert not any((d.get("fit") or {}).get("doc") == doc_id for d in deps_before["depictions"])
@@ -941,12 +862,9 @@ def test_save_runs_the_one_site_line(line_served):
     assert status == 200
     open_before = [it["site"] for it in rv_before["items"]]
 
-    # ---- the owner's save, through the real store ----
     status, body = put_json(base + "/api/db/platefits/" + doc_id, doc)
     assert status == 200 and json.loads(body) == {"ok": True}
 
-    # ---- poll: the line puts the drawing on the map, then reports finished (exit 0); the server
-    # stays up the whole time (the owner's page is live while the line runs) ----
     t0 = time.time()
     fit_entry = None
     finished = False
@@ -966,18 +884,14 @@ def test_save_runs_the_one_site_line(line_served):
     assert fit_entry, "the one-site line never put the drawing on the map within 180 s: %r" % out[-20:]
     assert finished, "the one-site line never reported finished (exit 0) within 180 s: %r" % out[-20:]
 
-    # ---- the line's own words: it ran, and it never touched the network ----
     assert not any("attempted a network connection" in ln for ln in out), out[-20:]
     assert not any("one-site line" in ln and "failed" in ln for ln in out), out[-20:]
 
-    # ---- the stored document: the owner's pairs and timestamp, stamped by: hand ----
     status, stored = get_json(base + "/api/db/platefits/" + doc_id)
     assert status == 200
     assert stored["by"] == "hand"
     assert stored["at"] == AT and stored["pairs"] == pairs
 
-    # ---- the drawing on the map: the overlay and its ink exist in the tree, the fit is recorded
-    # (a hand fit is built with no check, and the source line says so) ----
     assert fit_entry["kind"] == "plan"
     assert fit_entry["file"] == "plan_" + plan + ".webp"
     assert fit_entry.get("ink") == "plan_" + plan + "_ink.webp"
@@ -993,16 +907,11 @@ def test_save_runs_the_one_site_line(line_served):
     assert len(fit["resid_m"]) == len(pairs) and all(r >= 0 for r in fit["resid_m"])
     assert "Placed by hand" in fit_entry["source"]
 
-    # ---- the site's square: the drawing count follows the overlay ----
     drawings_after = next(s["drawings"] for s in
                           json.loads((tree / "web" / "data" / "sites.json").read_text())["sites"]
                           if s["id"] == site)
     assert drawings_after == drawings_before + 1
 
-    # ---- the review item: resolved write-once by the saved document; every other uncovered
-    # candidate (when the pick has any) was recorded in the item as "no matcher on this machine"
-    # (the matcher was not reachable in the server process); the file did not move (its lead
-    # candidate is unchanged) ----
     item_path2, item_after = _item_of(tree, site)
     assert item_path2 == item_path
     assert item_after["resolved"] == {"doc": doc_id, "at": AT}
@@ -1013,23 +922,14 @@ def test_save_runs_the_one_site_line(line_served):
         for u in uncovered:
             assert after_cands.get(u, {}).get("why") == "no matcher on this machine", u
 
-    # ---- the page's review file: republished, and the saved site's item left the open list ----
     status, rv_after = get_json(base + "/data/review.json")
     assert status == 200
-    assert rv_after["at"] != rv_before["at"]  # the export re-ran
+    assert rv_after["at"] != rv_before["at"]
     open_after = [it["site"] for it in rv_after["items"]]
     assert site not in open_after, "the saved site's resolved item must leave the open list"
     assert len(open_after) == len(open_before) - (1 if site in open_before else 0)
 
 
-# ---------------------------------------------------------------------------
-# Part 3: the page card (task 305, boxes 2 and 4), checked in a real headless
-# browser: web/fitqueue.js on the served temp tree, driven with real clicks the
-# way the owner does. The committed screenshots in docs/site_flow/ come from
-# the same script (PROBE_SCRIPT) run against the real checkout, where the book
-# pages load.
-
-# the VM's headless Chrome and playwright-core; another machine points AW_CHROME / AW_NODE_MODULES at its own
 CHROME = os.environ.get("AW_CHROME", "/opt/google/chrome/chrome")
 NODE_MODULES = os.environ.get("AW_NODE_MODULES", "/home/agent/tools/shot/node_modules")
 
@@ -1183,16 +1083,10 @@ def test_card_in_the_browser(served, tmp_path_factory):
     data, p = _run_probe(base, tmp_path_factory.mktemp("fqshot"), "none")
     assert data["boot"]["ok"], (data["boot"], p.stdout[-2000:])
     assert "[pageerror]" not in p.stdout, p.stdout[-2000:]
-    # Page-caused reqfails, expected: MapLibre aborts tile fetches that leave the map's
-    # view during the card's flyTo - the local relief tiles (/tiles/) and the page's base
-    # imagery, the live Esri feed (server.arcgisonline.com/.../MapServer/tile/... - note
-    # the SINGULAR 'tile/', which a '/tiles/' exclusion alone misses); no other request
-    # may fail at the network level
     assert not any(ln.startswith("[reqfail]") and "/tiles/" not in ln and "arcgisonline" not in ln and "MapServer/tile/" not in ln
                    for ln in p.stdout.splitlines()), p.stdout[-2000:]
-    assert data["boot"]["entries"] == len(entries)  # the file's queue is what the page loaded
+    assert data["boot"]["entries"] == len(entries)
 
-    # card 1: the next queued site, its best candidate, the reason, the count
     c1 = data["card1"]
     assert c1, "no card on the home view: %r" % data["boot"]
     row = e1["best"]["row"]
@@ -1200,9 +1094,8 @@ def test_card_in_the_browser(served, tmp_path_factory):
     assert e1["name"] in c1["text"]
     assert (row["title"] or row["id"]) in c1["text"]
     assert e1["best"]["reason"] in c1["text"]
-    assert c1["reset"] is False  # nothing skipped yet
+    assert c1["reset"] is False
 
-    # place: the existing fit tool opens on this site and this row, its own state intact
     pl = data["place"]
     assert pl["site"] == e1["site"] and pl["plan"] == e1["best"]["plan"]
     assert pl["active"] is True and pl["pane"] is True and pl["pending"] is None
@@ -1212,21 +1105,16 @@ def test_card_in_the_browser(served, tmp_path_factory):
     assert pl["h2"] == (row["title"] or "Old plan")
     assert pl["fitname"] == " \u00b7 ".join(x for x in (row["book"], row["label"], row["title"]) if x)
     assert pl["back"] == "\u2190 " + (e1["name"] or e1["site"])
-    assert pl["saveDisabled"] is True  # no points yet: the page's save floor is untouched
-    assert pl["done"] == {} and pl["skipped"] == []  # placing does not mark anything
-    # this tree has no data/raw: the candidate's picture (a book page or a commons file)
-    # 404s, and the fit tool keeps the row with its own hint
+    assert pl["saveDisabled"] is True
+    assert pl["done"] == {} and pl["skipped"] == []
     assert pl["imgLoaded"] is False
     assert pl["hint"] == "Could not load the page scan."
 
-    # back out through the page's own buttons: the fit view's back, then the site view's;
-    # the fit pane closes again and the card is unchanged
     assert data["back1"]["active"] is False and data["back1"]["pane"] is False
     assert data["back1"]["h2"] == (e1["name"] or e1["site"])
     assert data["back1"]["back"] == "\u2190 All sites"
     assert data["card2"]["text"] == c1["text"]
 
-    # skip: the card moves on and offers an undo; undo restores it
     c3 = data["card3"]
     assert c3 and e2["name"] in c3["text"] and e1["name"] not in c3["text"]
     assert "%d to go" % (len(entries) - 1) in c3["text"]
@@ -1251,16 +1139,10 @@ def test_card_done_mark_moves_on(served, tmp_path_factory):
     data, p = _run_probe(base, tmp_path_factory.mktemp("fqshotdone"), e1["site"])
     assert data["boot"]["ok"], (data["boot"], p.stdout[-2000:])
     assert "[pageerror]" not in p.stdout, p.stdout[-2000:]
-    # Page-caused reqfails, expected: MapLibre aborts tile fetches that leave the map's
-    # view during the card's flyTo - the local relief tiles (/tiles/) and the page's base
-    # imagery, the live Esri feed (server.arcgisonline.com/.../MapServer/tile/... - note
-    # the SINGULAR 'tile/', which a '/tiles/' exclusion alone misses); no other request
-    # may fail at the network level
     assert not any(ln.startswith("[reqfail]") and "/tiles/" not in ln and "arcgisonline" not in ln and "MapServer/tile/" not in ln
                    for ln in p.stdout.splitlines()), p.stdout[-2000:]
     assert data["boot"]["done"] == {e1["site"]: "2026-10-12T00:00:00.000Z"}, data["boot"]["done"]
 
-    # the card starts at entry 2: the done site is skipped at load, one fewer to go
     c1 = data["card1"]
     assert c1, "no card on the home view: %r" % data["boot"]
     row2 = e2["best"]["row"]
@@ -1269,14 +1151,11 @@ def test_card_done_mark_moves_on(served, tmp_path_factory):
     assert e2["best"]["reason"] in c1["text"]
     assert "%d to go" % (len(entries) - 1) in c1["text"]
 
-    # place from the advanced card opens entry 2's site and row
     pl = data["place"]
     assert pl["site"] == e2["site"] and pl["plan"] == e2["best"]["plan"]
     assert pl["active"] is True and pl["pending"] is None
-    assert pl["done"] == {e1["site"]: "2026-10-12T00:00:00.000Z"}  # placing changes nothing
+    assert pl["done"] == {e1["site"]: "2026-10-12T00:00:00.000Z"}
 
-    # skip from entry 2 goes to entry 3; the done site never comes back this session;
-    # undo restores entry 2 (not the done entry 1)
     c3 = data["card3"]
     assert c3 and e3["name"] in c3["text"] and e1["name"] not in c3["text"]
     assert e2["name"] not in c3["text"]
@@ -1284,17 +1163,6 @@ def test_card_done_mark_moves_on(served, tmp_path_factory):
     assert e1["name"] not in data["card4"]["text"]
 
 
-
-# ---------------------------------------------------------------------------
-# Part 4: place mode end to end (task 307bb, rewritten 2026-10-13: the owner's rule "no unit
-# tests, only end-to-end"). Headless Chrome on a FULL temp tree (part 2's recipe: tools/fit/pipeline
-# present, the picked entry's book page materialised locally, every socket in the server dead). The
-# probe checks only what the owner sees or gets - the toolbar, the drawing's corner handles on screen,
-# where the ground is on screen, which file each map layer shows, and the files the server writes -
-# never the page's own variables, so the way the tool computes a placement can change freely.
-# Run 1 places, moves (drag on and off the drawing, wheel, toolbar, shift/alt+wheel), undoes and
-# saves, then checks the overlay lands where the drawing was; run 2 cancels; run 3 skips and marks a
-# picture "Not this structure". The test reads the files back and hashes the checkout around the run.
 
 PLACE_PROBE = r"""// node place_probe.mjs <base_url> <site> <plan> <tree> <out_dir> <done_json>
 // Place mode end to end, as the owner uses it, in headless Chrome on a full served temp tree.
@@ -1522,7 +1390,7 @@ def _survives_page_filter(dep):
     the JS `x.year &&`) <= current year - 150; every other kind passes unconditionally. The
     data's year is int or None (the only shapes in web/data/sites/*/depictions.json), so this
     matches the JS truthiness and coercion exactly for it."""
-    cutoff = datetime.now().year - 150  # new Date().getFullYear() - 150, same machine and zone
+    cutoff = datetime.now().year - 150
     return [d for d in (dep or {}).get("depictions") or []
             if d.get("kind") not in ("map", "aerial", "topo") or (d.get("year") and d["year"] <= cutoff)]
 
@@ -1535,10 +1403,10 @@ def _page_auto_select(dep):
     startFit (web/fitkit.js:575) hides it in place mode only when the layer exists - so the
     seed check and Cancel are non-vacuous exactly for such a site."""
     surv = _survives_page_filter(dep)
-    for d in surv:  # select(): ds.find(x => DRAWING.has(x.kind))
+    for d in surv:
         if d.get("kind") in ("plan", "drawing", "view"):
             return d
-    maps = [d for d in surv if d.get("kind") == "map"]  # || ds.filter(x => x.kind === 'map').pop()
+    maps = [d for d in surv if d.get("kind") == "map"]
     return maps[-1] if maps else None
 
 
@@ -1577,7 +1445,7 @@ def place_served(tmp_path_factory):
     for d in ("server", "tools", "fit", "pipeline"):
         shutil.copytree(str(ROOT / d), str(tree / d))
 
-    def ignore(d, names):  # data/raw (book scans) and the gitignored elevation grids (data/sites/*/dem.npy)
+    def ignore(d, names):
         return [n for n in names if os.path.join(d, n) == str(ROOT / "data" / "raw") or n.endswith((".npy", ".npz"))]
 
     shutil.copytree(str(ROOT / "data"), str(tree / "data"), ignore=ignore)
@@ -1641,9 +1509,8 @@ def test_placement_gestures_and_save_in_the_browser(place_served, tmp_path_facto
                         json.dumps(place_served["done"])],
                        cwd=str(ROOT), env=dict(os.environ, NODE_PATH=NODE_MODULES),
                        capture_output=True, encoding="utf-8", errors="replace", timeout=600)
-    (outdir / "probe.log").write_text(p.stdout + p.stderr, encoding="utf-8")  # every check, beside the screenshots
+    (outdir / "probe.log").write_text(p.stdout + p.stderr, encoding="utf-8")
     assert p.returncode == 0 and "RESULT PASS" in p.stdout, (p.returncode, p.stdout[-4000:], p.stderr[-2000:], out[-20:])
-    # the saved fit and its overlay, read back from the tree
     doc = json.loads((tree / "data" / "db" / "platefits" / (doc_id + ".json")).read_text())
     assert doc["by"] == "hand" and doc["site"] == site and doc["plan"] == plan
     sd = tree / "web" / "data" / "sites" / site
@@ -1653,10 +1520,6 @@ def test_placement_gestures_and_save_in_the_browser(place_served, tmp_path_facto
     assert not any("attempted a network connection" in ln for ln in out), out[-20:]
     assert _write_surface() == surface, "the run wrote into the checkout"
 
-
-# ---------------------------------------------------------------------------
-# Part 5: the block diagram end to end (2026-10-13): the drawing the map shows is draped on the
-# block, the section opens on request, the ground follows the map. Pixels and DOM only.
 
 BLOCK_PROBE = r"""// node block_probe.mjs <base_url> <site> <out_dir>
 // The block diagram end to end, as the owner sees it: a site whose old drawing shows on the map ->

@@ -40,7 +40,7 @@ import tifffile
 
 import aw
 
-logging.getLogger("tifffile").setLevel(logging.ERROR)  # EA's GDAL_NODATA (-3.4e38 as text) makes it complain
+logging.getLogger("tifffile").setLevel(logging.ERROR)
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 GRID_DIR = os.path.join(ROOT, "data", "tilecache", "proj")
 UA = {"User-Agent": "ancient-works/0.2 (personal research)"}
@@ -53,7 +53,6 @@ IGN_URL = "https://data.geopf.fr/wms-r/wms"
 IGN_LAYER = "IGNF_LIDAR-HD_MNT_ELEVATION.ELEVATIONGRIDCOVERAGE.LAMB93"
 LINEAR = "http://www.opengis.net/def/interpolation/OGC/1/linear"
 
-# Rough areas as (lon, lat) rings. Order matters only where rings would overlap (they do not).
 US = [[(-124.9, 48.5), (-123.2, 48.25), (-123.0, 49.05), (-95.15, 49.05), (-94.6, 48.7), (-89.6, 48.0),
        (-88.0, 48.3), (-84.6, 46.5), (-83.5, 46.1), (-82.4, 45.3), (-82.5, 42.7), (-83.1, 41.9), (-80.5, 42.2),
        (-79.0, 42.9), (-79.2, 43.5), (-76.5, 43.7), (-76.2, 44.3), (-74.8, 45.0), (-71.5, 45.0), (-70.8, 45.4),
@@ -65,11 +64,11 @@ US = [[(-124.9, 48.5), (-123.2, 48.25), (-123.0, 49.05), (-95.15, 49.05), (-94.6
        (-101.4, 29.7), (-102.7, 29.7), (-103.2, 28.9), (-104.6, 29.6), (-106.5, 31.7), (-108.2, 31.7),
        (-108.2, 31.3), (-111.1, 31.3), (-114.8, 32.4), (-114.7, 32.7), (-117.2, 32.5), (-118.6, 33.6),
        (-120.0, 33.9), (-120.7, 34.5), (-121.9, 36.3), (-122.6, 37.3), (-123.1, 38.2), (-123.9, 39.7),
-       (-124.5, 40.4), (-124.4, 42.8), (-124.1, 44.6), (-124.1, 46.4), (-124.9, 48.5)],   # lower 48, along the coast
+       (-124.5, 40.4), (-124.4, 42.8), (-124.1, 44.6), (-124.1, 46.4), (-124.9, 48.5)],
       [(-179.9, 50.5), (-129.5, 54.3), (-129.5, 56.2), (-141.0, 60.4), (-141.0, 70.5), (-156.8, 71.8),
-       (-169.0, 69.0), (-179.9, 65.0)],                                         # Alaska (rough)
-      [(-160.6, 18.8), (-154.6, 18.8), (-154.6, 22.4), (-160.6, 22.4)],         # Hawaii
-      [(-67.5, 17.8), (-65.2, 17.8), (-65.2, 18.6), (-67.5, 18.6)]]             # Puerto Rico
+       (-169.0, 69.0), (-179.9, 65.0)],
+      [(-160.6, 18.8), (-154.6, 18.8), (-154.6, 22.4), (-160.6, 22.4)],
+      [(-67.5, 17.8), (-65.2, 17.8), (-65.2, 18.6), (-67.5, 18.6)]]
 ENGLAND = [[(-6.5, 49.85), (-5.0, 49.9), (-3.5, 50.15), (-1.0, 50.55), (0.9, 50.8), (1.45, 51.15),
             (1.9, 51.45), (1.95, 52.95), (0.5, 53.1), (0.3, 53.75), (-0.5, 54.6), (-1.3, 55.2),
             (-1.75, 55.85), (-2.1, 55.85), (-2.6, 55.2), (-3.1, 55.05), (-3.6, 54.9), (-3.75, 54.5),
@@ -85,7 +84,7 @@ FRANCE = [[(2.6, 51.15), (4.2, 50.2), (4.8, 50.2), (4.9, 49.8), (5.8, 49.55), (6
            (1.8, 42.3), (0.7, 42.65), (-0.3, 42.75), (-1.4, 43.1), (-1.9, 43.35), (-1.6, 44.5),
            (-1.4, 46.0), (-2.4, 46.6), (-2.7, 47.2), (-4.9, 47.8), (-4.9, 48.6), (-3.0, 49.0),
            (-2.0, 48.75), (-1.95, 49.75), (-1.0, 49.75), (0.1, 49.55), (1.4, 50.2), (1.5, 50.9)],
-          [(8.5, 41.3), (9.65, 41.3), (9.65, 43.05), (8.5, 43.05)]]                # Corsica
+          [(8.5, 41.3), (9.65, 41.3), (9.65, 43.05), (8.5, 43.05)]]
 
 SOURCES = {
     "usgs": {"label": "USGS 3DEP", "native_m": 1.0, "areas": US,
@@ -98,17 +97,13 @@ SOURCES = {
             "attribution": "LiDAR: IGN, LiDAR HD (Licence Ouverte 2.0)"},
 }
 ORDER = ["usgs", "ea", "ahn", "ign"]
-MAX_PX = 2500  # largest side of one upstream request; bigger areas are fetched in blocks
-# EA's GeoServer drops whole rectangles from big scaled requests (a 38 km z12 chunk came back 10% empty, its
-# halves complete), so its requests are also capped by ground extent
+MAX_PX = 2500
 MAX_EXTENT_M = {"ea": 15000}
 
 
-# Scotland (mainland, Hebrides, Orkney, Shetland) as one generous outline; the tile index decides where data really exists
 SCOTLAND = [(-8.0, 54.55), (-6.6, 54.6), (-5.2, 54.5), (-3.9, 54.75), (-3.1, 54.9), (-2.4, 55.2), (-1.9, 55.62), (-1.9, 55.95),
             (-1.9, 56.9), (-1.4, 57.7), (-1.6, 58.6), (-0.7, 60.0), (-0.6, 61.0), (-2.0, 61.0), (-3.0, 59.7), (-3.8, 58.95),
             (-5.2, 58.75), (-6.4, 58.6), (-7.9, 58.3), (-8.0, 57.0), (-7.7, 55.9)]
-# countries whose surveys sit on the open-lidar-data mirror and that the national services above do not serve
 PC_COUNTRIES = {"DK": (7.9, 54.5, 15.3, 57.8), "SE": (10.9, 55.3, 24.2, 69.1), "FI": (19.0, 59.7, 31.7, 70.2), "EE": (21.7, 57.5, 28.3, 59.8),
                 "LV": (20.9, 55.6, 28.3, 58.1), "LT": (20.9, 53.8, 26.9, 56.5), "PL": (14.0, 49.0, 24.2, 54.9), "SI": (13.3, 45.4, 16.7, 46.9),
                 "CH": (5.9, 45.7, 10.6, 47.9), "LU": (5.7, 49.4, 6.6, 50.2), "BE": (2.5, 49.4, 6.5, 51.6), "DE": (5.8, 47.2, 15.1, 55.1),
@@ -121,11 +116,10 @@ STATIC = {
            "attribution": "LiDAR: national mapping agencies via the open-lidar-data mirror (survey credited per site)"},
 }
 STATIC_ORDER = ["scot", "pc"]
-LAST_INFO = []  # what the last fetch_static read: [{source, credit, share, collect_end, ...}], for the site's LiDAR credit
-LAST_BBOX = None  # the box LAST_INFO belongs to (a build_catalog run fetches many sites in one process)
+LAST_INFO = []
+LAST_BBOX = None
 
 
-# ---------------------------------------------------------------- coverage
 def _in_ring(lon, lat, ring):
     inside, j = False, len(ring) - 1
     for i in range(len(ring)):
@@ -197,7 +191,6 @@ def source_for_bbox(bbox, probe=False):
     return None
 
 
-# ---------------------------------------------------------------- http + geotiff
 def _get(url, params, tries=3):
     return _get_raw(url + "?" + urllib.parse.urlencode(params), tries)
 
@@ -214,12 +207,11 @@ def _read_geotiff(body):
         s, tp = g["ModelPixelScale"], g["ModelTiepoint"]
         sx, sy = s[0], s[1]
         x0, y0 = tp[3] - tp[0] * sx, tp[4] + tp[1] * sy
-    if g.get("GTRasterTypeGeoKey") == 2:  # PixelIsPoint: tiepoint is a pixel centre
+    if g.get("GTRasterTypeGeoKey") == 2:
         x0, y0 = x0 - sx / 2, y0 + sy / 2
     return a, x0, y0, sx, sy
 
 
-# ---------------------------------------------------------------- reprojection
 _tf_lock = threading.Lock()
 _tf = {}
 
@@ -236,7 +228,7 @@ def _ensure_grids():
             with open(p + ".tmp", "wb") as fh:
                 fh.write(data)
             os.replace(p + ".tmp", p)
-        except Exception as e:  # not fatal: pyproj falls back to a Helmert transformation (~2 m)
+        except Exception as e:
             print("  could not fetch PROJ grid", f, e, flush=True)
 
 
@@ -245,7 +237,7 @@ def _transformer(epsg):
     with _tf_lock:
         if epsg not in _tf:
             import pyproj
-            if not _tf:  # grids must be on the data path before the first Transformer is built
+            if not _tf:
                 _ensure_grids()
                 pyproj.datadir.append_data_dir(GRID_DIR)
             _tf[epsg] = pyproj.Transformer.from_crs(3857, epsg, always_xy=True)
@@ -273,14 +265,12 @@ def _reproject(name, fetch_native, bbox, w, h, tries):
     E, N = _native_coords(src["epsg"], bbox, w, h)
     lat = aw.to_lonlat(0, (bbox[1] + bbox[3]) / 2)[1]
     target_m = (bbox[2] - bbox[0]) / w * aw.ground_scale(lat)
-    # native pixels unless the target is much coarser; then let the server scale (one resample either way)
     res = src["native_m"] if target_m < 2 * src["native_m"] else target_m
     pad = 3 * res
     e0, e1 = math.floor((E.min() - pad) / res) * res, math.ceil((E.max() + pad) / res) * res
     n0, n1 = math.floor((N.min() - pad) / res) * res, math.ceil((N.max() + pad) / res) * res
     nw, nh = int(round((e1 - e0) / res)), int(round((n1 - n0) / res))
     out = np.full(E.shape, np.nan)
-    # blocks keep each upstream request under MAX_PX a side
     side = min(MAX_PX, int(MAX_EXTENT_M.get(name, 1e12) / res))
     bw, bh = math.ceil(nw / math.ceil(nw / side)), math.ceil(nh / math.ceil(nh / side))
     for r0 in range(0, nh, bh):
@@ -289,17 +279,14 @@ def _reproject(name, fetch_native, bbox, w, h, tries):
             sub = (e0 + c0 * res, n1 - (r0 + ch) * res, e0 + (c0 + cw) * res, n1 - r0 * res)
             try:
                 a, ax0, ay0, asx, asy = _read_geotiff(fetch_native(sub, cw, ch, res, tries))
-            except OutsideCoverage:  # coverage polygon is looser than the service's extent (AHN off Zeeland)
+            except OutsideCoverage:
                 continue
             except urllib.error.HTTPError as e:
-                # EA answers a block with no data at all (open sea, Scotland) with a bare 500, same as an outage.
-                # A tiny request inside known data tells them apart: if it works, the service is up and the 500
-                # belongs to this block.
                 if not (name in CONTROL and e.code == 500 and _service_up(name, fetch_native)):
                     raise
                 continue
             a[~src["valid"](a)] = np.nan
-            if name == "ign":  # the server blends -9999 into edge pixels before we see them
+            if name == "ign":
                 from scipy.ndimage import binary_dilation
                 a[binary_dilation(np.isnan(a), iterations=2)] = np.nan
             col = (E - ax0) / asx - 0.5
@@ -313,8 +300,7 @@ def _reproject(name, fetch_native, bbox, w, h, tries):
     return out
 
 
-# a 100 m square of known data per service (native CRS), for _service_up
-CONTROL = {"ea": (351900.0, 528400.0)}   # Mayburgh Henge, Penrith
+CONTROL = {"ea": (351900.0, 528400.0)}
 
 
 def _service_up(name, fetch_native):
@@ -326,7 +312,6 @@ def _service_up(name, fetch_native):
         return False
 
 
-# ---------------------------------------------------------------- per-service requests (native CRS)
 def _ea_native(b, w, h, res, tries):
     q = (f"service=WCS&version=2.0.1&request=GetCoverage&coverageId={EA_COVERAGE}&format=image/tiff"
          f"&subset=E({b[0]:.2f},{b[2]:.2f})&subset=N({b[1]:.2f},{b[3]:.2f})")
@@ -375,9 +360,9 @@ def _get_raw(q, tries):
             time.sleep(3 * (i + 1))
 
 
-SOURCES["ea"]["valid"] = lambda a: np.isfinite(a) & (a > -100) & (a < 2000)    # nodata -3.4e38
-SOURCES["ahn"]["valid"] = lambda a: np.isfinite(a) & (a > -100) & (a < 1000)   # nodata +3.4e38
-SOURCES["ign"]["valid"] = lambda a: np.isfinite(a) & (a > -500) & (a < 5000)   # nodata -9999
+SOURCES["ea"]["valid"] = lambda a: np.isfinite(a) & (a > -100) & (a < 2000)
+SOURCES["ahn"]["valid"] = lambda a: np.isfinite(a) & (a > -100) & (a < 1000)
+SOURCES["ign"]["valid"] = lambda a: np.isfinite(a) & (a > -500) & (a < 5000)
 
 
 def _usgs(bbox, w, h, tries):
@@ -418,7 +403,7 @@ def fill_gaps(z, px_m, max_m=100.0):
 
     out = pushpull(z, ~nan)
     hole = nan.copy()
-    for _ in range(12):  # relax the holes a little so their edges meet the ground without a step
+    for _ in range(12):
         p = np.pad(out, 1, mode="edge")
         avg = (p[:-2, 1:-1] + p[2:, 1:-1] + p[1:-1, :-2] + p[1:-1, 2:]) / 4
         out[hole] = avg[hole]
@@ -440,7 +425,7 @@ def fetch(name, bbox, w, h, tries=3):
             return out
         return _usgs(bbox, w, h, tries)
     z = _reproject(name, NATIVE[name], bbox, w, h, tries)
-    if name != "ahn":  # EA and IGN deliver interpolated DTMs; their NaN is real "no data"
+    if name != "ahn":
         return z
     lat = aw.to_lonlat(0, (bbox[1] + bbox[3]) / 2)[1]
     return fill_gaps(z, (bbox[2] - bbox[0]) / w * aw.ground_scale(lat))
@@ -476,7 +461,7 @@ def fetch_static(name, bbox, w, h):
 def credit_for_bbox(bbox):
     """Short LiDAR credit for a site box, e.g. 'USGS 3DEP' or 'Environment Agency ...': what the block caption names.
     A STATIC fetch just made names its own survey; otherwise the source's generic attribution."""
-    if LAST_INFO and LAST_BBOX == tuple(bbox):  # a static read just made for this box (also a live source's border fallback)
+    if LAST_INFO and LAST_BBOX == tuple(bbox):
         return "; ".join(i.get("credit") or i["source"] for i in LAST_INFO)
     name = source_for_bbox(bbox) or static_source_for_bbox(bbox)
     src = SOURCES.get(name) or STATIC.get(name)

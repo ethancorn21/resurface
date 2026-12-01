@@ -64,7 +64,7 @@ def _get(url, params, tries=4):
                 if r.headers.get("Content-Type", "").startswith("text"):
                     raise RuntimeError(body[:300])
                 return body
-        except Exception as e:  # service is slow and sometimes 5xx; back off and retry
+        except Exception as e:
             if i == tries - 1:
                 raise
             print("  retry", i + 1, e)
@@ -78,15 +78,12 @@ def fetch_dem(bbox, w, h, tile=2000):
     open-lidar-data mirror from public S3 (dem_sources.py). The US goes to USGS 3DEP: the ImageServer, and when
     that fails (it is slow and 5xx-prone, and some networks block it) the same DEMs read from the S3 tiles by
     usgs.py; AW_DEM=s3 skips the ImageServer."""
-    import dem_sources  # imported here so that `import aw` stays as light as it was
+    import dem_sources
     src = dem_sources.source_for_bbox(bbox)
     if src in ("ea", "ahn", "ign"):
-        # the live outlines are generous along borders (Burnswark, in Scotland, falls inside England's): a service that
-        # errors or answers mostly nodata hands over to the S3 sources when one covers the box
         static = dem_sources.static_source_for_bbox(bbox)
         try:
             z = dem_sources.fetch(src, bbox, w, h)
-            # EA answers outside England with zeros, not nodata (Burnswark 2026-10-10: a 1.9 km box of 0.0 m)
             if not static or (np.isfinite(z) & (z != 0)).mean() > 0.5:
                 return z
         except Exception:
@@ -103,7 +100,7 @@ def fetch_dem(bbox, w, h, tile=2000):
             return _fetch_3dep(bbox, w, h, tile)
         except Exception as e:
             print("  3DEP ImageServer failed (%s); reading the S3 tiles" % str(e)[:80])
-    import usgs  # needs rasterio, so imported only when the S3 path is taken
+    import usgs
     z, info = usgs.read_dem(bbox, w, h)
     for i in info:
         print("  DEM from %s (%.0f%%, collected to %s)" % (i["source"], 100 * i["share"], i["collect_end"]))
@@ -171,7 +168,7 @@ def render_relief(z, px_m, clip_m=None, ignore=None, radius_m=24.0):
     if clip_m is None:
         sample = lrm if ignore is None or ignore.all() else lrm[~ignore]
         lo, hi = np.percentile(sample, [2, 98])
-        clip_m = float(min(max(abs(lo), abs(hi), 0.15), 1.2))  # bluffs may clip; walls need the contrast
+        clip_m = float(min(max(abs(lo), abs(hi), 0.15), 1.2))
     rel = np.clip(lrm / clip_m, -1, 1) * 0.5 + 0.5
     hs = hillshade(z, px_m)
     mix = 0.78 * rel + 0.22 * hs

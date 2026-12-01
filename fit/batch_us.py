@@ -49,8 +49,6 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 
-# The recorded seed of the automatically-accepted-fits sample in the report (20 where there are
-# at least 20, for the human's 18/20 check, GOAL point 3): fixed so the sample is reproducible.
 SEED = 20261010
 
 
@@ -135,7 +133,7 @@ def gate_placement(pairs, transform=None):
         return True, round(float(stats["med"]), 1), None
     n, med, slope, io = stats["n"], stats["med"], stats["slope_o"], stats["io"]
     rho2 = _rho2(pairs, transform)
-    bad = lambda x: x != x  # NaN: it fails every >/< comparison, so the clauses must name it
+    bad = lambda x: x != x
     if n < fit_gate.N_MIN:
         why = "degenerate: %d anchors (< %d)" % (n, fit_gate.N_MIN)
     elif bad(rho2) or rho2 < fit_gate.RHO2_MIN:
@@ -154,7 +152,7 @@ def _rho2(pairs, transform):
     sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "pipeline"))
     import numpy as np
     import fit_gate
-    _, rho = fit_gate.score(pairs, transform)  # already in ground metres (placement scales by k)
+    _, rho = fit_gate.score(pairs, transform)
     return float(np.sum(rho ** 2)) if np.all(np.isfinite(rho)) else float("nan")
 
 
@@ -201,7 +199,7 @@ def write_doc(root, site_id, row, pairs, score, at=None):
     }
     if row.get("ia"):
         doc.update({"ia": row["ia"], "file": row["file"], "book": row.get("book")})
-    else:  # a commons picture: the page's own keys for that kind (pipeline/plan_fit.py)
+    else:
         doc.update({"ia": None, "file": None, "model": "similarity", "src": "commons",
                     "url": row.get("url"), "ref": row.get("ref"), "size": row.get("size")})
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -332,7 +330,7 @@ def classify(records):
         elif r["item"]:
             out["review item"].append(sid)
         else:
-            out["error"].append(sid)  # has candidates, nothing written, no pre-fit: report it
+            out["error"].append(sid)
     return {k: sorted(v) for k, v in out.items()}
 
 

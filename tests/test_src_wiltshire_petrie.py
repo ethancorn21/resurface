@@ -66,7 +66,7 @@ def test_table_matches_the_canonical_rows():
             assert needle in r["desc"], f"{title}: the description no longer names {needle!r}"
     cls = {r["title"]: r for r in src._load(src.CLASSIFIED_CANONICAL) if r.get("title") in (T47, T49)}
     assert {T47, T49} <= set(cls)
-    assert cls[T47]["p_plan"] > 0.9 and cls[T49]["p_plan"] > 0.9  # the machine call: plans, not views
+    assert cls[T47]["p_plan"] > 0.9 and cls[T49]["p_plan"] > 0.9
 
 
 def test_check_offline(capsys):
@@ -113,7 +113,7 @@ def test_re_staged_petrie_title_fails_loud(tmp_path, monkeypatch, capsys):
     out = capsys.readouterr().out
     assert code == 1, out
     assert "re-stages the canonical Petrie title" in out and T47 in out, out
-    assert "evidence: 2 rows, 2 pass, 0 fail, 0 no-tie" in out, out  # the rows themselves still pass
+    assert "evidence: 2 rows, 2 pass, 0 fail, 0 no-tie" in out, out
 
 
 def test_no_book_artifacts():

@@ -81,7 +81,7 @@ def _tree(tmp_path):
     for p in CANON + STAGING:
         src = os.path.join(ROOT, p)
         if not os.path.exists(src):
-            continue  # a staging file is absent until its source task lands it
+            continue
         dst = tmp_path / p
         dst.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(src, dst)
@@ -117,7 +117,6 @@ def test_all_staging_merged_and_prefix_preserved(tmp_path):
         after = open(tree / p, "rb").read()
         assert after.startswith(before[p]), f"{p}: pre-merge bytes were not preserved byte-identically"
         assert len(after) >= len(before[p])
-    # every staging row is in the canonical file (identity that ignores key order)
     for p in STAGING:
         if not (tree / p).exists():
             continue
@@ -125,7 +124,6 @@ def test_all_staging_merged_and_prefix_preserved(tmp_path):
         have = {_norm(l) for l in _lines(tree / canon_p)}
         for l in _lines(tree / p):
             assert _norm(l) in have, f"{p}: row not in {canon_p}: {l[:120]}"
-    # the growth is exactly the staging that was not there yet (no duplicate appends)
     for p in CANON:
         st = [q for q in STAGING if q.startswith(p.rsplit(".", 1)[0])]
         canon_before = {_norm(l) for l in _lines(tree / p) if l.rstrip("\n") in before[p].decode("utf-8").splitlines()}
@@ -158,15 +156,15 @@ def test_conflict_and_rejection_are_fail_closed(tmp_path):
         return json.dumps(kw, ensure_ascii=False) + "\n"
 
     (tree / "data/catalog/extras.jsonl").write_text(row(id="x1", name="First") + row(id="x0", name="Old"))
-    (tree / "data/catalog/extras_s1.jsonl").write_text(row(id="x1", name="Different"))   # conflict
+    (tree / "data/catalog/extras_s1.jsonl").write_text(row(id="x1", name="Different"))
     (tree / "data/catalog/extras_s2.jsonl").write_text(row(id="x2", name="New"))
-    (tree / "data/catalog/extras_s3.jsonl").write_text(row(id="x2", name="New"))          # identical duplicate
-    (tree / "data/commons/files.jsonl").write_text(row(site="s1"))                        # sentinel: no title
+    (tree / "data/catalog/extras_s3.jsonl").write_text(row(id="x2", name="New"))
+    (tree / "data/commons/files.jsonl").write_text(row(site="s1"))
     (tree / "data/commons/files_a.jsonl").write_text(
         row(site="s2", title="T.jpg", evidence={"rec": "evidence/1", "kind": "caption_coords", "dist_m": 0.0}))
-    (tree / "data/commons/files_b.jsonl").write_text(row(site="s3", title="Bad.jpg"))      # no evidence field
+    (tree / "data/commons/files_b.jsonl").write_text(row(site="s3", title="Bad.jpg"))
     (tree / "data/commons/files_c.jsonl").write_text(
-        row(site="s4", title="None.jpg", evidence={"rec": "evidence/1", "kind": "none"}))  # no tie
+        row(site="s4", title="None.jpg", evidence={"rec": "evidence/1", "kind": "none"}))
     (tree / "data/commons/classified.jsonl").write_text("")
     (tree / "data/commons/classified_c.jsonl").write_text(row(site="s2", title="T.jpg", p_plan=1.0, p_birdseye=0.0, p_photo=0.0))
 
@@ -183,13 +181,12 @@ def test_conflict_and_rejection_are_fail_closed(tmp_path):
     log = [json.loads(l) for l in _lines(tree / "data/merge/log.jsonl")]
     actions = {(e["target"], json.dumps(e["key"], sort_keys=True), e["action"]) for e in log}
     assert ("data/catalog/extras.jsonl", '["x1"]', "conflict") in actions
-    assert ("data/catalog/extras.jsonl", '["x2"]', "merged") in actions  # both sources of the identical pair
+    assert ("data/catalog/extras.jsonl", '["x2"]', "merged") in actions
     assert ("data/commons/files.jsonl", '["s3", "Bad.jpg"]', "rejected") in actions
     assert ("data/commons/files.jsonl", '["s4", "None.jpg"]', "rejected") in actions
-    assert sum(1 for a in actions if a[2] == "merged") == 3              # x2 twice (two sources), T.jpg, T.jpg classified
+    assert sum(1 for a in actions if a[2] == "merged") == 3
     assert all(e["action"] in ("merged", "conflict", "rejected") for e in log)
 
-    # the refusal is stable: the rerun changes nothing and fails the same way
     watched = [str(p) for p in (tree / "data/catalog/extras.jsonl", tree / "data/commons/files.jsonl",
                                 tree / "data/commons/classified.jsonl", tree / "data/merge/log.jsonl")]
     before = hashes(watched)
@@ -269,14 +266,12 @@ def test_index_and_plan_list_rows_carry_evidence():
     for r in idx:
         ev = r.get("evidence")
         assert isinstance(ev, dict) and ev.get("rec") == "evidence/1", f"{r['id']}: no 200 evidence field"
-        # the index is regenerated from the per-book artifacts: a row can only exist for a triaged book
         assert os.path.exists(os.path.join(ROOT, "data/books/triage", r["ia_id"] + ".A.jsonl")), r["id"]
         assert r["id"].startswith(r["ia_id"] + "_n"), r["id"]
     for r in [json.loads(l) for l in _lines(os.path.join(ROOT, "data/commons/files.jsonl"))]:
         if r.get("title"):
             ev = r.get("evidence")
             assert isinstance(ev, dict) and ev.get("rec") == "evidence/1", f"{r['site']}|{r['title']}: no 200 evidence field"
-    # the offline re-check over the merged set: every recorded tie re-verifies from stored fields (rc 0, no FAIL)
     proc = subprocess.run([sys.executable, "fit/evidence.py", "check"], cwd=ROOT, capture_output=True, text=True)
     assert proc.returncode == 0, proc.stdout[-2000:]
     assert " 0 fail" in proc.stdout, proc.stdout[-2000:]
@@ -293,7 +288,7 @@ def test_record_appends_evidence_and_rerun_is_a_noop(tmp_path):
                        "evidence": {"rec": "evidence/1", "kind": "caption_coords", "score": 0.9}},
                       ensure_ascii=False) + "\n"
     books.write_text(bare + done, encoding="utf-8")
-    files_text = json.dumps({"site": "s-sentinel"}) + "\n"  # no title: never recorded
+    files_text = json.dumps({"site": "s-sentinel"}) + "\n"
     files.write_text(files_text, encoding="utf-8")
     argv = [sys.executable, os.path.join(ROOT, "fit/evidence.py"), "record", "--files", str(files), "--books", str(books)]
     proc = subprocess.run(argv, cwd=ROOT, capture_output=True, text=True)
@@ -324,31 +319,24 @@ def test_plan_list_refresh_is_pure_growth():
                          "cite", "url", "view", "ref"]
     i_id = d["cols"].index("id"); i_book = d["cols"].index("book"); i_sites = d["cols"].index("sites"); i_ref = d["cols"].index("ref")
     key = lambda r: (r[i_id], r[i_sites][0] if r[i_sites] else None)
-    # (id, sites[0]) unique - the shared-id picture stays one row per (picture, site)
     for k, n in Counter(map(key, d["rows"])).items():
         assert n == 1, f"plan key repeated {n} times: {k}"
     keys = set(map(key, d["rows"]))
-    # the refresh only grew the list: every pre-merge key survived
     for k in pre:
         assert (k["id"], k["site"]) in keys, f"pre-merge plan key lost by the refresh: {k}"
-    # the merged pictures that qualify as plans/bird's-eye views reach the list (206's Mackenzie Shotwick, 210's Numancia)
     for site, book in (("shotwick-castle-q7502621", "Wikimedia Commons"), ("numancia", "Wikimedia Commons")):
         hit = [r for r in d["rows"] if r[i_sites] == [site] and r[i_book] == book]
         assert hit, f"no {book} plan row for the merged picture of {site}"
-    # every picture row (ref = the files title) joins a files row carrying the 200 evidence field
     files = {(r["site"], r["title"]): r.get("evidence")
              for r in (json.loads(l) for l in _lines(os.path.join(ROOT, "data/commons/files.jsonl"))) if r.get("title")}
     for r in d["rows"]:
         if r[i_ref] is None:
-            continue  # a book row: its evidence is asserted on the index row by test_index_and_plan_list_rows_carry_evidence
+            continue
         ev = files.get((r[i_sites][0], r[i_ref]))
         assert isinstance(ev, dict) and ev.get("rec") == "evidence/1", \
             f"plan row {r[i_id]} joins a files row without the 200 evidence field"
 
 
-# The four marker fields build_site.marks() re-writes whenever a fit is saved or deleted; 212's
-# page-facing sync owns them for every site, so the baseline identity check tolerates changes to
-# exactly these (the box: "the old entries are unchanged except fields 212 later owns").
 MARKERS = ("drawings", "score", "oldest", "overlays")
 
 

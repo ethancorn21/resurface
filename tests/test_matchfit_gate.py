@@ -64,8 +64,6 @@ def _load(path, name):
     return mod
 
 
-# The recorder (working-phase tool, import-safe: no live work at import): its constants, the tmp-
-# tree builder it shares with tests/test_matchfit_station.py, and the offline replay.
 rec = _load(FIX / "record.py", "matchfit_station_recorder_gate")
 SID, PLAN, DOCID = rec.SID, rec.PLAN, rec.DOCID
 
@@ -150,7 +148,7 @@ def test_gate_accepts_the_recorded_fit(tmp_path, checkout_untouched):
     fixture = _fixture()
     tree = rec.build_tree(tmp_path / "tree", delete_hand_doc=True)
     results, written, out, err = _run_offline(fixture, tree)
-    assert err == "", err  # a drifted fixture would surface as per-window replay errors here
+    assert err == "", err
 
     doc_path = tree / "data" / "db" / "platefits" / (DOCID + ".json")
     assert written == [str(doc_path)] and doc_path.is_file()
@@ -158,8 +156,6 @@ def test_gate_accepts_the_recorded_fit(tmp_path, checkout_untouched):
     assert "at" in doc
     assert {k: v for k, v in doc.items() if k != "at"} == fixture["header"]["confident"]["doc"]
 
-    # the score is the gate's median residual, recomputed here from the document's own pairs with
-    # no claimed placement; the raw matcher residual stays in the matcher block as resid_m
     verdict, stats = fit_gate.gate(doc["pairs"], None)
     assert verdict == fit_gate.ACCEPT
     assert doc["score"] == round(stats["med"], 1) == 0.0
@@ -181,16 +177,14 @@ def test_gate_refuses_before_the_write(tmp_path, checkout_untouched):
     tree = rec.build_tree(tmp_path / "tree", delete_hand_doc=True)
     results, written, out, err = _run_offline(fixture, tree, fit_row=_perturbed_fit_row(holder))
     assert err == "", err
-    assert "pairs" in holder  # the replay produced the fit the corruption wraps
+    assert "pairs" in holder
 
     assert written == []
     assert not (tree / "data" / "db" / "platefits" / (DOCID + ".json")).is_file()
 
-    # the refusal is the gate's median clause, byte-compared against a fresh recomputation on the
-    # same corrupted pairs (normalized exactly as the run normalizes them)
     accepted, score, why = batch_us.gate_placement(batch_us._norm_pairs(holder["pairs"]), None)
     assert not accepted and why is not None
-    assert score > fit_gate.MED_MAX  # the clause that refused: the median over the frozen limit
+    assert score > fit_gate.MED_MAX
     entry = results[0]
     assert entry == {"site": SID, "plan": PLAN, "outcome": "refused", "path": None,
                      "why": why, "kind": "eloftr"}
@@ -209,5 +203,5 @@ def test_uniform_scale_passes_the_gate():
               for p, (x, y) in zip(pairs, xy)]
     verdict, stats = fit_gate.gate(batch_us._norm_pairs(scaled), None)
     assert verdict == fit_gate.ACCEPT
-    assert stats["med"] < 0.05  # the gate's median, recomputed here: the score rounds to 0.0
+    assert stats["med"] < 0.05
     assert round(stats["med"], 1) == 0.0
