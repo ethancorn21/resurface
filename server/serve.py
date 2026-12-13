@@ -40,6 +40,7 @@ import json
 import os
 import re
 import select
+import shutil
 import socket
 import sys
 import tempfile
@@ -62,6 +63,10 @@ GZIP_KEEP = 64
 ACCEPTS_GZIP = re.compile(r"(?:^|,)\s*gzip\s*(?:;\s*q=(?!0(?:\.0*)?\s*(?:,|$))[\d.]+\s*)?(?:,|$)")
 _gzipped = OrderedDict()
 _gzip_lock = threading.Lock()
+for _d in ("fit", "tools", "pipeline"):
+    _p = os.path.join(ROOT, _d)
+    if os.path.isdir(_p) and _p not in sys.path:
+        sys.path.insert(0, _p)
 
 
 def read_json(path):
@@ -86,6 +91,8 @@ def gzipped(path, st):
 
 class Handler(SimpleHTTPRequestHandler):
     allow = []
+    protocol_version = "HTTP/1.1"
+    timeout = 30
 
     def __init__(self, *a, **kw):
         super().__init__(*a, directory=WEB, **kw)
@@ -149,7 +156,7 @@ class Handler(SimpleHTTPRequestHandler):
         try:
             self.wfile.write(body)
         except (BrokenPipeError, ConnectionResetError):
-            pass
+            self.close_connection = True
         return True
 
     def do_HEAD(self):
@@ -177,13 +184,15 @@ class Handler(SimpleHTTPRequestHandler):
         if not path or ".." in m.group(1) or not os.path.isfile(path):
             return self.send_error(HTTPStatus.NOT_FOUND)
         with open(path, "rb") as f:
-            body = f.read()
-        self.send_response(200)
-        self.send_header("Content-Type", "image/jpeg")
-        self.send_header("Content-Length", str(len(body)))
-        self.send_header("Cache-Control", "max-age=86400")
-        self.end_headers()
-        self.wfile.write(body)
+            self.send_response(200)
+            self.send_header("Content-Type", "image/jpeg")
+            self.send_header("Content-Length", str(os.fstat(f.fileno()).st_size))
+            self.send_header("Cache-Control", "max-age=86400")
+            self.end_headers()
+            try:
+                shutil.copyfileobj(f, self.wfile)
+            except (BrokenPipeError, ConnectionResetError):
+                self.close_connection = True
 
     def tile(self):
         m = TILE.match(self.path.split("?")[0])
@@ -211,7 +220,7 @@ class Handler(SimpleHTTPRequestHandler):
         try:
             self.wfile.write(body)
         except (BrokenPipeError, ConnectionResetError):
-            pass
+            self.close_connection = True
 
     def client_waiting(self):
         """False once the browser has closed this connection (MapLibre aborts tiles that left the view)."""
@@ -227,8 +236,14 @@ class Handler(SimpleHTTPRequestHandler):
         self.send_header("Content-Type", "application/json")
         self.send_header("Content-Length", str(len(body)))
         self.send_header("Cache-Control", "no-store")
+        if code >= 400 and self.command == "PUT":
+            self.close_connection = True
+            self.send_header("Connection", "close")
         super().end_headers()
-        self.wfile.write(body)
+        try:
+            self.wfile.write(body)
+        except (BrokenPipeError, ConnectionResetError):
+            self.close_connection = True
 
     def api(self, method):
         parts = self.path.split("?")[0].strip("/").split("/")
@@ -294,7 +309,10 @@ class Handler(SimpleHTTPRequestHandler):
         return self.reply(200, {"ok": True})
 
     def log_message(self, fmt, *args):
-        if self.path.startswith("/api/") or (args and str(args[1]) not in ("200", "304")):
+        if fmt.startswith("Request timed out"):
+            return
+        path = getattr(self, "path", "")
+        if path.startswith("/api/") or len(args) < 2 or str(args[1]) not in ("200", "304"):
             sys.stderr.write("%s %s\n" % (self.client_address[0], fmt % args))
 
 
@@ -316,9 +334,6 @@ def not_this(site, plan, on, title=None):
     if not (isinstance(site, str) and site and isinstance(plan, str) and plan):
         return
     try:
-        for d in ("fit", "tools"):
-            if os.path.join(ROOT, d) not in sys.path:
-                sys.path.insert(0, os.path.join(ROOT, d))
         import review
         import fit_queue
     except BaseException as e:
@@ -353,7 +368,6 @@ def _fit_line(site):
     reason is "no matcher on this machine". A tree without tools/ (a stripped test tree) writes
     no files at all."""
     try:
-        sys.path.insert(0, os.path.join(ROOT, "tools"))
         import site_done
     except BaseException as e:
         print(f"  one-site line for {site}: unavailable in this tree ({e!r}); no files written", flush=True)
@@ -370,7 +384,6 @@ def _fit_sweep():
     prunes the overlays a deleted document left behind). A tree without pipeline/ (a stripped test
     tree) writes no files at all."""
     try:
-        sys.path.insert(0, os.path.join(ROOT, "pipeline"))
         import plan_fit
     except BaseException as e:
         print(f"  plan_fit sweep: unavailable in this tree ({e!r}); no files written", flush=True)

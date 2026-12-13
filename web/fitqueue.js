@@ -20,7 +20,7 @@ function fqPending() {
 }
 
 function fqPatch() {
-  const p = [...document.querySelectorAll('#body .fit')].find(el => /built in all|laid on today/.test(el.textContent));
+  const p = document.querySelector('#body [data-home-lede]');
   let card = document.getElementById('fqcard');
   const e = fqPending()[0];
   if (!p || !e || !(e.best && e.best.row)) { if (card) card.remove(); return; }

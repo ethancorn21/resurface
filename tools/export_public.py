@@ -51,6 +51,8 @@ SITE_FILES = ("relief.jpg", "block_h.png", "block_top.jpg", "imagery.jpg")
 WEB_DATA = ("sites.json", "catalog.json")
 DEFAULT_OUT = os.path.join(ROOT, "dist", "public")
 OWNER_SCRIPTS = ("owner.js", "review.js", "fitqueue.js", "fitkit.js")
+TEMP_ROOTS = ("/tmp", "/var/tmp", "/private/tmp", "/private/var/tmp")
+EXPORT_MARKERS = (("index.html",), ("config.js", "_headers"))
 LEAN = ("id", "name", "aka", "place", "region", "kind", "lon", "lat", "size_m", "score", "oldest")
 
 
@@ -60,6 +62,11 @@ def dep_files(d):
     if isinstance(ck, dict):
         out += [ck.get("file"), ck.get("ink")]
     return [f for f in out if f]
+
+
+def read_json(path):
+    with open(path) as f:
+        return json.load(f)
 
 
 def copy(src, dst):
@@ -139,7 +146,30 @@ def strip_owner(page):
     page, n = re.subn(r'<section class="fitpane"[^>]*>.*?</section>\n?', "", page, flags=re.S)
     if n != 1:
         sys.exit("the page no longer has the fitpane section exactly once: update strip_owner in export_public.py")
+    left = [name for name in OWNER_SCRIPTS if name in page] + (['id="fitpane"'] if 'id="fitpane"' in page else [])
+    if left:
+        sys.exit(f"the stripped page still mentions {', '.join(left)}: update strip_owner in export_public.py")
     return page
+
+
+def unsafe_out(out):
+    for out_abs in dict.fromkeys((os.path.abspath(out), os.path.realpath(out))):
+        if os.path.dirname(out_abs) == out_abs:
+            return "the filesystem root"
+        if out_abs == os.path.abspath(os.path.expanduser("~")):
+            return "the home directory"
+        if out_abs in TEMP_ROOTS or out_abs == os.path.abspath(tempfile.gettempdir()):
+            return "a system temp directory"
+        if os.path.commonpath([out_abs, ROOT]) == out_abs:
+            return "the project root or one of its parents"
+        if out_abs == os.path.join(ROOT, "dist"):
+            return "dist/ itself (use a folder under it, e.g. dist/public)"
+        if os.path.exists(os.path.join(out_abs, ".git")):
+            return "a git checkout"
+        if os.path.isdir(out_abs) and os.listdir(out_abs) and not all(
+                any(os.path.isfile(os.path.join(out_abs, n)) for n in group) for group in EXPORT_MARKERS):
+            return "a non-empty folder that is not an earlier export (no index.html with config.js or _headers)"
+    return None
 
 
 def main(argv=None):
@@ -155,6 +185,11 @@ def main(argv=None):
     if a.allow_partial and os.path.abspath(out) == os.path.abspath(DEFAULT_OUT):
         print("export_public: --allow-partial never writes dist/public (wrangler deploys that folder): "
               "pass a preview folder, e.g. --out /tmp/resurface-preview", file=sys.stderr)
+        return 1
+    unsafe = unsafe_out(out)
+    if unsafe:
+        print(f"export_public: refusing --out {out}: it is {unsafe}, and the export deletes the folder first",
+              file=sys.stderr)
         return 1
     cfg_src = os.path.join(ROOT, "deploy", "config.js")
     if not os.path.exists(cfg_src):
@@ -228,7 +263,7 @@ def main(argv=None):
     align = {}
     for coll in ("plates", "depalign"):
         d = os.path.join(ROOT, "data", "db", coll)
-        align[coll] = {f[:-5]: json.load(open(os.path.join(d, f)))
+        align[coll] = {f[:-5]: read_json(os.path.join(d, f))
                        for f in sorted(os.listdir(d)) if f.endswith(".json")} if os.path.isdir(d) else {}
     with open(os.path.join(out, "data", "align.json"), "w") as f:
         json.dump(align, f, separators=(",", ":"))

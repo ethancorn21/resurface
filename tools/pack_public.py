@@ -156,7 +156,8 @@ def split_sites(out):
 
 def fonts_kept(css):
     blocks = re.findall(r"(?:/\*[^*]*\*/\s*)?@font-face\s*\{[^}]*\}", css)
-    keep = [b for b in blocks if re.search(r"font-family:\s*'([^']+)'", b).group(1) in FONT_FAMILIES]
+    keep = [b for b in blocks
+            for m in [re.search(r"font-family:\s*['\"]?([^'\";]+)['\"]?", b)] if m and m.group(1).strip() in FONT_FAMILIES]
     return "\n".join(keep)
 
 
@@ -238,7 +239,7 @@ def pack(out, esbuild=None):
     shutil.rmtree(os.path.join(out, "vendor", "fonts"))
     if not os.listdir(os.path.join(out, "vendor")):
         os.rmdir(os.path.join(out, "vendor"))
-    left = [x for x in re.findall(r"(?:src|href)=\"((?:vendor/|data/)[^\"]+)\"", page) if "${" not in x]
+    left = [x for x in re.findall(r"""(?:src|href)=["']((?:vendor/|data/)[^"']+)["']""", page) if "${" not in x]
     if left:
         sys.exit(f"pack: the page still names unpacked files: {left}")
 

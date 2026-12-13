@@ -1203,7 +1203,7 @@ function renderList() {
       <button id="h-finder" aria-pressed="${S.tab === 'finder'}">Finder</button>
     </div>`}
     ${S.tab === 'finder' ? finderHome() : `
-    <p class="lede">${S.sites.filter(x => x.score > 0).length} ancient earthworks (hillforts, henges, mounds, Roman forts) as surveyors drew them 150 or more years ago, laid over today's ground. ${narrow() ? 'Tap' : 'Click'} a pin to see what is left.</p>
+    <p class="lede" data-home-lede>${S.sites.filter(x => x.score > 0).length} ancient earthworks (hillforts, henges, mounds, Roman forts) as surveyors drew them 150 or more years ago, laid over today's ground. ${narrow() ? 'Tap' : 'Click'} a pin to see what is left.</p>
     <div class="tiers" aria-label="Marker key"><span class="sq pin t4">${PIN}</span><span class="sq pin t3">${PIN}</span><span class="sq pin t2">${PIN}</span><span class="sq pin t1">${PIN}</span><span>older, truer &rarr; newer, rougher</span>${S.more ? `<span class="sq pin plain">${PIN}</span><span>LiDAR or photo only</span>` : ''}</div>
     <div class="kinds" role="group" aria-label="Kind of earthwork" ${narrow() ? 'data-peek' : ''}>
       <button data-kind="all" aria-pressed="${C.kind === 'all'}">All</button>

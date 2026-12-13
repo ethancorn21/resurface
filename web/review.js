@@ -36,7 +36,7 @@ function rvPatchTabs() {
 }
 
 function rvPatchStats() {
-  const p = [...document.querySelectorAll('#body .fit')].find(el => /built in all|laid on today/.test(el.textContent));
+  const p = document.querySelector('#body [data-home-lede]');
   if (!p || !RV.loaded) return;
   const n = rvOpen().length;
   let b = p.querySelector('#rvcount');

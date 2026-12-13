@@ -132,7 +132,8 @@ def _save_dem(z, cx, cy, dem, src):
     p = _dem_path(z, cx, cy)
     os.makedirs(os.path.dirname(p), exist_ok=True)
     if not np.isfinite(dem).any():
-        open(p + ".empty", "w").write(",".join(src) + "\n")
+        with open(p + ".empty", "w") as f:
+            f.write(",".join(src) + "\n")
         return
     base = float(np.nanmin(dem))
     tmp = p + ".tmp.npz"

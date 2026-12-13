@@ -13,12 +13,12 @@ async function ownerDb(db) {
     const snap = await db.collection('verdicts').get();
     for (const doc of snap.docs) { const v = doc.data(); if (VERDICT[v.v]) F.verdicts[doc.id] = { scan: v.scan, v: v.v }; }
     Object.keys(F.data).forEach(refreshCands);
-  } catch {}
+  } catch (e) { console.warn('ownerDb:', e); }
   try {
     for (const doc of (await db.collection('marks').get()).docs) A.marks[doc.id] = doc.data();
     for (const doc of (await db.collection('surveyseen').get()).docs) A.seen[doc.id] = doc.data();
     refreshMarks();
-  } catch {}
+  } catch (e) { console.warn('ownerDb:', e); }
 }
 
 function planBlock(s) {

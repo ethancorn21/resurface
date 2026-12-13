@@ -49,7 +49,7 @@ PROBE_LIST = """(async () => {
     .map(b => b.id + '=' + b.textContent + ':' + b.getAttribute('aria-pressed'));
   const list = (document.querySelector('#body') || {}).textContent || '';
   S.tab = 'sites'; renderList();
-  const fits = [...document.querySelectorAll('#body .fit')].map(p => p.textContent);
+  const fits = [...document.querySelectorAll('#body [data-home-lede]')].map(p => p.textContent);
   // The probe re-fetches only the path that must exist (data/review.json). Re-fetching the two
   // expected-404 paths (data/scans.json, data/amazon/areas.json) would add two more console 404
   // lines on top of the page's own boot fetches, which the n404 count in the test (== 2) cannot
@@ -252,7 +252,7 @@ def test_page_shows_the_review_list(queue, tmp_path_factory):
     tabs = {t.split("=", 1)[0]: t.split("=", 1)[1] for t in data["tabs"]}
     assert tabs["h-review"] == (("Review (%d):true" % n) if n else "Review:true"), tabs
     lst = data["list"].lower()
-    stats = [f for f in data["fits"] if "built in all" in f or "laid on today" in f]
+    stats = [f for f in data["fits"] if "laid over today's ground" in f]
     assert stats, "the home stats line must be present"
     if n:
         seeds = repo_items()
