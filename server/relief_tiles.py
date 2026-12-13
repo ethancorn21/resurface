@@ -86,8 +86,10 @@ def _blank():
 BLANK = _blank()
 _lock = threading.Lock()
 _chunk_locks = {}
+_chunk_users = {}
 _rendered = OrderedDict()
 _failed = {}
+FAILED_KEEP = 256
 _upstream = _Newest(2)
 
 
@@ -185,40 +187,64 @@ def _chunk(z, cx, cy, alive):
             _rendered.move_to_end(key)
             return _rendered[key]
         ck = _chunk_locks.setdefault(key, threading.Lock())
-    while not ck.acquire(timeout=0.25):
-        if not alive():
-            raise Cancelled()
+        _chunk_users[key] = _chunk_users.get(key, 0) + 1
     try:
-        with _lock:
-            if key in _rendered:
-                return _rendered[key]
-            f = _failed.get(key)
-            if f and time.time() - f[0] < RETRY_AFTER_S:
-                raise Unavailable(f[1])
-        dem = _load_dem(z, cx, cy)
-        if dem is None:
-            core = _geometry(z, cx, cy)[0]
-            sources = dem_sources.sources_for_bbox(core)
-            try:
-                dem = _fetch(z, cx, cy, sources, alive)
-            except Cancelled:
-                raise
-            except Exception as e:
-                msg = f"{type(e).__name__}: {str(e)[:200]}"
-                print(f"  relief z{z} chunk {cx},{cy}: fetch failed ({msg})", flush=True)
-                with _lock:
-                    _failed[key] = (time.time(), msg)
-                raise Unavailable(msg)
-            _save_dem(z, cx, cy, dem, sources)
-        rgba = None if isinstance(dem, str) else _render(z, cx, cy, dem)
-        with _lock:
-            _failed.pop(key, None)
-            _rendered[key] = rgba
-            while len(_rendered) > KEEP_CHUNKS:
-                _rendered.popitem(last=False)
-        return rgba
+        while not ck.acquire(timeout=0.25):
+            if not alive():
+                raise Cancelled()
+        try:
+            return _chunk_locked(key, z, cx, cy, alive)
+        finally:
+            ck.release()
     finally:
-        ck.release()
+        with _lock:
+            left = _chunk_users[key] - 1
+            if left:
+                _chunk_users[key] = left
+            else:
+                del _chunk_users[key]
+                _chunk_locks.pop(key, None)
+
+
+def _note_failure(key, msg):
+    with _lock:
+        now = time.time()
+        _failed[key] = (now, msg)
+        if len(_failed) > FAILED_KEEP:
+            for k in [k for k, (t, _) in _failed.items() if now - t >= RETRY_AFTER_S]:
+                del _failed[k]
+
+
+def _chunk_locked(key, z, cx, cy, alive):
+    with _lock:
+        if key in _rendered:
+            return _rendered[key]
+        f = _failed.get(key)
+        if f and time.time() - f[0] < RETRY_AFTER_S:
+            raise Unavailable(f[1])
+        if f:
+            del _failed[key]
+    dem = _load_dem(z, cx, cy)
+    if dem is None:
+        core = _geometry(z, cx, cy)[0]
+        sources = dem_sources.sources_for_bbox(core)
+        try:
+            dem = _fetch(z, cx, cy, sources, alive)
+        except Cancelled:
+            raise
+        except Exception as e:
+            msg = f"{type(e).__name__}: {str(e)[:200]}"
+            print(f"  relief z{z} chunk {cx},{cy}: fetch failed ({msg})", flush=True)
+            _note_failure(key, msg)
+            raise Unavailable(msg)
+        _save_dem(z, cx, cy, dem, sources)
+    rgba = None if isinstance(dem, str) else _render(z, cx, cy, dem)
+    with _lock:
+        _failed.pop(key, None)
+        _rendered[key] = rgba
+        while len(_rendered) > KEEP_CHUNKS:
+            _rendered.popitem(last=False)
+    return rgba
 
 
 def covered(z, x, y):

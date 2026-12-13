@@ -238,3 +238,63 @@ visit 591 -> 493 kB. Home, site and relief screens pixel-identical to the 10-29 
   saves 32% but visibly boldens the block's ink. Cloudflare compresses static assets at a low level (MapLibre 247 kB br, 254
   kB zstd, which Chrome gets); brotli 11 would cut first-visit text 439 -> 359 kB but needs a Worker serving precompressed
   files. The relief Cache Rule from 10-29 is still open.
+
+
+## 2026-12-10 perf DECISION: the globe never shows an unloaded square; Back is a 0.6 s pull-back (not committed, not deployed)
+Ethan: loading and zooming out must show "absolutely none" of the black squares, zoom-out "instantaneous". Measured with a
+headless probe that reads the frame buffer every frame and counts unpainted points on the visible globe (Chromium and Firefox,
+10 Mbit/s 100 ms, GIBS mocked at its measured ~250 ms per tile): before, a cold load showed up to 100% of the globe black for
+2-3 s, a wheel zoom-out to the whole globe 24-35 black frames (up to 100%), Back from a site and wheel zoom-out from a site a
+few (up to 30%). After: 0 black frames in all four, on 390x844, 1280x800 and 2560x1440, Chromium and Firefox, plus a cold
+`#site` link, a hub arrival, drags at zoom 2.5 and 6.5 and Back with reduced motion. Back to a sharp globe 2.9 -> 1.1 s.
+- The zoom 0 Blue Marble tile (9.5 kB) is inlined into the packed page as a one-tile raster source under every layer: an
+  unloaded tile anywhere shows the blurred Earth, never black. An image source was tried first: it leaves the poles black
+  (PITFALLS web/).
+- tools/build_globe.py bakes every tile to zoom 6 and zoom 7 over Europe (6715 tiles, 45 MB, the page's BAKED constant
+  is the one definition) into data/globe, served same-origin and immutable; one `globe://` protocol sends baked tiles there
+  and the rest (zoom 7 outside Europe, zoom 8) to GIBS, and falls back to GIBS when a baked tile is missing. The start
+  view needed GIBS zoom 6 at 1280 px wide and 114-152 zoom 7 tiles at 2560-3440: now none.
+- A head script fetches the start view's tiles while MapLibre loads (89-99% of what MapLibre then asks for); the map
+  fades in (0.2 s) only once the underlay and the start tiles are drawn (or 0.9 s after the style with the underlay in);
+  arrive.js lifts its overlay on that reveal.
+- On idle the page warms the tiles a zoom-out lands on: zooms 0-2 (whole globe), 6 (where Back lands), 8 (first level
+  out of a site), viewport-sized. Cost vs before: first visit +277 kB of globe on desktop (+161 kB phone), opening a site
+  +150 kB. A one-tile margin on every zoom was tried first: +700 kB and +1.1 MB, cut.
+- Back (zoomOut) 2500 -> 600 ms: read as "instantaneous" while keeping the pull-back legible.
+- Deploying needs the same --relief URL as before (export_public.py --relief https://relief.ethanlawcorn.com/relief-index-c3b5fef9648e.json),
+  and the first deploy uploads the 6.7k globe tiles. tests/test_review.py::test_index_html_review_footprint and
+  tests/test_fit_queue.py::test_save_runs_the_one_site_line fail on the tree before this change too.
+
+## 2026-12-13 perf DECISION: export refuses partial builds; airplane-Wi-Fi lean boot; owner code in owner.js; leak fixes (not committed, not deployed)
+The live site showed 12 sites: this checkout has 12 of 342 scored site folders and export_public.py silently rescored the rest to 0. Now a
+pre-flight check stops the export (exit 1, output untouched) when any built site's depictions/plate/block files are missing, a scored-count
+drop after `marks()` also stops it and removes the copy, and `--allow-partial` (previews) refuses `dist/public`. The stale 12-site
+dist/public was deleted.
+- Boot on the packed build: index.html 179 -> 134 kB raw; site index for all 342 scored sites 62.1 -> 17.5 kB gz (lean fields only);
+  sites-text.json (70.9 kB gz on first idle) is gone: a site's detail is in its depictions.json `meta`, which opening or hovering it
+  already fetched (+0.4 kB gz on Old Sarum). Unscored sites: sites-more.json (48 kB gz) only for "More sites" or a link to one.
+- Fonts: only Inter ships (10 unused Archivo/Old Standard files, 151 kB, cut); the compass N is Inter. align.json is inlined into
+  config.js (one request fewer). arrive.js is loaded only on `?via=hub` (it blocked the head for a round trip on every visit).
+- Globe tiles re-encoded WebP q72: 45.1 -> 21.8 MB (6715 tiles); world-256 underlay WebP q60 (10.0 kB, 0.5 kB more than the q55 JPEG,
+  kept at the asked quality). The Dec 10 entry above is superseded where it differs: the head prefetch is low priority and skipped on
+  Save-Data/2g/3g and on deep links; warm and MapLibre share one in-flight fetch; GIBS is the fallback only for a baked tile; reveal
+  waits at most 250 ms for the globe after the underlay (0 on slow nets or deep links), ceiling 1.5 s (was 0.9 s / 4 s); idle warming
+  covers only baked zooms 0-2 and 6 (zoom 8 always went to GIBS) and is off on slow nets.
+- Deferred until asked for: the second plate look (ink or paper), scrubber maps (made as the scrubber reaches them; hover warms the two
+  neighbours), pmtiles (on relief tile or hovering LiDAR, no longer on first idle), the catalog (More sites + focus or typing in search).
+- Leaks: ink bitmaps closed (input after drawing, evicted LRU entries), worker blob URL revoked, aborted ink fetches retried for the
+  other consumer; at most 4 sites' MapLibre layers kept (LRU, never the selected or block site; lazyLoad loads the nearest 3-4);
+  three.js scenes and textures disposed on rebuild, the block renders on demand (no 60 fps idle loop), drape/sat caches capped at 6;
+  arrive.js drops its resize listener and canvas. Races: a stale flyTo moveend no longer re-shows aerials mid-flight; select's async
+  callback bails when another site was picked.
+- server: gzip for html/js/css/json/svg when asked (index 146 -> 43 kB), safe Content-Length, files closed; relief_tiles drops chunk
+  locks when no thread holds them and expired failures past 256.
+- tests: test_serve 5/5; test_review::test_index_html_review_footprint passes again (static owner tags, stripped by the export);
+  test_fit_queue::test_save_runs_the_one_site_line errors at setup as before (no matching queue entry on this box); 6 probes skip (Mac
+  Chrome path); test_fit_provenance + test_owner_check 7 passed, 2 skipped. Browser smoke (headless Chromium, remote tiles and
+  relief tiles stubbed): packed preview 0 console/page errors and 0 bad responses; serve.py 0 page errors, its only console errors
+  are 404s for files this box lacks (config.js, scans.json, amazon/areas.json, 39 site depictions.json). Also checked: saved plate
+  nudges inlined before a lean site's plate is known still move the plate; a 503 on depictions.json is retried on reopen, not
+  cached; Save-Data reveals the globe with no idle warming. Not checked here: the pmtiles relief path (no --relief), a full
+  (non-partial) export, Firefox, the Mac-only Chrome probes.
+

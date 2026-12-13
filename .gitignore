@@ -44,3 +44,4 @@ data/sheetfit/*.jpg
 deploy/config.js
 web/config.js
 .wrangler/
+web/data/globe/[0-9]*/

@@ -82,19 +82,21 @@
     }
   }
   size(); draw(0);
-  window.addEventListener('resize', function () { size(); draw(0); });
+  function onResize() { size(); draw(0); }
+  window.addEventListener('resize', onResize);
 
   var t0 = performance.now(), done = false;
-  function ready() { return !!document.querySelector('.maplibregl-canvas'); }
+  function ready() { return !!document.body && document.body.classList.contains('globe-in'); }
   function go() {
     if (done) return; done = true;
+    window.removeEventListener('resize', onResize);
     var s0 = performance.now(), dur = 1100;
     (function step(now) {
       var x = clamp((now - s0) / dur), e = x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
       draw(e);
       if (x > .35) ov.style.opacity = '0';
       if (x < 1) requestAnimationFrame(step);
-      else setTimeout(function () { ov.remove(); root.style.background = ''; }, 950);
+      else setTimeout(function () { ov.remove(); cv.width = cv.height = 0; root.style.background = ''; }, 950);
     })(s0);
   }
   (function wait() {

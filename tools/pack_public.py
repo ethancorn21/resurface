@@ -7,18 +7,24 @@ What it does to the copy, in place:
   - minifies the page's inline <script> and <style> blocks, arrive.js, config.js, pmtiles and the MapLibre stylesheet
     with esbuild (comments dropped, local names mangled; top-level names kept, because the page's classic scripts share
     one global scope). maplibre-gl and three.js ship already minified and are left as they are.
-  - inlines vendor/fonts.css into the page (one request fewer before the first paint)
-  - splits the sites' summaries out of the page's copy of the site index (data/sites-text.json, fetched once the first
-    view is in) and rounds its coordinates to 7 decimals: half the index, and nothing the map or the list needs
+  - inlines the Inter rules of vendor/fonts.css into the page (one request fewer before the first paint) and ships
+    only Inter's files: the page draws nothing in the other faces
+  - splits the site index: the page boots from data/sites.json cut to the scored sites and the fields the pins, the
+    list, search and the first flight need (coordinates to 6 decimals); every other field of a site is in its
+    depictions.json "meta" (tools/export_public.py), read when the site is opened; the unscored sites go whole to
+    data/sites-more.json, fetched only for "More sites" or a link to one. The pack stops if a scored site has no meta.
+  - inlines data/align.json (the saved nudges) into config.js, which the page already loads
   - moves every script, stylesheet, font and data index the page asks for by a fixed name into _/ under a content
     hash (_/maplibre-gl-5.6.0.3f9c1a2b7d.js), rewrites the page's references, and serves _/ as immutable: a returning
     visitor asks for nothing but the page itself until a file really changes
   - drops HTML comments from the page
-  - writes _headers: _/ for a year; the site images under data/sites/ for a day, served stale for a week while they
+  - inlines the 256 px globe (data/globe/world-256.webp) so the first frame of the map already has the whole Earth
+  - writes _headers: _/ and the baked globe tiles under data/globe/ for a year; the site images under data/sites/ for a day, served stale for a week while they
     revalidate (their names are fixed, so they cannot be immutable); the page itself revalidates on every visit
 
 esbuild: $ESBUILD, else esbuild on PATH, else the one wrangler installed in ../digitalgarden/node_modules, else npx.
 """
+import base64
 import hashlib
 import json
 import os
@@ -36,11 +42,13 @@ HASHED = [
     ("vendor/maplibre-gl-5.6.0.css", "css"),
     ("vendor/pmtiles-3.2.1.js", "js"),
     ("vendor/three-r128.min.js", None),
-    ("data/sites-text.json", None),
+    ("data/sites-more.json", None),
     ("data/sites.json", None),
     ("data/catalog.json", None),
-    ("data/align.json", None),
 ]
+WORLD_THUMB = "data/globe/world-256.webp"
+LEAN = ("id", "name", "aka", "place", "region", "kind", "lon", "lat", "size_m", "score", "oldest")
+FONT_FAMILIES = {"Inter"}
 KEEP_PLAIN = {"data/sites.json", "data/catalog.json"}
 
 HEADERS = """\
@@ -49,6 +57,8 @@ HEADERS = """\
   Cache-Control: public, max-age=31536000, immutable
 /data/sites/*
   Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+/data/globe/*
+  Cache-Control: public, max-age=31536000, immutable
 /
   Cache-Control: no-cache
 /index.html
@@ -106,16 +116,67 @@ def _round(o, nd=7):
     return o
 
 
+def dump(o):
+    return json.dumps(o, ensure_ascii=False, separators=(",", ":")).encode()
+
+
+def lean(s):
+    out = {k: s[k] for k in LEAN if s.get(k) is not None}
+    out["lon"], out["lat"] = round(s["lon"], 6), round(s["lat"], 6)
+    out["size_m"] = [round(v) for v in s["size_m"]]
+    return out
+
+
 def split_sites(out):
-    """the page's copy of the site index without the summaries (a third of it, and nothing the map or the list shows),
-    which go to data/sites-text.json, fetched later (the page's loadText); returns (index bytes, plain bytes)"""
+    """(boot index bytes, plain index bytes): the boot index holds the scored sites' LEAN fields; the unscored sites go
+    whole to data/sites-more.json; every scored site must have a depictions.json with its "meta" (export_public.py)"""
     with open(os.path.join(out, "data", "sites.json"), "rb") as f:
         plain = f.read()
     sites = json.loads(plain)["sites"]
-    text = {s["id"]: s.pop("summary") for s in sites if s.get("summary")}
-    dump = lambda o: json.dumps(o, ensure_ascii=False, separators=(",", ":")).encode()
-    put(out, "data/sites-text.json", dump(text))
-    return dump({"sites": _round(sites), "text": True}), plain
+    boot = [s for s in sites if (s.get("score") or 0) > 0]
+    more = [s for s in sites if not (s.get("score") or 0) > 0]
+    no_meta = []
+    for s in boot:
+        p = os.path.join(out, "data", "sites", s["id"], "depictions.json")
+        try:
+            with open(p) as f:
+                ok = isinstance(json.load(f).get("meta"), dict)
+        except (OSError, ValueError):
+            ok = False
+        if not ok:
+            no_meta.append(s["id"])
+    if no_meta:
+        sys.exit(f"pack: {len(no_meta)} scored sites have no depictions.json with meta (export_public.py writes it): {no_meta[:10]}")
+    put(out, "data/sites-more.json", dump({"sites": _round(more)}))
+    index = {"sites": [lean(s) for s in boot], "split": True}
+    if more:
+        index["more"] = True
+    return dump(index), plain
+
+
+def fonts_kept(css):
+    blocks = re.findall(r"(?:/\*[^*]*\*/\s*)?@font-face\s*\{[^}]*\}", css)
+    keep = [b for b in blocks if re.search(r"font-family:\s*'([^']+)'", b).group(1) in FONT_FAMILIES]
+    return "\n".join(keep)
+
+
+def inline_align(out, cfg):
+    p = os.path.join(out, "data", "align.json")
+    with open(p) as f:
+        align = json.load(f)
+    os.remove(p)
+    return cfg.rstrip("\n") + f"\nwindow.RESURFACE.align = {json.dumps(align, separators=(',', ':'))};\n"
+
+
+def inline_world_thumb(out, page):
+    path = os.path.join(out, WORLD_THUMB)
+    with open(path, "rb") as f:
+        uri = "data:image/webp;base64," + base64.b64encode(f.read()).decode()
+    page, n = refs(page, WORLD_THUMB).subn(uri, page)
+    if n != 1:
+        sys.exit(f"pack: the page should name {WORLD_THUMB} exactly once, found {n}")
+    os.remove(path)
+    return page
 
 
 def pack(out, esbuild=None):
@@ -126,7 +187,7 @@ def pack(out, esbuild=None):
 
     fonts_css_path = os.path.join(out, "vendor", "fonts.css")
     with open(fonts_css_path) as f:
-        fonts_css = f.read()
+        fonts_css = fonts_kept(f.read())
     font_names = {}
     for rel in sorted(set(re.findall(r"url\((fonts/[^)]+\.woff2)\)", fonts_css))):
         with open(os.path.join(out, "vendor", rel), "rb") as f:
@@ -148,6 +209,7 @@ def pack(out, esbuild=None):
         page = rx.sub(sub, page)
 
     page = re.sub(r"<!--.*?-->\n?", "", page, flags=re.S)
+    page = inline_world_thumb(out, page)
 
     names = dict(font_names)
     index, plain_sites = split_sites(out)
@@ -157,6 +219,8 @@ def pack(out, esbuild=None):
             sys.exit(f"pack: {rel} is missing from the copy")
         with open(p, "rb") as f:
             data = f.read()
+        if rel == "config.js":
+            data = inline_align(out, data.decode()).encode()
         if loader:
             data = minify(esbuild, data.decode(), loader).encode()
         if rel == "data/sites.json":

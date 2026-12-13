@@ -1575,6 +1575,56 @@ Where: `web/index.html` (`saveFit`: polls `depictions.json` every 1.5 s, and whe
 Symptom: after saving a fit whose score crosses a tier boundary, the site's square keeps its OLD class on screen (`marker t1` instead of the new `marker t2`; score 1.1 -> 1.45) until a manual reload - the persisted data is correct (the reload section of the same probe reads t2), and the probe's 120 s effects poll never sees the change, red'ing the owner_check pair at that step, per-save (A's poll landed after the re-score, B's in the gap)
 Why: the one-site line builds the overlay FIRST (depictions.json gains the entry) and re-scores the site SECOND (`build_site.set_drawings` computes the score FROM the built overlays, so the order is mandatory - never reorder the pipeline to "fix" a tier race); a 1.5 s-poll fetch landing in the 119 ms gap between the two writes adopts the pre-rescore score, and saveFit adopted only from that ONE fetch. A longer poll on the probe side cannot un-adopt a one-shot adoption. Fix (245, ab57da1b): the one-shot fetch is now a bounded re-fetch loop (8 x 250 ms) that adopts the fetched fields each time and breaks once the fetched entry's `overlays` exceeds the pre-save in-memory value (a new depiction = +1 overlay); a missing `overlays` on either side keeps the old single-fetch behaviour. Verified it.236 (2026-10-15): pre-fix pair run A green / B red at exactly this step; post-fix 3 consecutive pair runs green (64-67 s, "new score's tier" [ok] in every run, zero [warn] settle), cross-run all ten views 0.000% differing (PIL per-channel threshold 32).
 
+#### Map pins drew over the zoom buttons and the attribution button
+Where: `.marker.t1`-`.t4` z-index 1-4 (6 on hover) in `web/index.html`; MapLibre's control corners are z-index 2
+Symptom: a big red pin under the top-right +/- buttons or the bottom-right (i) covers them and takes the click (seen live 2026-12-10)
+Why: markers live inside `.maplibregl-canvas-container`, which made no stacking context, so their z-index competed with the controls, panel and scrubber. The canvas container now has `isolation: isolate`: pin tiers still order among themselves, and the whole map sits under every control.
+
+#### A MapLibre image source on the globe leaves the pole caps unpainted; a raster tile source paints them
+Where: `web/index.html` style sources (`world`, `globe`), MapLibre 5.6 globe projection
+Symptom: a black disc at the North Pole (and South) on the whole-globe view when only an image source covers the Earth (the world image tried 2026-12-10)
+Why: raster tile sources get MapLibre's pole geometry (the top/bottom tile rows stretched to the pole); image sources stop at +-85.05. A whole-world underlay must be a raster source: the zoom 0 tile as `{ type: 'raster', maxzoom: 0, tiles: [one url] }`, overzoomed at every zoom.
+
+#### MapLibre fetches raster tiles 16 at a time (8 while the map moves), every raster source and custom protocol sharing one queue
+Where: `maplibregl.setMaxParallelImageRequests`, `web/index.html` (world underlay vs the start view's 34-150 globe tiles)
+Symptom: the one-tile world underlay loads seconds after the map is ready, queued behind globe tiles; anything gated on it waits
+Why: `MAX_PARALLEL_IMAGE_REQUESTS` 16 / `_PER_FRAME` 8 in the vendored build. The page raises it to 64 (its globe tiles are same-origin over HTTP/2 or already in the HTTP cache) and reveals the map only after the underlay tile event.
+
+#### Playwright `page.route`/`context.route` turns off the browser HTTP cache: prefetch and cache timings measured under routing are wrong
+Where: headless probes of the page (any script that mocks tile hosts with route + fulfill)
+Symptom: a tile prefetched with fetch() is fetched again when MapLibre asks for it; prefetching looks useless or harmful
+Why: Playwright disables the cache for a routed context. Mock remote hosts with a local HTTP server instead (rewrite the host in a copy of the build), and throttle with CDP `Network.emulateNetworkConditions`.
+
+#### Before the page script runs, `map` in page.evaluate is the `#map` div (named window access), not the MapLibre map
+Where: headless probes that wait for the page (`waitForFunction(() => typeof map !== 'undefined')`)
+Symptom: `map.on is not a function`, or Firefox "can't access lexical declaration 'map' before initialization"
+Why: elements with an id are window properties until the top-level `const map` exists. Wait for `typeof map.on === 'function'` inside a try/catch.
+
+#### Firefox under Playwright on this VM has no WebGL headless: run it headed under xvfb-run with LIBGL_ALWAYS_SOFTWARE=1, outside the sandbox
+Where: Playwright Firefox (ms-playwright firefox-1572) against the page
+Symptom: "Failed to initialize WebGL ... FEATURE_FAILURE_WEBGL_EXHAUSTED_DRIVERS"; `map` never initializes
+Why: headless Firefox finds no GL driver; headed on Xvfb it gets Mesa llvmpipe (WebGL 2). Launch with `headless: false, env: { LIBGL_ALWAYS_SOFTWARE: '1' }` via `xvfb-run -a -s "-screen 0 1920x1080x24" node probe.mjs`.
+
+#### export_public.py refuses to build when built sites are missing; --allow-partial only writes outside dist/public
+Where: `tools/export_public.py` (`preflight`, the scored-count check after `build_site.marks`), `web/data/sites/` (gitignored except 6 US sites)
+Symptom: "refusing to build: 330 of 342 scored sites are missing their built files" and exit 1; or "--allow-partial never writes dist/public"
+Why: on a checkout without the full `web/data/sites/` tree the old export copied the 12 sites it had, recomputed every other site's score to 0 and exited 0; that build was deployed (2026-12-13, live showed 12 sites). The full tree comes from the build machine. For a local preview: `--allow-partial --out /tmp/resurface-preview`; wrangler deploys `dist/public`, which a partial build can never reach.
+
+#### The packed page boots from a lean site index: corners, block, plate, summary arrive with the site's depictions.json
+Where: `web/index.html` (`detailReady`, `loadDeps` merging `meta`, `renderSkeleton`, `ensureSite`), `tools/pack_public.py` (`split_sites`, `LEAN`), `tools/export_public.py` (`write_meta`)
+Symptom: "undefined m" in the relief ramp, MapLibre "coordinates" errors, a missing Block tab on a site opened before its file loaded
+Why: the public boot index holds only id, name, aka, place, region, kind, lon, lat, size_m, score, oldest for the scored sites (17.5 kB gz for all 342); every other field is in `data/sites/<id>/depictions.json` under `meta`, and the unscored sites come whole from `data/sites-more.json` on "More sites" or a link. Anything that reads a detail field must check `detailReady(s)` (always true on the local page, whose sites.json is whole) or run after `loadDeps(s)`.
+
+#### owner.js must have run before boot(): boot() is called from its own script after the owner tags
+Where: `web/index.html` end of body (`owner.js`, `review.js`, `fitqueue.js`, `fitkit.js`, then `<script>boot();</script>`), `tools/export_public.py` (`strip_owner`)
+Symptom: "loadPlans is not defined", an empty Finder, or review.js wrappers missing on the local page
+Why: the owner code (Finder, Amazon, plate fitting, nudges) lives in `web/owner.js`; the main script keeps the small `P`, `F`, `A` state objects and calls owner functions behind `typeof ... === 'function'`. The public export cuts the four owner tags and the fit pane, each exactly once, or stops. Never redeclare a main-script `const` in owner.js: the SyntaxError kills the whole file.
+
+#### Headless Chromium on this VM: playwright-core from ../historic-rebuild, the ms-playwright headless shell, SwiftShader; ?dev=0 on localhost
+Where: browser smoke checks of the page (the tests' probes hardcode the Mac's Chrome and skip here)
+Symptom: no WebGL (`map` never loads); clicks time out with "Dev canvas ... intercepts pointer events"
+Why: launch `~/.cache/ms-playwright/chromium_headless_shell-1255/chrome-headless-shell-linux64/chrome-headless-shell` via `executablePath` with `--use-angle=swiftshader --enable-unsafe-swiftshader`; devkit.js opens its panel on localhost and covers the block's "Back to map", so load the local page with `?dev=0`. Launches can hang for minutes while other jobs load the VM: give `launch` a long `timeout`.
+
 ### tools/right_place.py (the right-place check; lands on main with 804 - until then read it via `git show agent/c:tools/right_place.py`)
 
 #### The check runs when ANY of catalog / book index / book lists is present - a tree with only data/books/index.jsonl is NOT the no-op degrade

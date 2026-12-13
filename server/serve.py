@@ -28,9 +28,13 @@ Relief tiles (server/relief_tiles.py; needs numpy/scipy/PIL, i.e. the venv pytho
 Old book pages for the plate-fitting tool:
   GET    /books/<ia>/n<N>.jpg           -> data/raw/books/<ia>/full/n<N>.jpg (pipeline/books.py full)
   GET    /media/commons/<site>/<h>.jpg  -> data/raw/commons/<site>/<h>.jpg (pipeline/commons.py thumbs)
+Pages, scripts, styles, JSON and SVG go out gzipped to a browser that asks for it (Accept-Encoding: gzip); a client
+that does not ask gets the plain file.
 The rest is stdlib only, so the system python3 still runs the site; tiles then answer 404.
 """
 import argparse
+import email.utils
+import gzip
 import ipaddress
 import json
 import os
@@ -40,6 +44,7 @@ import socket
 import sys
 import tempfile
 import threading
+from collections import OrderedDict
 from http import HTTPStatus
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 
@@ -52,6 +57,31 @@ BOOK = re.compile(r"^/books/([A-Za-z0-9_.\-]{1,80})/(n\d{1,5}\.jpg)$")
 COMMONS = re.compile(r"^/media/commons/([a-z0-9_\-]{1,120})/([0-9a-f]{16}\.jpg)$")
 RELIEF = None
 MAX_BODY = 1 << 20
+GZIP_TYPES = (".html", ".js", ".css", ".json", ".svg")
+GZIP_KEEP = 64
+ACCEPTS_GZIP = re.compile(r"(?:^|,)\s*gzip\s*(?:;\s*q=(?!0(?:\.0*)?\s*(?:,|$))[\d.]+\s*)?(?:,|$)")
+_gzipped = OrderedDict()
+_gzip_lock = threading.Lock()
+
+
+def read_json(path):
+    with open(path) as f:
+        return json.load(f)
+
+
+def gzipped(path, st):
+    key = (path, st.st_mtime_ns, st.st_size)
+    with _gzip_lock:
+        if key in _gzipped:
+            _gzipped.move_to_end(key)
+            return _gzipped[key]
+    with open(path, "rb") as f:
+        body = gzip.compress(f.read(), compresslevel=6, mtime=0)
+    with _gzip_lock:
+        _gzipped[key] = body
+        while len(_gzipped) > GZIP_KEEP:
+            _gzipped.popitem(last=False)
+    return body
 
 
 class Handler(SimpleHTTPRequestHandler):
@@ -86,7 +116,41 @@ class Handler(SimpleHTTPRequestHandler):
             return self.tile()
         if self.path.startswith("/books/") or self.path.startswith("/media/commons/"):
             return self.book_page()
+        if self.send_gzipped():
+            return
         super().do_GET()
+
+    def send_gzipped(self):
+        if not ACCEPTS_GZIP.search(self.headers.get("Accept-Encoding", "")):
+            return False
+        path = self.translate_path(self.path)
+        if os.path.isdir(path):
+            if not self.path.split("?")[0].endswith("/"):
+                return False
+            path = os.path.join(path, "index.html")
+        if not path.endswith(GZIP_TYPES) or not os.path.isfile(path):
+            return False
+        st = os.stat(path)
+        last = email.utils.formatdate(st.st_mtime, usegmt=True)
+        if self.headers.get("If-Modified-Since") == last:
+            self.send_response(HTTPStatus.NOT_MODIFIED)
+            self.send_header("Last-Modified", last)
+            self.send_header("Vary", "Accept-Encoding")
+            self.end_headers()
+            return True
+        body = gzipped(path, st)
+        self.send_response(HTTPStatus.OK)
+        self.send_header("Content-Type", self.guess_type(path))
+        self.send_header("Content-Encoding", "gzip")
+        self.send_header("Content-Length", str(len(body)))
+        self.send_header("Last-Modified", last)
+        self.send_header("Vary", "Accept-Encoding")
+        self.end_headers()
+        try:
+            self.wfile.write(body)
+        except (BrokenPipeError, ConnectionResetError):
+            pass
+        return True
 
     def do_HEAD(self):
         if not self.allowed():
@@ -179,7 +243,7 @@ class Handler(SimpleHTTPRequestHandler):
                 for f in sorted(os.listdir(coll)):
                     if f.endswith(".json"):
                         try:
-                            docs.append({"id": f[:-5], "data": json.load(open(os.path.join(coll, f)))})
+                            docs.append({"id": f[:-5], "data": read_json(os.path.join(coll, f))})
                         except (OSError, ValueError):
                             pass
             return self.reply(200, {"docs": docs})
@@ -187,13 +251,13 @@ class Handler(SimpleHTTPRequestHandler):
         if method == "GET":
             if not os.path.exists(path):
                 return self.reply(404, {"error": "no such document"})
-            return self.reply(200, json.load(open(path)))
+            return self.reply(200, read_json(path))
         if method == "DELETE":
             old = None
             if os.path.exists(path):
                 if parts[2] == "notthis":
                     try:
-                        old = json.load(open(path))
+                        old = read_json(path)
                     except (OSError, ValueError):
                         old = None
                 os.remove(path)
@@ -201,7 +265,10 @@ class Handler(SimpleHTTPRequestHandler):
                 not_this(old.get("site"), old.get("plan"), False)
             after_write(parts[2])
             return self.reply(200, {"ok": True})
-        n = int(self.headers.get("Content-Length") or 0)
+        try:
+            n = int(self.headers.get("Content-Length") or 0)
+        except ValueError:
+            return self.reply(400, {"error": "bad Content-Length"})
         if not 0 < n <= MAX_BODY:
             return self.reply(413, {"error": "body missing or over 1 MB"})
         try:
