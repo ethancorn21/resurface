@@ -1124,11 +1124,44 @@ function selectCat(id) {
   map.flyTo({ center: [r.lon, r.lat], zoom: narrow() ? 15 : 15.6, duration: 4000, essential: true, padding: pad });
   try { history.replaceState(null, '', '#c/' + id); } catch {}
 }
+const CATALOG_URL = 'data/catalog.json';
+function catalogRows(cols, rows) {
+  return rows.map(a => { const r = {}; for (let i = 0; i < cols.length; i++) r[cols[i]] = a[i]; return r; });
+}
+function catalogOnPage() {
+  return fetch(CATALOG_URL).then(r => { if (!r.ok) throw new Error(`catalog ${r.status}`); return r.json(); })
+    .then(cat => catalogRows(cat.cols, cat.rows));
+}
+function catalogReader() {
+  const BATCH = 1500;
+  onmessage = async e => {
+    try {
+      const res = await fetch(e.data);
+      if (!res.ok) throw new Error(`catalog ${res.status}`);
+      const { cols, rows } = await res.json();
+      for (let i = 0; i < rows.length; i += BATCH) postMessage({ cols, rows: rows.slice(i, i + BATCH) });
+      postMessage({ done: true });
+    } catch (err) { postMessage({ error: String(err) }); }
+  };
+}
+function catalogInWorker() {
+  return new Promise((ok, fail) => {
+    const src = URL.createObjectURL(new Blob([`(${catalogReader})()`], { type: 'text/javascript' }));
+    const w = new Worker(src), out = [];
+    w.onmessage = ({ data }) => {
+      if (data.rows) { for (const r of catalogRows(data.cols, data.rows)) out.push(r); return; }
+      w.terminate(); URL.revokeObjectURL(src);
+      data.done ? ok(out) : fail(new Error(data.error));
+    };
+    w.onerror = () => { w.terminate(); URL.revokeObjectURL(src); fail(new Error('catalog worker')); };
+    w.postMessage(new URL(CATALOG_URL, document.baseURI).href);
+  });
+}
 let catReady = null;
 function loadCatalog() {
-  return catReady || (catReady = fetch('data/catalog.json').then(r => { if (!r.ok) throw new Error(`catalog ${r.status}`); return r.json(); })
-    .then(cat => {
-      C.rows = cat.rows.map(a => Object.fromEntries(cat.cols.map((c, i) => [c, a[i]])));
+  return catReady || (catReady = catalogInWorker().catch(catalogOnPage)
+    .then(rows => {
+      C.rows = rows;
       C.rows.forEach(r => C.byId[r.id] = r);
     }).catch(e => { catReady = null; throw e; }));
 }
@@ -1694,7 +1727,7 @@ function buildPiece(site, H, r0, r1, ve, base, tex, inkTex, cutNorth, cutSouth) 
   const idx = new Uint32Array((w - 1) * (rows - 1) * 6);
   for (let j = 0, k = 0; j < rows - 1; j++) for (let i = 0; i < w - 1; i++) {
     const a = j * w + i, b = a + 1, c = a + w, d = c + 1;
-    idx.set([a, c, b, b, c, d], k); k += 6;
+    idx[k++] = a; idx[k++] = c; idx[k++] = b; idx[k++] = b; idx[k++] = c; idx[k++] = d;
   }
   const top = new THREE.BufferGeometry();
   top.setAttribute('position', new THREE.BufferAttribute(pos, 3));
@@ -1754,12 +1787,8 @@ async function openBlock(s) {
       bindControls();
     }
     const scene = new THREE.Scene();
-    const base = 0.24 * Math.min(W, Hm), cut = Math.round(s.block.h * 0.5);
-    const whole = buildPiece(s, H, 0, s.block.h - 1, ve, base, tex, inkTex, false, false);
-    const north = buildPiece(s, H, 0, cut, ve, base, tex, inkTex, false, true);
-    const south = buildPiece(s, H, cut, s.block.h - 1, ve, base, tex, inkTex, true, false);
-    whole.name = 'whole'; north.name = 'north'; south.name = 'south'; scene.add(whole, north, south);
-    B.scene = scene; B.ve = ve; B.base = base; B.center = new THREE.Vector3(0, base * 0.6, 0);
+    const base = 0.24 * Math.min(W, Hm);
+    B.scene = scene; B.H = H; B.ve = ve; B.base = base; B.center = new THREE.Vector3(0, base * 0.6, 0);
     B.radius = 0.5 * Math.hypot(W, Hm * 1.15, base * 2);
     B.camera = new THREE.OrthographicCamera(-1, 1, 1, -1, -B.radius * 10, B.radius * 10);
     applyGap(); applyPlate();
@@ -1779,7 +1808,7 @@ function disposeBlock() {
   if (B.scene) disposeScene(B.scene);
   if (B.drapeTex) B.drapeTex.dispose();
   if (B.groundTex) B.groundTex.dispose();
-  B.scene = null; B.drapeTex = null; B.groundTex = null; B.groundKind = null;
+  B.scene = null; B.H = null; B.drapeTex = null; B.groundTex = null; B.groundKind = null;
 }
 function closeBlock() { B.open = false; $('#sheet').hidden = true; document.body.classList.remove('blk'); cancelAnimationFrame(B.raf); B.raf = 0; setTab(false); }
 function syncBChips() { $('#bc-gap').setAttribute('aria-pressed', String(!!B.gap)); $('#bc-key').setAttribute('aria-pressed', String($('#sheet').classList.contains('keyopen'))); }
@@ -1891,11 +1920,26 @@ function syncBlock() {
   }, 120);
 }
 $('#sheet-close').onclick = closeBlock;
+function blockPiece(name) {
+  const built = B.scene.getObjectByName(name);
+  if (built) return built;
+  const last = B.site.block.h - 1, cut = Math.round(B.site.block.h * 0.5);
+  const [r0, r1, cutNorth, cutSouth] = { whole: [0, last, false, false], north: [0, cut, false, true], south: [cut, last, true, false] }[name];
+  const piece = buildPiece(B.site, B.H, r0, r1, B.ve, B.base, B.groundTex, B.drapeTex, cutNorth, cutSouth);
+  piece.name = name;
+  piece.traverse(o => { if (o.name === 'plate') o.visible = B.plate; });
+  B.scene.add(piece);
+  return piece;
+}
 function applyGap() {
   if (!B.scene) return;
-  const [whole, north, south] = ['whole', 'north', 'south'].map(n => B.scene.getObjectByName(n));
-  whole.visible = !B.gap; north.visible = south.visible = !!B.gap;
-  south.position.z = B.gap * 0.14 * B.site.size_m[1]; markBlockDirty();
+  blockPiece('whole').visible = !B.gap;
+  if (B.gap || B.scene.getObjectByName('north')) {
+    const north = blockPiece('north'), south = blockPiece('south');
+    north.visible = south.visible = !!B.gap;
+    south.position.z = B.gap * 0.14 * B.site.size_m[1];
+  }
+  markBlockDirty();
 }
 function applyPlate() { if (B.scene) { B.scene.traverse(o => { if (o.name === 'plate') o.visible = B.plate; }); markBlockDirty(); } }
 function oldKind(s, label) {
